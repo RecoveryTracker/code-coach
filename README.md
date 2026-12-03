@@ -59,7 +59,7 @@ Twenty-five modes, all sharing one row of names at the top of every screen. Sess
 | **Trace** | Stop a program part way and say what a variable holds, then step through and watch. 62 moments: 23 Python, 17 JavaScript and 22 Dart |
 | **Errors** | A program that crashed and the message it printed. Which line, and what is it telling you? 104 of them: 22 Python, 26 JavaScript, 15 TypeScript, 22 Dart, 13 Rust and 6 Ruby |
 | **Lessons** | The LeetCode patterns, taught — how to get from a question to a solution |
-| **Forms** | Write a function; it is called with inputs you have not seen. 238 across 24 families, including The Odin Project's computer science section, Fix the bug, and Change it — working code and a change request, in Python, JavaScript, TypeScript, Dart, C, C++, Rust and Ruby |
+| **Forms** | Write a function; it is called with inputs you have not seen. 280 across 27 families, including The Odin Project's computer science section, Fix the bug, and Change it — working code and a change request, in Python, JavaScript, TypeScript, Dart, C, C++, Rust and Ruby |
 | **Regex** | Write a pattern that finds the strings on one side and leaves the other side alone, run in the real engine of your language (Python's `re`, JavaScript's `RegExp` or Dart's `RegExp`). 32 tasks, from single letters to lookarounds |
 | **Canvas** | JavaScript you can watch and play, written a step at a time, each step starting where the last one finished. Four tracks, 47 steps: Dodge and Breakout, two games; Farm, a drone to program on a grid of soil; and To-do, a web page built step by step, whose checks run in a real browser |
 | **Farm** | A copy of the programming game The Farmer Was Replaced. Write the program that runs a drone around a farm, and spend the harvest on research, the language included: no `while` until you have bought Loops. Playable in the game's own language, Python, JavaScript and Dart |
@@ -171,6 +171,17 @@ again any time to reset the practice data. Undoing all of it is deleting
 ```bash
 start.bat
 ```
+
+**A taskbar icon (Windows)** — run this once:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\launch\install-shortcut.ps1
+```
+
+It puts a **Code Coach** shortcut, with its own icon, on your Desktop and in the Start menu; right-click it and
+choose **Pin to taskbar**. Clicking it starts the servers if they are not running (hidden, in the background, logs in
+`logs\`), waits for them, and opens Code Coach in its own window (Chrome's app mode, or Edge's). If something goes
+wrong, `logs\launcher.log` says what. `tools\launch\stop.ps1` stops the servers.
 
 **macOS / Linux**
 

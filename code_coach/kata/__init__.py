@@ -740,6 +740,9 @@ def katas(family: str | None = None) -> tuple[Kata, ...]:
     from code_coach.kata.js import JS_KATAS
     from code_coach.kata.js_bugs import JS_BUGS
     from code_coach.kata.js_katas3 import JS_KATAS_3
+    from code_coach.kata.js_patterns import JS_PATTERNS
+    from code_coach.kata.js_everyday import EVERYDAY
+    from code_coach.kata.py_patterns import PATTERNS
     from code_coach.kata.js_odin import ODIN
     from code_coach.kata.js_stubs import STUBS
     from code_coach.kata.modify import JAVASCRIPT_MODIFY, PYTHON_MODIFY
@@ -747,8 +750,8 @@ def katas(family: str | None = None) -> tuple[Kata, ...]:
     from code_coach.kata.projects2 import PROJECTS2
 
     everything = (
-        KATAS + MORE + PROJECTS + PROJECTS2 + BUGS + BUGS2 + PYTHON_MODIFY
-        + JS_KATAS + JS_KATAS_3 + JS_BUGS + STUBS + ODIN + JAVASCRIPT_MODIFY
+        KATAS + MORE + PATTERNS + PROJECTS + PROJECTS2 + BUGS + BUGS2 + PYTHON_MODIFY
+        + JS_KATAS + JS_KATAS_3 + JS_PATTERNS + EVERYDAY + JS_BUGS + STUBS + ODIN + JAVASCRIPT_MODIFY
         + if_dart(DART_KATAS + DART_KATAS_2 + DART_BUGS + DART_BUGS_2
                   + DART_MODIFY + DART_MODIFY_2)
         + if_c(C_KATAS + C_KATAS_2 + C_BUGS + C_BUGS_2 + C_MODIFY)
@@ -792,6 +795,9 @@ def _in_file_order() -> tuple[Kata, ...]:
     from code_coach.kata.js import JS_KATAS
     from code_coach.kata.js_bugs import JS_BUGS
     from code_coach.kata.js_katas3 import JS_KATAS_3
+    from code_coach.kata.js_patterns import JS_PATTERNS
+    from code_coach.kata.js_everyday import EVERYDAY
+    from code_coach.kata.py_patterns import PATTERNS
     from code_coach.kata.js_odin import ODIN
     from code_coach.kata.js_stubs import STUBS
     from code_coach.kata.modify import JAVASCRIPT_MODIFY, PYTHON_MODIFY
@@ -799,8 +805,8 @@ def _in_file_order() -> tuple[Kata, ...]:
     from code_coach.kata.projects2 import PROJECTS2
 
     return (
-        KATAS + MORE + PROJECTS + PROJECTS2 + BUGS + BUGS2 + PYTHON_MODIFY
-        + JS_KATAS + JS_KATAS_3 + JS_BUGS + STUBS + ODIN + JAVASCRIPT_MODIFY
+        KATAS + MORE + PATTERNS + PROJECTS + PROJECTS2 + BUGS + BUGS2 + PYTHON_MODIFY
+        + JS_KATAS + JS_KATAS_3 + JS_PATTERNS + EVERYDAY + JS_BUGS + STUBS + ODIN + JAVASCRIPT_MODIFY
         + if_dart(DART_KATAS + DART_KATAS_2 + DART_BUGS + DART_BUGS_2
                   + DART_MODIFY + DART_MODIFY_2)
         + if_c(C_KATAS + C_KATAS_2 + C_BUGS + C_BUGS_2 + C_MODIFY)

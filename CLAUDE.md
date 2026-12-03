@@ -7,6 +7,14 @@ an old build plan, kept for history.
 
 ## Run it
 
+- **The taskbar launcher** (`tools/launch/`, 2026-12-03): `install-shortcut.ps1` puts a "Code Coach" shortcut
+  (`code-coach.ico`, drawn by `make_icon.py` with the standard library only; the same mark is the web favicon in
+  `web/public/`) on the Desktop and in the Start menu, for the user to pin. It runs `wscript launch.vbs` (no console
+  flash), which runs `launch.ps1`: start each server only if its port is not listening, as HIDDEN processes not tied to
+  any terminal (so they survive Claude's session ending - they used to die with it), wait for :5173 by a PORT CHECK
+  (Windows PowerShell's `Invoke-WebRequest` to localhost can hang on the system proxy), then open
+  `chrome --app=http://localhost:5173` (Edge, then the default browser, as fallbacks). It logs to
+  `logs/launcher.log`; `stop.ps1` kills whatever listens on 8765 and 5173.
 - `start.bat` starts both servers and opens the browser. The API is
   FastAPI on 127.0.0.1:8765, served by `tools/serve_api.py`, which restarts
   it whenever a file under `code_coach/` changes (uvicorn's own `--reload`
