@@ -369,8 +369,12 @@ code_coach/farm/
   language, blurb, slides)` of `Slide(title, text, code, output, point)`. Decks are FOUND BY FILE NAME: every
   `code_coach/slides/content_*.py` with a `DECK` (and an `ORDER` int: lower is earlier in the picker, default 100; a
   module that fails to import is skipped and named in `slides.LOAD_ERRORS`, which a test holds empty) - a new deck is a
-  new file, nothing to register. Python only so far: 40 decks of 15 slides (ORDER 10-30 the basics: types, syntax,
-  patterns; 40-55 strings, lists, dicts and sets, functions, comprehensions; 60-95 classes, special methods, errors,
+  new file, nothing to register. Python only so far: 61 decks of 15 slides, 915 in all (2026-12-05: ORDER 10-30 the
+  basics: types, syntax, loops (23), conditions (24), patterns; 44-48 slicing, unpacking, formatting, sorting; 56
+  generators; 62-63 dataclasses, protocols; 96-97 pathlib, testing; 107-109 functools, itertools recipes, statistics
+  and seeded random - the ONE place outputs come from real runs, since a seeded sequence cannot be worked out by hand,
+  and the slide says the seed fixes them; 128-134 bits, windows, binary search, backtracking, stacks and queues, string
+  and math problems. Earlier: 40-55 strings, lists, dicts and sets, functions, comprehensions; 60-95 classes, special methods, errors,
   gotchas, idioms, type hints, iterators, context managers, decorators, match and enums, scope, modules, objects and
   references, async; 100-106 collections/itertools, functional tools, regex, JSON and CSV, dates, numbers, text;
   110-127 recursion, searching and sorting, Big-O, algorithm patterns, linked lists, trees, graphs, DP, heaps,

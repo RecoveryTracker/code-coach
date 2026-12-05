@@ -109,4 +109,6 @@ def test_every_deck_module_loads_and_the_beginner_decks_come_first():
     """Decks are found by file name (`content_*.py` with a DECK); a broken one is skipped and named here."""
     assert slides.LOAD_ERRORS == {}
     ids = [d.id for d in slides.decks_for("python")]
-    assert ids[:3] == ["py-types", "py-syntax", "py-patterns"], ids
+    assert ids[:2] == ["py-types", "py-syntax"], ids
+    # the other basics (loops, conditions, patterns) come next, before the in-depth decks
+    assert "py-patterns" in ids[:5], ids
