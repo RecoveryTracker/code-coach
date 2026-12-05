@@ -831,6 +831,13 @@ export type MagnetPuzzle = {
    *  many lines each holds is not served: that would be half the
    *  answer. */
   labels: string[];
+  /** How many lines each stage holds (empty slots on the board). */
+  sizes: number[];
+  /** What it prints, shown from the start. */
+  expect: string;
+  /** For each of `pieces`: the stage it belongs to and its place in it.
+   *  Only the Hint button uses this. */
+  slots: { stage: number; at: number }[];
   done: number;
   last: string;
   level: number;

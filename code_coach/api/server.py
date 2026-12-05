@@ -1854,6 +1854,27 @@ def drill_check(body: DrillCheckRequest) -> DrillCheckResponse:
     )
 
 
+def _magnet_board(m) -> dict:
+    """The jumbled lines, and where each one belongs.
+
+    `slots[i]` is the intended stage and the place inside it for
+    `pieces[i]`. It is what the Hint button needs to make one correct
+    move; the screen never shows it any other way. It is a learning app,
+    so the answer being in the payload is acceptable.
+    """
+    shuffled = list(m.shuffled())
+    pool: list[tuple[int, int, str]] = []
+    for stage, (_, lines) in enumerate(m.stages):
+        pool.extend((stage, at, line) for at, line in enumerate(lines))
+    slots = []
+    for line in shuffled:
+        # Identical lines are interchangeable: hand out the places in order.
+        i = next(i for i, (_, _, text) in enumerate(pool) if text == line)
+        stage, at, _ = pool.pop(i)
+        slots.append({"stage": stage, "at": at})
+    return {"pieces": shuffled, "slots": slots}
+
+
 @app.get("/api/magnets")
 def magnet_list() -> dict:
     """Every puzzle, with its magnets jumbled.
@@ -1877,12 +1898,15 @@ def magnet_list() -> dict:
                         "name": m.name,
                         "note": m.note,
                         "language": m.language,
-                        "pieces": list(m.shuffled()),
-                        # Labels only. The counts stay on the server:
-                        # "this stage holds three lines" answers a good
-                        # part of the puzzle, and a subgoal label is a
-                        # scaffold rather than an answer.
+                        **_magnet_board(m),
+                        # What it prints, shown from the start: the check
+                        # is output-based, and reasoning back from the
+                        # output is the main clue there is.
+                        "expect": m.expect.strip(),
                         "labels": list(m.labels),
+                        # How many lines each stage holds (empty slots on
+                        # the board).
+                        "sizes": [count for _, count in m.plan],
                         "done": counts.get(m.id, 0),
                         "last": last.get(m.id, ""),
                         "level": m.level,

@@ -334,11 +334,11 @@ class SubgoalRouteTests(unittest.TestCase):
                 with self.subTest(magnet=row["id"]):
                     self.assertGreaterEqual(len(row["labels"]), 2)
 
-    def test_how_many_lines_each_stage_holds_is_not_served(self) -> None:
-        """A count is half the answer. Knowing a stage takes three
-        lines narrows the puzzle far more than the label does, so the
-        counts stay on the server.
-        """
+    def test_how_many_lines_each_stage_holds_is_served_as_sizes(self) -> None:
+        """Counts used to stay on the server; since 2026-12-05 the board
+        shows "N lines" and N empty slots, because with no clue to the
+        shape of the answer the harder puzzles were unsolvable. The raw
+        plan and stages are still not served as such."""
         from code_coach.api import server
         from code_coach.magnets import magnet as find
 
@@ -351,5 +351,6 @@ class SubgoalRouteTests(unittest.TestCase):
                     real = find(row["id"])
                     assert real is not None
                     self.assertEqual(row["labels"], list(real.labels))
+                    self.assertEqual(row["sizes"], [c for _, c in real.plan])
                     for value in row["labels"]:
                         self.assertIsInstance(value, str)

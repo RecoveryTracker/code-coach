@@ -117,6 +117,17 @@ Most modes take content as a new module plus a one-line registration:
   on its own: its scripting pages (pathlib, argparse, files, JSON, csv, logging,
   exit codes, http.server, asyncio) are 342-351, then web servers and HTTP (352-361) and data practice
   (362-371) - the last base pages; Review pages are numbered after them.
+- **Magnets clues** (2026-12-05; the user said the puzzles gave too few clues, then shaped the hints): each stage shows
+  "· N lines" and N empty slots; **Show the output** (button or O) reveals "It should print", hidden by default on
+  every puzzle (the user found it distracting up front); **Hint** (button or H) marks ONE wrongly placed magnet per
+  press, top to bottom, with a red outline - it never moves a magnet or says where it goes (the user rejected
+  auto-placing and pointing/glowing hints); marks accumulate until the arrangement changes; after the last mistake
+  it says so ("No mistakes left among the placed lines" / "Every placed line is right; keep placing"). After a wrong
+  Check each stage gets ✓/✗ by its SET of lines. The solved line names the clues used ("solved with 2 hints, output
+  shown" / "with no clues"). Free orders: order inside a stage is judged only for stages with an indented line or a
+  closer; flush-left stages compare as sets, so a valid alternative is never called a mistake (and Hint can be silent
+  about a wrong order there - Check still decides by output). The puzzle payload carries `expect`, `sizes` and `slots`
+  (each piece's intended stage and index) for this; rules in `web/src/lib/magnets.ts`, `tests/test_magnets_ui.py`.
 - **Workbook Shuffle** (2026-11): the Shuffle button over the page list deals random exercises from a page range
   ("Up to where I am" = page 1 to the furthest page with a solved exercise or the current page; or any "Pages A to B").
   Rules in the pure `web/src/lib/workbookShuffle.ts` (deal: every card once per deck, no page twice in a row where

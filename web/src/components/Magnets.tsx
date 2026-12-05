@@ -43,6 +43,19 @@ import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import type { MagnetCheck, MagnetList, MagnetPuzzle } from "../types";
 import { languageName } from "../lib/languageNames";
+import {
+  emptySlots,
+  cluesLabel,
+  hintPress,
+  hintStatus,
+  isHintKey,
+  mistakes,
+  isOutputKey,
+  linesLabel,
+  stageMarks,
+  type Bin,
+  type Piece,
+} from "../lib/magnets";
 
 /** Which puzzle you were on. */
 const LAST_KEY = LAST_KEYS.magnets;
@@ -60,12 +73,6 @@ function nextUp<T extends { done: number; last: string }>(
     return item.last < best.last ? item : best;
   }, all[0]);
 }
-
-/** A magnet, wherever it currently sits. The key keeps duplicates apart. */
-type Piece = { key: number; text: string };
-
-/** One stage of the program: its label, and what has been put under it. */
-type Bin = { label: string; pieces: Piece[] };
 
 /** Only the puzzles in this language, and no headings left empty by that. */
 function inLanguage(list: MagnetList | null, language: string): MagnetList["families"] {
@@ -87,6 +94,12 @@ export default function Magnets({ language }: { language: string }) {
   const [active, setActive] = useState(0);
   const [result, setResult] = useState<MagnetCheck | null>(null);
   const [checking, setChecking] = useState(false);
+  const [hints, setHints] = useState(0);
+  const [revealed, setRevealed] = useState(0);
+  const [clean, setClean] = useState(false);
+  const [showOut, setShowOut] = useState(false);
+  const [outUsed, setOutUsed] = useState(false);
+  const [round, setRound] = useState(0);
   const [error, setError] = useState("");
 
   /* Read by load() at the moment the list arrives, so a reload for another
@@ -139,17 +152,73 @@ export default function Magnets({ language }: { language: string }) {
      object would fire and clear the board it just set. */
   useEffect(() => {
     if (!puzzle) return;
-    setTray(puzzle.pieces.map((text, i) => ({ key: i, text })));
-    setBins(puzzle.labels.map((label) => ({ label, pieces: [] })));
+    setTray(
+      puzzle.pieces.map((text, i) => ({
+        key: i,
+        text,
+        stage: puzzle.slots?.[i]?.stage ?? 0,
+        at: puzzle.slots?.[i]?.at ?? i,
+      })),
+    );
+    setBins(
+      puzzle.labels.map((label, i) => ({
+        label,
+        size: puzzle.sizes?.[i] ?? 0,
+        pieces: [],
+      })),
+    );
     setActive(0);
     setResult(null);
+    setHints(0);
+    setRevealed(0);
+    setClean(false);
+    setShowOut(false);
+    setOutUsed(false);
     try {
       localStorage.setItem(LAST_KEY, puzzle.id);
     } catch {
       /* same */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chosen]);
+  }, [chosen, round]);
+
+  /* Hint: one more wrong magnet marked per press. Nothing moves, the right
+     place is never shown, and any change to the arrangement clears the marks. */
+  const wrong = useMemo(() => mistakes({ tray, bins }), [tray, bins]);
+  useEffect(() => {
+    setRevealed(0);
+    setClean(false);
+  }, [tray, bins]);
+  const solved = !!result?.passed;
+  const giveHint = useCallback(() => {
+    if (solved) return;
+    const next = hintPress({ tray, bins }, { revealed, clean, hints });
+    setRevealed(next.revealed);
+    setClean(next.clean);
+    setHints(next.hints);
+  }, [solved, revealed, clean, hints, tray, bins]);
+  const marked = useMemo(() => new Set(wrong.slice(0, revealed)), [wrong, revealed]);
+
+  const toggleOutput = useCallback(() => {
+    setShowOut((v) => !v);
+    setOutUsed(true);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (isHintKey(e)) {
+        e.preventDefault();
+        giveHint();
+      } else if (isOutputKey(e)) {
+        e.preventDefault();
+        toggleOutput();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [giveHint, toggleOutput]);
+
+  const marks = useMemo(() => stageMarks({ tray, bins }), [tray, bins]);
 
   const place = (piece: Piece) => {
     setTray((was) => was.filter((p) => p.key !== piece.key));
@@ -233,7 +302,9 @@ export default function Magnets({ language }: { language: string }) {
   const again = useCallback(() => {
     if (!puzzle) return;
     setResult(null);
-    load(puzzle.id).catch((e: unknown) =>
+    load(puzzle.id)
+      .then(() => setRound((n) => n + 1))
+      .catch((e: unknown) =>
       setError(e instanceof Error ? e.message : String(e)),
     );
   }, [puzzle, load]);
@@ -322,6 +393,13 @@ export default function Magnets({ language }: { language: string }) {
 
         <p className="lessons-blurb">{puzzle.note}</p>
 
+        {showOut ? (
+          <div className="magnet-goal" data-testid="magnet-goal">
+            <p className="wb-walkthrough-note">It should print</p>
+            <pre className="wb-stderr">{puzzle.expect}</pre>
+          </div>
+        ) : null}
+
         <div className="magnet-board">
           <div className="magnet-side">
             <p className="wb-prompt">
@@ -366,15 +444,38 @@ export default function Magnets({ language }: { language: string }) {
                   aria-pressed={binIndex === active}
                   title="Put the next magnet here"
                 >
-                  <span className="magnet-stage-name">{bin.label}</span>
+                  <span className="magnet-stage-name">
+                    {result && !result.passed ? (
+                      <span
+                        className={`magnet-mark ${marks[binIndex] ? "ok" : "bad"}`}
+                        data-testid="stage-mark"
+                        data-ok={marks[binIndex] ? "1" : "0"}
+                        aria-label={marks[binIndex] ? "right lines" : "holds a wrong line"}
+                      >
+                        {marks[binIndex] ? "\u2713" : "\u2717"}
+                      </span>
+                    ) : null}
+                    {bin.label}
+                    <span className="magnet-stage-size" data-testid="stage-size">
+                      {" "}
+                      &middot; {linesLabel(bin.size)}
+                    </span>
+                  </span>
                   {binIndex === active ? (
                     <span className="magnet-stage-note">next goes here</span>
                   ) : null}
                 </button>
                 <ol className="magnet-program">
                   {bin.pieces.map((piece, i) => (
-                    <li key={piece.key}>
+                    <li
+                      key={piece.key}
+                      className={marked.has(piece.key) ? "magnet-wrong" : undefined}
+                      data-wrong={marked.has(piece.key) ? "1" : undefined}
+                    >
                       <code className="magnet-line">{piece.text}</code>
+                      {marked.has(piece.key) ? (
+                        <span className="magnet-wrong-note">{"\u2717"} This line is in the wrong place</span>
+                      ) : null}
                       <span className="magnet-controls">
                         <button
                           type="button"
@@ -408,13 +509,15 @@ export default function Magnets({ language }: { language: string }) {
                       </span>
                     </li>
                   ))}
-                  {!bin.pieces.length ? (
-                    <li className="magnet-empty">
-                      {binIndex === active
-                        ? "Click a magnet to put it here."
-                        : "Nothing here yet."}
+                  {Array.from({ length: emptySlots(bin) }, (_, n) => (
+                    <li key={`slot-${n}`} className="magnet-slot" data-testid="magnet-slot">
+                      {n === 0 && !bin.pieces.length
+                        ? binIndex === active
+                          ? "Click a magnet to put it here."
+                          : "Empty"
+                        : ""}
                     </li>
-                  ) : null}
+                  ))}
                 </ol>
               </section>
             ))}
@@ -441,6 +544,26 @@ export default function Magnets({ language }: { language: string }) {
           <button
             type="button"
             className="ws-btn"
+            onClick={giveHint}
+            disabled={solved}
+            data-testid="magnet-hint"
+            title="Mark one more wrongly placed line (H). Nothing moves."
+          >
+            Hint (H){hints ? ` \u00b7 ${hints}` : ""}
+          </button>
+          <button
+            type="button"
+            className="ws-btn"
+            onClick={toggleOutput}
+            aria-pressed={showOut}
+            data-testid="magnet-output"
+            title="Show or hide what the program should print (O)"
+          >
+            {showOut ? "Hide the output (O)" : "Show the output (O)"}
+          </button>
+          <button
+            type="button"
+            className="ws-btn"
             onClick={again}
             title="Jumble them again and go once more — the next go is the point"
           >
@@ -448,17 +571,30 @@ export default function Magnets({ language }: { language: string }) {
           </button>
         </div>
 
+        {!solved && (revealed > 0 || clean) ? (
+          <p className="wb-walkthrough-note" data-testid="hint-status">
+            {revealed >= wrong.length || clean
+              ? hintStatus({ tray, bins }, revealed)
+              : `${revealed} wrong ${revealed === 1 ? "line" : "lines"} marked. Press Hint for another.`}
+          </p>
+        ) : null}
+
         {error ? <p className="wb-verdict bad">{error}</p> : null}
 
         {result ? (
           <div className="kata-result">
             <p className={result.passed ? "wb-verdict ok" : "wb-verdict bad"}>
               {result.passed
-                ? `That runs and prints exactly that. Done ${result.done}×.`
+                ? `That runs and prints exactly that - solved ${cluesLabel(hints, outUsed)}. Done ${result.done}×.`
                 : result.broke
                   ? result.broke
                   : "It ran, and printed something else."}
             </p>
+            {!result.passed && marks.some((ok) => !ok) ? (
+              <p className="wb-walkthrough-note" data-testid="stage-feedback">
+                Stages marked {"\u2717"} hold a wrong line.
+              </p>
+            ) : null}
             {!result.passed && !result.broke ? (
               <div className="predict-compare">
                 <div>
