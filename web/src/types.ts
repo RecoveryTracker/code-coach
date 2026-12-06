@@ -488,6 +488,8 @@ export type VizStep = {
   heap: Record<string, VizHeapEntry>;
   /** Present on the frame where a function returns — the value it handed back. */
   returned?: VizValue;
+  /** Python only: how many characters the program had printed by this step. */
+  out?: number;
 };
 
 export type VisualizeResult = {
@@ -498,6 +500,8 @@ export type VisualizeResult = {
   stderr: string;
   error: string | null;
   call: string;
+  /** Python only: the program's variables once it stopped (no step shows what the last line did). */
+  final?: { vars: Record<string, VizValue>; heap: Record<string, VizHeapEntry> } | null;
 };
 
 /** One explained line from /api/explain. */

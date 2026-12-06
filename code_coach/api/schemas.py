@@ -404,6 +404,9 @@ class VisualizeResponse(BaseModel):
     error: str | None = None
     # The call actually used, so the UI can show and let you edit it.
     call: str = ""
+    # Python only: the program's variables once it stopped (a line event fires before its line runs,
+    # so no step shows what the last line did). Gotchas' "Walk through it" ends on it.
+    final: dict | None = None
 
 
 # ── Typing trainer ──────────────────────────────────────────

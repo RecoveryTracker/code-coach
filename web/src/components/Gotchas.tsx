@@ -61,6 +61,7 @@ import GotchaAdd from "./GotchaAdd";
 import { CodeBlock } from "./GotchaCode";
 import GotchaLangMenu from "./GotchaLangMenu";
 import GotchaTraps from "./GotchaTraps";
+import GotchaWalk from "./GotchaWalk";
 
 const LANG_KEY = "code-coach:gotchas-language";
 const RECENT_KEY = "code-coach:gotchas-recent";
@@ -609,6 +610,8 @@ export default function Gotchas({ language: picked }: { language?: string } = {}
                     </p>
                   ) : null}
                 </section>
+                {/* Still not clear? Step through the program, or have every line read out. */}
+                <GotchaWalk key={card.id} code={card.code} language={card.language} />
                 {result.daily.just_completed ? (
                   <p className="gq-daily-win" role="status">
                     That is your Daily 5 finished.

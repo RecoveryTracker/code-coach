@@ -1252,6 +1252,7 @@ def visualize(body: VisualizeRequest) -> VisualizeResponse:
         stderr=result.get("stderr", ""),
         error=result.get("error"),
         call=call,
+        final=result.get("final"),
     )
 
 

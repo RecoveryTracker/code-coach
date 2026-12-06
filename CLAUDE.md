@@ -914,7 +914,9 @@ Built 2026-10-19 for Python, JavaScript and C; opened to every language the app 
 `gotchas`, tab "Gotchas" after Session/Brain Drills in `ModeBar.tsx`, branch in `App.tsx`). An endless feed of trap
 questions, one at a time: a short program on a dark card with a glowing "Rust Quiz" title in the language's own
 accent colour, four answers (click, 1-4 or A-D), instant right/wrong, the one-line trap and a plain "Why", a **Run
-it** button, **Next** (Enter, Space, right arrow), a streak ("5 in a row"), "Deck: 34/80 seen", and a language
+it** button, **Walk through it** (Python/JavaScript/Dart: the tracer's steps as frames - the next line marked, what the
+line before changed, "a and b are the same list", printed-so-far from the Python runner's per-step `out`, ending on its
+`final` variables; arrows step while focus is inside it), **Explain this code** (/api/explain), **Next** (Enter, Space, right arrow), a streak ("5 in a row"), "Deck: 34/80 seen", and a language
 switch (see "The picker"). It is not part of the session queue (no `lastKeys.ts` entry).
 
 ```text
@@ -931,11 +933,13 @@ code_coach/gotchas/
   user.py        'Add a quiz I found': run, check, build the options (any language)
 web/src/lib/gotchas.ts          streak, keys, deck line, language choosing (quick buttons, filter, arrows), accent hue
 web/src/lib/codeColors.ts       the syntax colourer; knows no language by name, takes the server's Syntax
-web/src/components/Gotchas.tsx, GotchaLangMenu.tsx, GotchaAdd.tsx, GotchaTraps.tsx, GotchaCode.tsx; styles/gotchas.css
+web/src/lib/gotchaWalk.ts       Walk through it: tracer steps -> frames (changes, shared objects, printed so far, the end)
+web/src/components/Gotchas.tsx, GotchaLangMenu.tsx, GotchaAdd.tsx, GotchaTraps.tsx, GotchaCode.tsx, GotchaWalk.tsx; styles/gotchas.css
 tests/test_gotchas_langs.py     the one parametrised file: registry, loader, shape of every card, the oracle, routes
 tests/test_gotchas_store.py     serving, answering, the Daily 5, user cards, routes
 tests/test_gotchas_confidence.py  confidence, notes, scheduling offsets, My traps (store and routes)
 tests/test_gotchas_ts.py        the browser-side rules in node (keys, wording, sorting) and the stylesheet's contrast
+tests/test_gotcha_walk.py       the runner's `out`/`final` and the walk-through's frames, on real traces
 ```
 
 ### The registry (`gotchas/langs.py`)

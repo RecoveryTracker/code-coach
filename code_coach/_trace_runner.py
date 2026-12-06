@@ -131,6 +131,21 @@ def _snapshot(frame, returned: object = _MISSING) -> dict:
     return snap
 
 
+def _snapshot_names(names: dict) -> dict:
+    """The module's own variables once it has stopped: no dunders, modules, functions or classes."""
+    heap: dict = {}
+    seen: dict = {}
+    local_vars = {}
+    for name, value in list(names.items())[:60]:
+        if name.startswith("__") or callable(value) or type(value).__name__ == "module":
+            continue
+        try:
+            local_vars[name] = _encode(value, heap, seen)
+        except Exception:
+            local_vars[name] = {"k": "prim", "t": "str", "v": "<unreadable>"}
+    return {"vars": local_vars, "heap": heap}
+
+
 def main() -> int:
     target = sys.argv[1]
     with open(target, encoding="utf-8") as fh:
@@ -156,8 +171,12 @@ def main() -> int:
                 # would tack a bare "returned None" onto the end.
                 if frame.f_code.co_name != "<module>":
                     steps.append(_snapshot(frame, arg))
+                    steps[-1]["out"] = out.tell()
             else:
                 steps.append(_snapshot(frame))
+                # How much the program had printed by this step, so a step-through
+                # (Gotchas' "Walk through it") can show the output growing.
+                steps[-1]["out"] = out.tell()
         except Exception:
             pass
         return tracer
@@ -176,7 +195,17 @@ def main() -> int:
     except BaseException:
         error = traceback.format_exc(limit=3)
 
+    # A `line` event fires before its line runs, so no step shows what the last line
+    # did. `final` is the program's variables once it has stopped (finished or died).
+    final = None
+    if not truncated:
+        try:
+            final = _snapshot_names(globals_ns)
+        except Exception:
+            final = None
+
     payload = {
+        "final": final,
         "steps": steps,
         "truncated": truncated,
         "stdout": out.getvalue()[:4000],

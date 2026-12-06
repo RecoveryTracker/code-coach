@@ -1377,3 +1377,139 @@
     transform: none;
   }
 }
+
+/* ── Walk through it / Explain this code (GotchaWalk.tsx) ───────────────── */
+.gq-learn {
+  margin-top: 12px;
+}
+
+.gq-learn-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gq-walk,
+.gq-explain {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--gq-panel);
+  border: 1px solid var(--gq-line);
+  border-radius: 12px;
+}
+
+.gq-walk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gq-walk-count {
+  margin-left: auto;
+  color: var(--gq-dim);
+  font-size: 0.85rem;
+}
+
+.gq-walk-title {
+  margin: 12px 0 8px;
+  font-size: 1rem;
+  color: var(--gq-text);
+}
+
+.gq-walk-code {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+  background: var(--gq-bg);
+  border: 1px solid var(--gq-line);
+  border-radius: 8px;
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 0.9rem;
+  overflow-x: auto;
+}
+
+.gq-walk-code li {
+  display: flex;
+  gap: 8px;
+  padding: 1px 10px;
+  white-space: pre;
+}
+
+.gq-walk-code li.now {
+  background: rgba(var(--gq-accent-rgb, 124, 196, 255), 0.18);
+}
+
+.gq-walk-mark {
+  width: 1em;
+  color: var(--gq-accent, var(--gq-py));
+}
+
+.gq-walk-n {
+  width: 2ch;
+  text-align: right;
+  color: var(--gq-dim);
+  user-select: none;
+}
+
+.gq-walk-code code {
+  background: none;
+  padding: 0;
+}
+
+.gq-walk-label {
+  display: block;
+  margin: 12px 0 4px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gq-dim);
+}
+
+.gq-walk-changes ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.gq-walk-none {
+  margin: 0;
+  color: var(--gq-dim);
+}
+
+.gq-walk-shared {
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--gq-accent, var(--gq-py));
+  background: rgba(var(--gq-accent-rgb, 124, 196, 255), 0.08);
+  border-radius: 4px;
+}
+
+.gq-walk-vars table {
+  border-collapse: collapse;
+}
+
+.gq-walk-vars th {
+  text-align: left;
+  padding: 2px 14px 2px 0;
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-weight: 600;
+  vertical-align: top;
+}
+
+.gq-walk-vars td {
+  padding: 2px 0;
+}
+
+.gq-walk-vars tr.changed th,
+.gq-walk-vars tr.changed td code {
+  color: var(--gq-ok);
+}
+
+.gq-walk-out pre {
+  margin: 0;
+  padding: 6px 10px;
+  background: var(--gq-bg);
+  border: 1px solid var(--gq-line);
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
