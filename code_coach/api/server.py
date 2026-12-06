@@ -131,6 +131,8 @@ from code_coach.api.schemas import (
     BugHuntTryRequest,
     BugHuntTryResponse,
     CaseAnswerRequest,
+    WebLabFlagRequest,
+    WebLabHintRequest,
     CaseAnswerResponse,
     CaseQueryRequest,
     TicketCheckRequest,
@@ -2380,6 +2382,59 @@ def puzzle_answer(puzzle_id: str = "", part: int = 1, language: str = "python") 
 
     found = _puzzle_or_404(puzzle_id)
     return {"code": answer_for(found, 2 if part == 2 else 1, _puzzle_language(language))}
+
+
+# ── Web Lab (code_coach/weblab) ──────────────────────────────
+
+
+def _weblab_or_404(challenge_id: str):
+    from code_coach.weblab import BY_ID
+
+    if challenge_id not in BY_ID:
+        raise HTTPException(status_code=404, detail=f"Unknown challenge {challenge_id}")
+    return BY_ID[challenge_id]
+
+
+@app.get("/api/weblab")
+def weblab_overview() -> dict:
+    """Every challenge (no flags), what is solved, the hints shown, and whether the lab site is up."""
+    from code_coach import weblab
+
+    return weblab.overview()
+
+
+@app.post("/api/weblab/start")
+def weblab_start() -> dict:
+    """Start the lab site (127.0.0.1 only) unless it already runs. Says where it is."""
+    from code_coach import weblab
+
+    return weblab.ensure_running()
+
+
+@app.post("/api/weblab/hint")
+def weblab_hint(body: WebLabHintRequest) -> dict:
+    """Show one more hint for a challenge (kept, so it stays shown)."""
+    from code_coach import weblab
+
+    _weblab_or_404(body.id)
+    return weblab.reveal_hint(body.id)
+
+
+@app.post("/api/weblab/flag")
+def weblab_flag(body: WebLabFlagRequest) -> dict:
+    """Check a flag. Right: solved, and the why / fix / on-HackerOne notes come back."""
+    from code_coach import weblab
+
+    _weblab_or_404(body.id)
+    return weblab.submit_flag(body.id, (body.flag or "")[:200])
+
+
+@app.post("/api/weblab/reset-site")
+def weblab_reset_site() -> dict:
+    """Put the shop back as it started (posted reviews go). Progress is untouched."""
+    from code_coach import weblab
+
+    return {"ok": weblab.reset_site()}
 
 
 # ── SQL case files ───────────────────────────────────────────

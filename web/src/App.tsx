@@ -42,6 +42,7 @@ import Styles from "./components/Styles";
 import Magnets from "./components/Magnets";
 import BugHunt from "./components/BugHunt";
 import CaseFiles from "./components/CaseFiles";
+import WebLab from "./components/WebLab";
 import BrainDrills from "./components/BrainDrills";
 import Gotchas from "./components/Gotchas";
 import Slides from "./components/Slides";
@@ -265,6 +266,7 @@ export default function App() {
   const puzzlesOpen = mode === "puzzles";
   const regexOpen = mode === "regex";
   const casesOpen = mode === "cases";
+  const weblabOpen = mode === "weblab";
   const flutterOpen = mode === "flutter";
   const canvasOpen = mode === "canvas";
   const farmOpen = mode === "farm";
@@ -1431,6 +1433,15 @@ export default function App() {
       <div className="typing-shell">
         {modeBar}
         <CaseFiles />
+      </div>
+    );
+  }
+
+  if (weblabOpen) {
+    return (
+      <div className="typing-shell">
+        {modeBar}
+        <WebLab />
       </div>
     );
   }

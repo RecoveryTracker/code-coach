@@ -1268,6 +1268,40 @@ code_coach/canvas/
   localStorage flag. When the pane isn't drawing, neither
   `requestAnimationFrame` nor ResizeObserver runs, so measure the DOM.
 
+## Web Lab (bug bounty warm-up)
+
+Built 2026-12-06 after the user's plan to train for Hacker101 / HackerOne (web: HTTP, reading JavaScript, SQL basics,
+Python for scripts). The user said it must NOT replace Hacker101's free material: it is a warm-up that points there
+when it feels easy (the tab says so). Mode id `weblab`, tab "Web Lab" after Case files.
+
+```text
+code_coach/weblab/
+  site.py        Bramble Books: a DELIBERATELY vulnerable shop on http.server; each bug is marked "THE BUG (<id>)"
+  challenges.py  CHALLENGES (14, easiest first): brief, start path, 3 hints, why / fix / h1 (shown once solved); SKILLS
+  flags.py       flag = "FLAG{" + HMAC-SHA256(secret, id)[:16] + "}"; proof_nonce for the XSS alert hook
+  __init__.py    weblab.json beside the progress file (secret, solved {id: day}, hints {id: n}, pid); overview,
+                 reveal_hint, submit_flag (names the challenge a wrong-but-real flag belongs to); ensure_running
+web/src/components/WebLab.tsx, web/src/lib/weblab.ts, web/src/styles/weblab.css
+tests/test_weblab.py      every challenge EXPLOITED over real HTTP against the site in a thread (the hint-3 payload)
+tests/test_weblab_ui.py   lib/weblab.ts in node
+```
+
+- **Safety by construction**: `serve` refuses any host but loopback; the lab is its OWN process and port (8780,
+  `CODE_COACH_WEBLAB_PORT`), so it is a different origin from Code Coach and injected script cannot touch the app;
+  SQLite `:memory:` rebuilt by `Lab.reset` (`POST /reset` on the lab, the tab's "Reset the shop"); downloads read a
+  dict (`_vfs`), never the disk. `ensure_running` (route `POST /api/weblab/start`) starts `python -m
+  code_coach.weblab.site` detached with `WEBLAB_SECRET`/`WEBLAB_PORT` in a bare environment; "ours" = the lab's
+  `/__proof` answers 404 to OUR nonce (403 means another secret: that pid is killed and ours started).
+  `tools/launch/stop.ps1` stops 8780 too.
+- **XSS is judged on the server**: every lab page wraps `alert()` so a real alert fetches
+  `/__proof?n=<nonce>&page=<location>`; the server pays `xss-reflected` only if that page's `q` holds a tag, and
+  `xss-stored` only if that book's stored reviews hold an event attribute or a script tag. alert() from the
+  console on a clean page earns nothing.
+- **Adding a challenge**: a bug in `site.py` (mark it `THE BUG (<id>)`), a `Challenge` in `challenges.py` (keep
+  levels ascending), and an exploit test named `test_<id with _>` in `ExploitTests` (a test requires one per id).
+  Momentum `weblab` (40 XP) on the first capture only.
+- The in-app browser pane refuses to open lab URLs that carry an XSS payload; check those with the tests or curl.
+
 ## Ideas not built yet
 
 - Node practice (files, arguments, a small server).

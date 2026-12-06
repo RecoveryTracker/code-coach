@@ -1146,6 +1146,15 @@ class CaseAnswerRequest(BaseModel):
     answer: str = ""
 
 
+class WebLabHintRequest(BaseModel):
+    id: str = ""
+
+
+class WebLabFlagRequest(BaseModel):
+    id: str = ""
+    flag: str = ""
+
+
 class CaseAnswerResponse(BaseModel):
     right: bool = False
     #: Sent only when right: the lesson, and on the last step the ending.

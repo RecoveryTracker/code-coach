@@ -1,7 +1,7 @@
-# Stops the Code Coach servers the launcher started: whatever is listening on the API port (8765) and the UI port
-# (5173), with their child processes. Run it with:  powershell -ExecutionPolicy Bypass -File tools\launch\stop.ps1
+# Stops the Code Coach servers the launcher started: whatever is listening on the API port (8765), the UI port
+# (5173) and the Web Lab's practice site (8780), with their child processes. Run it with:  powershell -ExecutionPolicy Bypass -File tools\launch\stop.ps1
 
-foreach ($port in 8765, 5173) {
+foreach ($port in 8765, 5173, 8780) {
     $owners = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue |
         Select-Object -ExpandProperty OwningProcess -Unique
     foreach ($procId in $owners) {

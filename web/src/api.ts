@@ -1,3 +1,4 @@
+import type { WebLabChallenge, WebLabFlagResult, WebLabOverview } from "./lib/weblab";
 import type { BrainItem, BrainSummary } from "./components/BrainDrills";
 import type { AwardResult } from "./lib/momentumView";
 import type { SlideDeck, SlideList } from "./lib/slides";
@@ -613,6 +614,30 @@ export function fetchPuzzleAnswer(
 /** Every SQL case file: story, tables and questions. */
 export function fetchCases(): Promise<CaseList> {
   return request("/api/cases");
+}
+
+/* ── Web Lab ───────────────────────────────────────────── */
+
+export function fetchWebLab(): Promise<WebLabOverview> {
+  return request("/api/weblab");
+}
+
+/** Start the practice site (127.0.0.1 only) unless it already runs. */
+export function startWebLab(): Promise<{ ok: boolean; url: string; started?: boolean; error?: string }> {
+  return request("/api/weblab/start", { method: "POST" });
+}
+
+export function webLabHint(id: string): Promise<WebLabChallenge> {
+  return request("/api/weblab/hint", { method: "POST", body: JSON.stringify({ id }) });
+}
+
+export function webLabFlag(id: string, flag: string): Promise<WebLabFlagResult> {
+  return request("/api/weblab/flag", { method: "POST", body: JSON.stringify({ id, flag }) });
+}
+
+/** Put the practice shop back as it started (posted reviews go); progress is untouched. */
+export function resetWebLabSite(): Promise<{ ok: boolean }> {
+  return request("/api/weblab/reset-site", { method: "POST" });
 }
 
 /** Any query against a case's own tables, rolled back afterwards. */

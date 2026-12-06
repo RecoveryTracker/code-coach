@@ -118,6 +118,11 @@ export const MODES = [
     title: "A mystery in a database - query real PostgreSQL to solve it",
   },
   {
+    id: "weblab",
+    label: "Web Lab",
+    title: "Break a practice web shop the way bug bounty hunters do - source, headers, JS, cookies, XSS, SQL injection",
+  },
+  {
     id: "puzzles",
     label: "Puzzles",
     title: "Solve part one, and part two changes the rules - same input, new question",

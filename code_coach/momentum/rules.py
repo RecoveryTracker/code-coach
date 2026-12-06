@@ -40,6 +40,8 @@ XP: dict[str, int] = {
     "errors": 10,
     "bughunt": 25,
     "casefile": 40,
+    # Web Lab: a challenge's flag captured (key = the challenge id; paid on the first capture only).
+    "weblab": 40,
     "ticket": 40,
     "magnets": 15,
     "puzzle": 20,

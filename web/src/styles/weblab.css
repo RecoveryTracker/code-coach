@@ -1,0 +1,214 @@
+/* Web Lab (WebLab.tsx). Palette variables only, so every skin keeps working. */
+
+.wl-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+}
+
+.wl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.wl-head h2 {
+  margin: 0 0 4px;
+}
+
+.wl-sub {
+  margin: 0;
+  color: var(--text-muted);
+  max-width: 62ch;
+}
+
+.wl-progress {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wl-lab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+}
+
+.wl-lab-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wl-lab .wl-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.wl-url code {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.wl-up {
+  color: var(--success);
+  font-size: 13px;
+}
+
+.wl-down {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.wl-toolkit {
+  margin: 0 0 8px;
+  padding: 8px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+.wl-toolkit summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.wl-toolkit li {
+  margin: 6px 0;
+}
+
+.wl-group h3 {
+  margin: 22px 0 8px;
+  font-size: 15px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.wl-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 8px 0;
+  background: var(--bg-elevated);
+}
+
+.wl-card.solved {
+  border-color: var(--success);
+}
+
+.wl-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wl-mark {
+  width: 1.2em;
+  color: var(--text-muted);
+}
+
+.wl-card.solved .wl-mark {
+  color: var(--success);
+}
+
+.wl-title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.wl-level {
+  color: var(--accent);
+  letter-spacing: 2px;
+  font-size: 11px;
+}
+
+.wl-level-off {
+  color: var(--border);
+}
+
+.wl-card-body {
+  padding: 0 16px 14px 42px;
+}
+
+.wl-start code {
+  font-size: 13px;
+}
+
+.wl-hints {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.wl-hints li {
+  margin: 4px 0;
+}
+
+.wl-flag {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.wl-flag input {
+  flex: 1 1 240px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.wl-note {
+  color: var(--text-muted);
+}
+
+.wl-note.bad {
+  color: var(--danger);
+}
+
+.wl-solved h4 {
+  margin: 12px 0 2px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.wl-solved p {
+  margin: 0 0 4px;
+}
+
+.wl-got {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.wl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

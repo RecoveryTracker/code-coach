@@ -64,6 +64,7 @@ Twenty-five modes, all sharing one row of names at the top of every screen. Sess
 | **Canvas** | JavaScript you can watch and play, written a step at a time, each step starting where the last one finished. Four tracks, 47 steps: Dodge and Breakout, two games; Farm, a drone to program on a grid of soil; and To-do, a web page built step by step, whose checks run in a real browser |
 | **Farm** | A copy of the programming game The Farmer Was Replaced. Write the program that runs a drone around a farm, and spend the harvest on research, the language included: no `while` until you have bought Loops. Playable in the game's own language, Python, JavaScript and Dart |
 | **Case files** | A mystery in a database. Query real PostgreSQL however you like, then answer each step. 5 cases, 20 steps, from IS NULL up to window functions. Needs the optional PostgreSQL below |
+| **Web Lab** | A warm-up for Hacker101 and HackerOne: a deliberately vulnerable little shop (Bramble Books) runs on 127.0.0.1:8780 only, and 14 bugs hide flags - page source, robots.txt, headers, secrets and hidden endpoints in minified JS, cookie tampering, IDOR, client-side prices, open redirect, reflected and stored XSS, SQL injection (login bypass and UNION), path traversal. Hints one at a time; each flag unlocks why it worked, the fix, and how it shows up on HackerOne |
 | **Puzzles** | Two-part puzzles: solve part one and part two changes the rules - same input, a new question, and your part-one code is still there to change. 21 puzzles, in Python, JavaScript, TypeScript, Dart and Rust (typed signatures included) |
 | **Bug Hunt** | A bug report and the program it is about. Reproduce it, find the line, say what is wrong, then fix it — in that order, because the order is the skill. 116 hunts: 21 Python, 27 JavaScript, 13 TypeScript, 23 Dart, 12 Rust, 6 Ruby, 8 C and 6 C++ |
 | **Tickets** | One small codebase and the team's queue of work against it: bug reports, features, a change of rules, a refactor. Each ticket starts from the code as the last one left it, and is checked on what it asks and on everything that already worked. 12 tickets in two projects: a shop's orders in Python and a team task board in JavaScript |
@@ -372,6 +373,7 @@ All local, `127.0.0.1:8765`.
 | `GET` · `POST` | `/api/puzzles` · `/api/puzzles/check` · `/api/puzzles/answer` | Puzzles |
 | `GET` · `POST` | `/api/regex` · `/api/regex/check` · `/api/regex/answer` | Regex |
 | `GET` · `POST` | `/api/cases` · `/api/cases/query` · `/api/cases/answer` · `/api/cases/reveal` | Case files |
+| `GET` · `POST` | `/api/weblab` · `/api/weblab/start` · `/api/weblab/hint` · `/api/weblab/flag` · `/api/weblab/reset-site` | Web Lab |
 | `GET` · `POST` | `/api/css` · `/api/css/check` | HTML & CSS, the reading half |
 | `GET` · `POST` | `/api/drills` · `/api/drills/check` | HTML & CSS, the typing half |
 | `GET`  | `/api/curriculum` · `/api/practice/current` | LeetCode: tree, active session |
