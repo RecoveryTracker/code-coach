@@ -25,6 +25,7 @@ import {
   fetchWorkbook,
   saveWorkbookDraft,
 } from "../api";
+import { takeAim } from "../lastKeys";
 import { award } from "../lib/momentum";
 import {
   bounds,
@@ -173,6 +174,8 @@ export default function Workbook({ language }: Props) {
         setData(got);
         setDone(new Set(got.done));
         setMine(got.answers ?? {});
+        // A quest's Go names a page (one-shot; read outside the updater, which may run twice).
+        const aimed = takeAim("workbook");
         // Where you were last time, not page one. Coming back to the workbook
         // after a break and being sent to "print hello" was the single most
         // annoying thing about it.
@@ -181,7 +184,7 @@ export default function Workbook({ language }: Props) {
             candidate && got.pages.some((p) => p.id === candidate)
               ? candidate
               : null;
-          return known(id) ?? known(got.at) ?? (got.pages[0]?.id ?? null);
+          return known(aimed) ?? known(id) ?? known(got.at) ?? (got.pages[0]?.id ?? null);
         });
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "API error");

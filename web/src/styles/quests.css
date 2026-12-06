@@ -1,0 +1,265 @@
+/* The quest log (QuestLog.tsx). Palette variables only, so every skin keeps working. */
+
+.ql {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .ql {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ql-note {
+  color: var(--text-muted);
+}
+
+.ql-note.bad {
+  color: var(--danger);
+}
+
+.ql-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ql-quest {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ql-quest.on {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.ql-quest-title {
+  font-weight: 600;
+}
+
+.ql-quest-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ql-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.ql-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.ql-quest.complete .ql-bar span {
+  background: var(--success);
+}
+
+.ql-detail {
+  min-width: 0;
+}
+
+.ql-title {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.ql-goal {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.ql-blurb {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+}
+
+.ql-next {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+}
+
+.ql-next.done {
+  border-color: var(--success);
+  grid-template-columns: 1fr;
+}
+
+.ql-next-label {
+  grid-column: 1;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.ql-next-name {
+  grid-column: 1;
+  font-weight: 600;
+}
+
+.ql-next .ql-where {
+  grid-column: 1;
+}
+
+.ql-next button {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+.ql-chapter {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 8px 0;
+  background: var(--bg-elevated);
+}
+
+.ql-chapter-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ql-chapter-mark {
+  width: 1.2em;
+  color: var(--text-muted);
+}
+
+.ql-chapter.done .ql-chapter-mark {
+  color: var(--success);
+}
+
+.ql-chapter.current .ql-chapter-mark {
+  color: var(--accent);
+}
+
+.ql-chapter-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.ql-chapter-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ql-chapter-body {
+  padding: 0 14px 12px;
+}
+
+.ql-chapter-blurb {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+}
+
+.ql-objectives {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ql-objectives li {
+  display: grid;
+  grid-template-columns: 1.4em 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.ql-objectives li.next {
+  background: var(--bg);
+  outline: 1px solid var(--accent);
+}
+
+.ql-objectives li.done .ql-obj-name {
+  color: var(--text-muted);
+}
+
+.ql-tick {
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.ql-objectives li.done .ql-tick {
+  color: var(--success);
+}
+
+.ql-where {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ql-go {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ql-go:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.ql-after {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--success);
+}
+
+.ql-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .ql-objectives li {
+    grid-template-columns: 1.4em 1fr auto;
+  }
+
+  .ql-objectives li .ql-where {
+    display: none;
+  }
+}

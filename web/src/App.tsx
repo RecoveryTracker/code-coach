@@ -1110,6 +1110,13 @@ export default function App() {
   // Reload the session so drills, starter and editor mode all come back in the
   // new language — but stay on the exercise you were on, so switching shows you
   // the same problem in the other language.
+  // A quest's Go into Workbook or Brain Drills in another language: switch and WAIT for the session to reload, so
+  // the mode mounts in the new language and its one-shot aim is read against the right book.
+  const switchLanguage = async (id: string) => {
+    await updateProgress({ language: id });
+    await loadSession(await fetchCurrentPractice(), false, null, exerciseIndexRef.current);
+  };
+
   const onLanguageChanged = () => {
     const stayOn = exerciseIndexRef.current;
     void (async () => {
@@ -1289,7 +1296,7 @@ export default function App() {
     return (
       <div className="typing-shell">
         {modeBar}
-        <Session go={go} />
+        <Session go={go} onLanguage={switchLanguage} />
       </div>
     );
   }

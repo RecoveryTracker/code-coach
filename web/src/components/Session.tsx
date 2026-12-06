@@ -18,11 +18,17 @@
  * from the real counts whenever you come back — so something you opened and
  * did not finish is still cold, and will be offered again. A tick that
  * claimed more than that would be the only dishonest number in the app.
+ *
+ * Quests (the first tab, 2026-12-06): the user never got on with the queue and pictured a quest log instead - a goal
+ * such as "Bug bounty hunter" cut into chapters of hand-picked objectives from every mode (QuestLog.tsx,
+ * code_coach/quests). Queue and History are still one click away.
  */
 
 import { useCallback, useEffect, useState } from "react";
 
-import { fetchSession } from "../api";
+import { fetchQuests, fetchSession } from "../api";
+import QuestLog from "./QuestLog";
+import type { QuestLog as QuestLogData } from "../lib/quests";
 import SessionHistory from "./SessionHistory";
 import { aimAt } from "../lastKeys";
 import type { Practice } from "../lastKeys";
@@ -33,8 +39,11 @@ import type { SessionItem, SessionQueue } from "../types";
 const SIZE_KEY = "code-coach:session-size";
 const SIZES = [10, 20, 30];
 
-/** Whether the queue or the history was showing. */
-const VIEW_KEY = "code-coach:session-view";
+/** Which tab was showing: quests, queue or history. (A new key, so everyone meets the quest log first once.) */
+const VIEW_KEY = "code-coach:session-tab";
+type View = "quests" | "queue" | "history";
+const VIEWS: readonly View[] = ["quests", "queue", "history"];
+const VIEW_NAMES: Record<View, string> = { quests: "Quests", queue: "Queue", history: "History" };
 
 /** Which ones have been opened this visit. */
 const VISITED_KEY = "code-coach:session-visited";
@@ -56,7 +65,13 @@ function writeVisited(ids: string[]): void {
   }
 }
 
-export default function Session({ go }: { go: (mode: Mode) => void }) {
+type Props = {
+  go: (mode: Mode) => void;
+  /** Switch the app's language first (a quest objective in Workbook or Brain Drills names one). */
+  onLanguage?: (language: string) => Promise<void>;
+};
+
+export default function Session({ go, onLanguage }: Props) {
   const [queue, setQueue] = useState<SessionQueue | null>(null);
   const [size, setSize] = useState(() => {
     try {
@@ -68,14 +83,28 @@ export default function Session({ go }: { go: (mode: Mode) => void }) {
   });
   const [visited, setVisited] = useState<string[]>(readVisited);
   /* Queue is what next; History is what has been done and what is due. */
-  const [view, setView] = useState<"queue" | "history">(() => {
+  const [view, setView] = useState<View>(() => {
     try {
-      return localStorage.getItem(VIEW_KEY) === "history" ? "history" : "queue";
+      const saved = localStorage.getItem(VIEW_KEY) as View | null;
+      return saved && VIEWS.includes(saved) ? saved : "quests";
     } catch {
-      return "queue";
+      return "quests";
     }
   });
   const [error, setError] = useState("");
+  const [quests, setQuests] = useState<QuestLogData | null>(null);
+  const [questError, setQuestError] = useState("");
+
+  useEffect(() => {
+    if (view !== "quests") return;
+    let alive = true;
+    fetchQuests()
+      .then((data) => alive && setQuests(data))
+      .catch((e: unknown) => alive && setQuestError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      alive = false;
+    };
+  }, [view]);
 
   useEffect(() => {
     let alive = true;
@@ -119,7 +148,7 @@ export default function Session({ go }: { go: (mode: Mode) => void }) {
     }
   };
 
-  const pickView = (next: "queue" | "history") => {
+  const pickView = (next: View) => {
     setView(next);
     try {
       localStorage.setItem(VIEW_KEY, next);
@@ -130,7 +159,7 @@ export default function Session({ go }: { go: (mode: Mode) => void }) {
 
   const tabs = (
     <div className="session-sizes session-tabs" role="tablist">
-      {(["queue", "history"] as const).map((v) => (
+      {VIEWS.map((v) => (
         <button
           key={v}
           type="button"
@@ -139,11 +168,29 @@ export default function Session({ go }: { go: (mode: Mode) => void }) {
           className={`ws-btn${view === v ? " on" : ""}`}
           onClick={() => pickView(v)}
         >
-          {v === "queue" ? "Queue" : "History"}
+          {VIEW_NAMES[v]}
         </button>
       ))}
     </div>
   );
+
+  if (view === "quests") {
+    return (
+      <div className="session-wrap">
+        <header className="session-head">
+          <div>
+            <h2>Quests</h2>
+            <p className="lessons-intro">
+              Goals made of pieces from every mode. Pick a quest, then follow its next objective; the ticks come from
+              what each mode records, so playing an item anywhere counts here too.
+            </p>
+          </div>
+          <div className="session-controls">{tabs}</div>
+        </header>
+        <QuestLog log={quests} error={questError} go={go} onLanguage={onLanguage} />
+      </div>
+    );
+  }
 
   if (view === "history") {
     return (

@@ -1,0 +1,104 @@
+"""Quests: the quest log's pure rules (web/src/lib/quests.ts), bundled with esbuild and run in node.
+
+Same method as tests/test_weblab_ui.py; the expected answers are written by hand here.
+"""
+
+from __future__ import annotations
+
+import atexit
+import functools
+import json
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+ESBUILD = WEB / "node_modules" / "esbuild" / "bin" / "esbuild"
+NODE = shutil.which("node")
+
+HARNESS = """
+import * as m from "./quests.mjs";
+import { readFileSync } from "node:fs";
+const calls = JSON.parse(readFileSync(process.argv[2], "utf8"));
+process.stdout.write(JSON.stringify(calls.map((c) => m[c.fn](...c.args) ?? null)));
+"""
+
+
+@functools.cache
+def _bundle_dir() -> Path:
+    tmp = Path(tempfile.mkdtemp(prefix="quests_ui_test_"))
+    atexit.register(shutil.rmtree, tmp, True)
+    built = subprocess.run(
+        [NODE, str(ESBUILD), str(WEB / "src" / "lib" / "quests.ts"), "--bundle", "--format=esm",
+         "--platform=node", f"--outfile={tmp / 'quests.mjs'}", "--log-level=error"],
+        capture_output=True, text=True, timeout=120,
+    )
+    assert built.returncode == 0, built.stderr
+    (tmp / "harness.mjs").write_text(HARNESS, encoding="utf-8")
+    return tmp
+
+
+def calls(*pairs):
+    tmp = _bundle_dir()
+    path = tmp / "calls.json"
+    path.write_text(json.dumps([{"fn": fn, "args": list(args)} for fn, *args in pairs]), encoding="utf-8")
+    ran = subprocess.run([NODE, str(tmp / "harness.mjs"), str(path)], capture_output=True, text=True,
+                         encoding="utf-8", timeout=60, cwd=tmp)
+    assert ran.returncode == 0, ran.stderr[-2000:]
+    return json.loads(ran.stdout)
+
+
+def obj(key, done=False, language="", language_name="", kind="workbook", kind_name="Workbook", name="x"):
+    return {"key": key, "kind": kind, "kind_name": kind_name, "id": key, "language": language,
+            "language_name": language_name, "name": name, "mode": kind, "done": done}
+
+
+def quest(qid="q", chapters=((0, 2), (0, 3)), current=0, next_key="0.0"):
+    chs = []
+    for ci, (done, total) in enumerate(chapters):
+        chs.append({"name": f"C{ci}", "blurb": "b", "done": done, "total": total,
+                    "objectives": [obj(f"{ci}.{oi}", oi < done, name=f"o{ci}{oi}") for oi in range(total)]})
+    return {"id": qid, "title": qid, "goal": "g", "blurb": "b", "after": "", "chapters": chs,
+            "done": sum(d for d, _ in chapters), "total": sum(t for _, t in chapters),
+            "current_chapter": current, "next": next_key}
+
+
+@unittest.skipUnless(NODE and ESBUILD.exists(), "needs node and web/node_modules (npm install in web/)")
+class QuestRules(unittest.TestCase):
+    def test_numbers(self):
+        got = calls(("percent", 0, 0), ("percent", 1, 3), ("percent", 120, 120),
+                    ("countLine", 3, 46), ("countLine", 46, 46), ("countLine", 0, 0))
+        self.assertEqual(got, [0, 33, 100, "3 of 46", "Complete", "0 of 0"])
+
+    def test_objective_at_and_pick(self):
+        q = quest(chapters=((2, 2), (1, 3)), current=1, next_key="1.1")
+        got = calls(("objectiveAt", q, "1.1"), ("objectiveAt", q, "0.0"), ("objectiveAt", q, None),
+                    ("objectiveAt", q, "5.0"), ("objectiveAt", q, "1.9"))
+        self.assertEqual(got[0]["name"], "o11")
+        self.assertEqual(got[1]["name"], "o00")
+        self.assertEqual(got[2:], [None, None, None])
+        a, b = quest("a"), quest("b")
+        self.assertEqual(calls(("pickQuest", [a, b], "b"), ("pickQuest", [a, b], "gone"), ("pickQuest", [a, b], None),
+                               ("pickQuest", [], "a")), ["b", "a", "a", None])
+
+    def test_chapter_state(self):
+        q = quest(chapters=((2, 2), (1, 3), (0, 4)), current=1, next_key="1.1")
+        self.assertEqual(calls(("chapterState", q, 0), ("chapterState", q, 1), ("chapterState", q, 2)),
+                         ["done", "current", "later"])
+        # A later chapter finished out of order is shown done, even before the current one is.
+        q2 = quest(chapters=((1, 2), (3, 3)), current=0, next_key="0.1")
+        self.assertEqual(calls(("chapterState", q2, 0), ("chapterState", q2, 1)), ["current", "done"])
+
+    def test_go_says_when_it_switches_language(self):
+        js = obj("0.0", language="javascript", language_name="JavaScript")
+        lab = obj("0.1", kind="weblab", kind_name="Web Lab")
+        got = calls(("goLabel", js, "python"), ("goLabel", js, "javascript"), ("goLabel", lab, "python"),
+                    ("whereLine", js), ("whereLine", lab))
+        self.assertEqual(got, ["Go (switches to JavaScript)", "Go", "Go", "Workbook · JavaScript", "Web Lab"])
+
+
+if __name__ == "__main__":
+    unittest.main()

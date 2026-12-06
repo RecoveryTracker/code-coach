@@ -144,6 +144,7 @@ Most modes take content as a new module plus a one-line registration:
   code themes next to its lore.
 - **Session queue**: every source the server deals needs a key in
   `web/src/lastKeys.ts` (`tests/test_session.py` checks both sides agree).
+- **Quests**: a new `code_coach/quests/quest_<id>.py` (see "Quests" below).
 
 ## The Farm (The Farmer Was Replaced)
 
@@ -442,6 +443,13 @@ code_coach/farm/
   makes no Momentum `award` call, and saves/clears no resume snapshot (leaving mid-retry returns to the home screen).
   Pure rules in `brainRound.ts`: `missedIndices`, `retryItems`, `retryLabel`, `retryOutcome` (tests/test_brain_round.py
   `RetryRules`).
+- **Brain Drills review** (2026-12-06; the user asked for a way to look over the correct answers after a round, behind
+  a button so it never opens by itself): both done screens (`Done`, `RetryDone`) have "Review answers (R)" (the R key
+  toggles it, "Hide review (R)" when open; Escape closes the review before it goes home; Enter keeps its primary
+  action). The list is every ANSWERED question in question order, right and wrong: the question text from the item's
+  own activity (Shuffle), "You were shown" for Variable Recall, the prompt, a mark, your answer against the right one
+  and the why. `Round` hands it to `onDone` as a 5th argument from the pure `reviewOf(state, items)` in `brainRound.ts`
+  (`tests/test_brain_round.py` `ReviewRules`); the `done` / `retryDone` screens keep it as `review`. Not saved anywhere.
 - **Brain Drills packs** (how a new activity gets in; the Reading Pack in
   `pack_reading.py` is the model). Add `code_coach/brain/pack_<name>.py`
   exposing `ACTIVITIES: tuple[Activity, ...]` and touch nothing else:
@@ -1267,6 +1275,34 @@ code_coach/canvas/
   for example a draft that calls `requestSubmit()` once, guarded by a
   localStorage flag. When the pane isn't drawing, neither
   `requestAnimationFrame` nor ResizeObserver runs, so measure the DOM.
+
+## Quests (Session's first tab)
+
+Built 2026-12-06. The user never got on with the Session queue and pictured "the game Legend of Zelda when you're
+looking through the quests": goals made of PARTS of the existing material ("a beginner might have the first 25
+exercises in the workbook and the first 5 sets of brain drills"). Nothing new is written for a quest; it is a route.
+
+```text
+code_coach/quests/__init__.py   Objective(kind, id, language) / Chapter / Quest; writers wb("python", "1-25" or ids),
+                                brain(language, *ids), of(kind, *ids), chapter(name, blurb, *parts); log(progress)
+code_coach/quests/quest_*.py    one QUEST per file (+ ORDER, lower first), FOUND BY FILE NAME; LOAD_ERRORS held empty
+web/src/components/QuestLog.tsx, web/src/lib/quests.ts (pure, tests/test_quests_ui.py), web/src/styles/quests.css
+tests/test_quests.py            every objective exists in its mode (and language); done marks come from each mode
+```
+
+- **Kinds**: `workbook` and `brain` carry a language; `weblab`; and every Session source key (forms, predict,
+  styles, drills, magnets, errors, trace, bughunt, regex, puzzles, cases, flutter, tickets). `MODES` maps a kind to its
+  tab (a test holds every tab to `ModeBar.tsx`).
+- **Done is READ, never stored**: a Workbook page when EVERY exercise on it is solved; a Brain Drills activity when a
+  round of it was played in that language (`brain_drills.json` results); a Web Lab challenge when its flag was found;
+  a session kind when its count is >= 1. So playing an item anywhere ticks it here.
+- **Go** (`lastKeys.aimQuest`): session kinds go through `aimAt` (the "last" keys); workbook / brain / weblab write a
+  ONE-SHOT aim (`QUEST_AIM_KEYS`, read and removed by `takeAim` in `Workbook.tsx`, `BrainDrills.tsx` - starts the
+  activity ahead of a saved round - and `WebLab.tsx`). An objective in another language switches the app first
+  (`App.switchLanguage` waits for the session reload, so the mode mounts in the new language) and the button says so.
+- Names are content and cached (`functools.cache`); `_workbook_pages` reads `workbook.pages()`, never the payload
+  (which runs every reference program: 17 s). The first `log()` pays the Brain Drills import (~3 s), then ~0 s.
+- **Adding a quest**: a new `quest_<id>.py` with `QUEST = Quest(...)` and `ORDER`; run `pytest tests/test_quests.py`.
 
 ## Web Lab (bug bounty warm-up)
 

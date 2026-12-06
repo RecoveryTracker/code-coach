@@ -77,3 +77,41 @@ export function aimAt(practice: Practice, itemId: string): Mode {
   }
   return MODE_FOR[practice];
 }
+
+/**
+ * The quest log's aims for the modes that are not session sources: a Workbook page, a Brain Drills activity, a Web
+ * Lab challenge. These are ONE-SHOT (`takeAim` reads and removes), unlike the "last" keys above: a quest's Go lands
+ * on the item once, and the next ordinary visit opens where you really were.
+ */
+export const QUEST_AIM_KEYS = {
+  workbook: "code-coach:workbook-aim",
+  brain: "code-coach:brain-aim",
+  weblab: "code-coach:weblab-aim",
+} as const;
+
+export type QuestAim = keyof typeof QUEST_AIM_KEYS;
+
+/** Point any quest objective's mode at its item and say which tab to open (session kinds go through aimAt). */
+export function aimQuest(kind: string, itemId: string): Mode | null {
+  if (kind in QUEST_AIM_KEYS) {
+    try {
+      localStorage.setItem(QUEST_AIM_KEYS[kind as QuestAim], itemId);
+    } catch {
+      /* opens where it opened last */
+    }
+    return kind as QuestAim;
+  }
+  if (kind in LAST_KEYS) return aimAt(kind as Practice, itemId);
+  return null;
+}
+
+/** Read and clear a quest aim ("" when there is none). */
+export function takeAim(kind: QuestAim): string {
+  try {
+    const got = localStorage.getItem(QUEST_AIM_KEYS[kind]) ?? "";
+    localStorage.removeItem(QUEST_AIM_KEYS[kind]);
+    return got;
+  } catch {
+    return "";
+  }
+}

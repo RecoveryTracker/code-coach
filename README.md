@@ -47,7 +47,7 @@ Twenty-five modes, all sharing one row of names at the top of every screen. Sess
 
 | Mode | What you do |
 |------|-------------|
-| **Session** | One queue across every practice, so a session starts with practice rather than with deciding what to practise. Its History view shows how much of each practice you have touched and what is due to be done again |
+| **Session** | Opens on the **quest log**: goals such as "Bug bounty hunter (web)", "Python from zero" and "JavaScript from zero", each a hand-picked route through the existing material (Workbook pages, Brain Drills, Web Lab, HTML & CSS, Predict, Magnets...) in chapters from Beginner up, with ticks read from what each mode records and a Go button on the next objective. The Queue view is one queue across every practice; History shows how much of each practice you have touched and what is due to be done again |
 | **Typing** | Keyboard practice — key sections, symbols, speed, vocabulary |
 | **Workbook** | Pages of small exercises solved by typing. 600 pages, ~12,000 exercises, across 20 languages. Shuffle deals random exercises from a range of pages |
 | **Brain Drills** | Timed quick-fire reflexes, about a minute each: what does this print, truthy or falsy, how many times does the loop run, is this line valid. In Python, JavaScript, Dart, C, SQL, TypeScript and Rust, made fresh each time, scored as a code age from 20 at your sharpest to 80 at your slowest. Shuffle mixes many drills into one round, and after a round you can retry just the ones you missed, again and again until they are all cleared |
@@ -374,6 +374,7 @@ All local, `127.0.0.1:8765`.
 | `GET` · `POST` | `/api/regex` · `/api/regex/check` · `/api/regex/answer` | Regex |
 | `GET` · `POST` | `/api/cases` · `/api/cases/query` · `/api/cases/answer` · `/api/cases/reveal` | Case files |
 | `GET` · `POST` | `/api/weblab` · `/api/weblab/start` · `/api/weblab/hint` · `/api/weblab/flag` · `/api/weblab/reset-site` | Web Lab |
+| `GET` | `/api/quests` | The quest log: every quest, its chapters and objectives with done marks, the next one, and the app's language |
 | `GET` · `POST` | `/api/css` · `/api/css/check` | HTML & CSS, the reading half |
 | `GET` · `POST` | `/api/drills` · `/api/drills/check` | HTML & CSS, the typing half |
 | `GET`  | `/api/curriculum` · `/api/practice/current` | LeetCode: tree, active session |

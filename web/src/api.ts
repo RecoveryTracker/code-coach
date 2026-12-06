@@ -78,6 +78,7 @@ import type {
   WorkbookCheck,
   WorkbookData,
 } from "./types";
+import type { QuestLog } from "./lib/quests";
 
 /** The API restarts itself whenever a source file changes, which takes a second
  *  or two; a read that lands in that gap would show an error for something that
@@ -254,6 +255,11 @@ export function checkCss(body: {
 /** The next things to do, across every practice at once. */
 export function fetchSession(size = 20): Promise<SessionQueue> {
   return request(`/api/session?size=${size}`);
+}
+
+/** The quest log (Session's Quests tab). */
+export function fetchQuests(): Promise<QuestLog> {
+  return request("/api/quests");
 }
 
 /** Brain Drills' home: activities, bests, stamps and code ages. */

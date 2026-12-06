@@ -2384,6 +2384,18 @@ def puzzle_answer(puzzle_id: str = "", part: int = 1, language: str = "python") 
     return {"code": answer_for(found, 2 if part == 2 else 1, _puzzle_language(language))}
 
 
+# ── Quests (code_coach/quests) ──────────────────────────────
+
+
+@app.get("/api/quests")
+def quest_log() -> dict:
+    """The quest log: every quest with its chapters, objectives, done marks (read from each mode) and the next one."""
+    from code_coach import quests
+
+    progress = _store.load()
+    return {**quests.log(progress), "language": progress.language}
+
+
 # ── Web Lab (code_coach/weblab) ──────────────────────────────
 
 

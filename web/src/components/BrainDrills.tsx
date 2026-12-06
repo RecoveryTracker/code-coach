@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { fetchBrain, fetchBrainRound, fetchBrainShuffle, postBrainResult } from "../api";
+import { takeAim } from "../lastKeys";
 import { award } from "../lib/momentum";
 import {
   DRILL_APP_LANGUAGES,
@@ -32,6 +33,7 @@ import {
   isComplete,
   jumpTo,
   missesOf,
+  reviewOf,
   newRound,
   nextOpen,
   recordAnswer,
@@ -145,6 +147,8 @@ function writeShuffleGroups(language: string, groups: string[]): void {
   }
 }
 type Miss = { item: BrainItem; given: string };
+/** One answered question as the done screen's Review lists it (`n` is its number in the round). */
+type Reviewed = { item: BrainItem; given: string; right: boolean; n: number };
 
 type Screen =
   | { name: "home" }
@@ -164,6 +168,8 @@ type Screen =
       activity: ActivityInfo;
       seconds: number;
       misses: Miss[];
+      /** Every question with your answer and the right one, for the Review button. */
+      review: Reviewed[];
       total: number;
       age: number;
       best: boolean;
@@ -179,6 +185,7 @@ type Screen =
       items: BrainItem[];
       seconds: number;
       misses: Miss[];
+      review: Reviewed[];
       tries: number;
     };
 
@@ -276,6 +283,15 @@ export default function BrainDrills({
   const autoResumed = useRef(false);
   useLayoutEffect(() => {
     if (!summary || !drillLanguage || summary.language !== language) return;
+    // A quest's Go names an activity (one-shot): start it, ahead of any saved round.
+    const aimed = takeAim("brain");
+    const aimedAct = aimed ? summary.activities.find((a) => a.id === aimed) : undefined;
+    if (aimedAct) {
+      autoResumed.current = true;
+      clearSnapshot(language);
+      setScreen({ name: "play", activity: aimedAct, language, checkId: "", checkLeft: [], checkAges: [] });
+      return;
+    }
     if (autoResumed.current || language !== firstLanguage.current) return;
     autoResumed.current = true;
     const snap = loadResumable({ language, activities: [...summary.activities, shuffleInfo], now: Date.now() });
@@ -310,6 +326,7 @@ export default function BrainDrills({
       total: number,
       s: Screen,
       final: RoundSnapshot | null,
+      review: Reviewed[],
     ) => {
       if (s.name !== "play") return;
       try {
@@ -322,7 +339,7 @@ export default function BrainDrills({
         award("brain_round", `${activity.id}:${s.checkId || "solo"}:${Date.now().toString(36)}`);
         if (s.checkId && s.checkLeft.length === 0) award("check_age", s.checkId);
         setScreen({
-          name: "done", activity, seconds, misses, total, age: got.age, best: got.best,
+          name: "done", activity, seconds, misses, review, total, age: got.age, best: got.best,
           checkId: s.checkId, checkLeft: s.checkLeft, checkAges: [...s.checkAges, got.age],
         });
         load();
@@ -387,8 +404,8 @@ export default function BrainDrills({
         activities={byId}
         shuffleGroups={pickedGroups}
         onQuit={() => setScreen({ name: "home" })}
-        onDone={(seconds, misses, total, final) =>
-          void finished(screen.activity, seconds, misses, total, screen, final)
+        onDone={(seconds, misses, total, final, review) =>
+          void finished(screen.activity, seconds, misses, total, screen, final, review)
         }
       />
     );
@@ -409,8 +426,10 @@ export default function BrainDrills({
         activities={byId}
         shuffleGroups={pickedGroups}
         onQuit={() => setScreen({ name: "home" })}
-        onDone={(seconds, misses) =>
-          setScreen({ name: "retryDone", activity: screen.activity, items: screen.items, seconds, misses, tries: screen.tries })
+        onDone={(seconds, misses, _total, _final, review) =>
+          setScreen({
+            name: "retryDone", activity: screen.activity, items: screen.items, seconds, misses, review, tries: screen.tries,
+          })
         }
       />
     );
@@ -420,6 +439,7 @@ export default function BrainDrills({
     return (
       <RetryDone
         screen={screen}
+        activities={byId}
         onRetry={() =>
           setScreen({
             name: "retry", activity: screen.activity, language, items: screen.misses.map((m) => m.item),
@@ -441,6 +461,7 @@ export default function BrainDrills({
     return (
       <Done
         screen={screen}
+        activities={byId}
         checkAge={checkAge}
         next={next}
         onNext={() =>
@@ -635,7 +656,7 @@ function Round({
   practice?: BrainItem[];
   onQuit: () => void;
   /** `final` is the finished round's snapshot, handed back so a failed post can keep it for another try. */
-  onDone: (seconds: number, misses: Miss[], total: number, final: RoundSnapshot | null) => void;
+  onDone: (seconds: number, misses: Miss[], total: number, final: RoundSnapshot | null, review: Reviewed[]) => void;
 }) {
   const [items, setItems] = useState<BrainItem[] | null>(resume?.items ?? practice ?? null);
   const [count, setCount] = useState(resume ? 0 : 3);
@@ -802,7 +823,7 @@ function Round({
       ended.current = true;
       // A retry is practice: the normal round's snapshot is long gone, and nothing here may touch another one.
       if (!practice) clearSnapshot(language);
-      onDone(seconds, missesOf(state, items), items.length, final);
+      onDone(seconds, missesOf(state, items), items.length, final, reviewOf(state, items));
     },
     [items, onDone, snapshotNow, language, practice],
   );
@@ -1053,6 +1074,7 @@ function Round({
 
 function Done({
   screen,
+  activities,
   checkAge,
   next,
   onNext,
@@ -1061,6 +1083,7 @@ function Done({
   onHome,
 }: {
   screen: Extract<Screen, { name: "done" }>;
+  activities: Map<string, ActivityInfo>;
   checkAge: number;
   next: ActivityInfo | undefined;
   onNext: () => void;
@@ -1070,9 +1093,16 @@ function Done({
 }) {
   // Enter does the primary action: retrying the misses, unless a Code age check has another activity waiting.
   const retryFirst = screen.misses.length > 0 && !next;
+  const [reviewing, setReviewing] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.toLowerCase() === "r" && !e.repeat) {
+        e.preventDefault();
+        setReviewing((v) => !v);
+      } else if (e.key === "Escape" && reviewing) {
+        setReviewing(false);
+      } else if (e.key === "Enter") {
         e.preventDefault();
         if (next) onNext();
         else if (retryFirst) onRetry();
@@ -1083,7 +1113,7 @@ function Done({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [next, retryFirst, onNext, onAgain, onRetry, onHome]);
+  }, [next, retryFirst, onNext, onAgain, onRetry, onHome, reviewing]);
 
   return (
     <div className="brain-wrap brain-done">
@@ -1144,10 +1174,12 @@ function Done({
             {retryLabel(screen.misses.length, false)}
           </button>
         ) : null}
+        <ReviewButton open={reviewing} onToggle={() => setReviewing((v) => !v)} />
         <button type="button" className="ws-btn" onClick={onHome}>
           Home (Esc)
         </button>
       </div>
+      {reviewing ? <ReviewList review={screen.review} activities={activities} fallback={screen.activity} /> : null}
     </div>
   );
 }
@@ -1155,20 +1187,29 @@ function Done({
 /** The end of a retry round: practice, so no code age; what is left, or "all cleared" with the tries it took. */
 function RetryDone({
   screen,
+  activities,
   onRetry,
   onAgain,
   onHome,
 }: {
   screen: Extract<Screen, { name: "retryDone" }>;
+  activities: Map<string, ActivityInfo>;
   onRetry: () => void;
   onAgain: () => void;
   onHome: () => void;
 }) {
   const left = screen.misses.length;
   const outcome = retryOutcome(left, screen.tries);
+  const [reviewing, setReviewing] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.toLowerCase() === "r" && !e.repeat) {
+        e.preventDefault();
+        setReviewing((v) => !v);
+      } else if (e.key === "Escape" && reviewing) {
+        setReviewing(false);
+      } else if (e.key === "Enter") {
         e.preventDefault();
         if (left) onRetry();
         else onAgain();
@@ -1178,7 +1219,7 @@ function RetryDone({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [left, onRetry, onAgain, onHome]);
+  }, [left, onRetry, onAgain, onHome, reviewing]);
 
   return (
     <div className="brain-wrap brain-done">
@@ -1220,11 +1261,88 @@ function RetryDone({
             Again
           </button>
         ) : null}
+        <ReviewButton open={reviewing} onToggle={() => setReviewing((v) => !v)} />
         <button type="button" className="ws-btn" onClick={onHome}>
           Back to the activities (Esc)
         </button>
       </div>
+      {reviewing ? <ReviewList review={screen.review} activities={activities} fallback={screen.activity} /> : null}
     </div>
+  );
+}
+
+/** The done screens' Review toggle: nothing opens by itself; you choose to look before moving on. */
+function ReviewButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`ws-btn${open ? " on" : ""}`}
+      data-testid="brain-review"
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      {open ? "Hide review (R)" : "Review answers (R)"}
+    </button>
+  );
+}
+
+/** Every question of the round, in order: the question, your answer, the right one and why. */
+function ReviewList({
+  review,
+  activities,
+  fallback,
+}: {
+  review: Reviewed[];
+  activities: Map<string, ActivityInfo>;
+  fallback: ActivityInfo;
+}) {
+  const right = review.filter((r) => r.right).length;
+  return (
+    <section className="brain-review" aria-label="Review of every answer">
+      <h3>
+        Review: {right} of {review.length} right
+      </h3>
+      <ol className="brain-review-list">
+        {review.map((r) => {
+          const act = (r.item.activity && activities.get(r.item.activity)) || fallback;
+          return (
+            <li key={r.n} className={`brain-review-item ${r.right ? "ok" : "bad"}`}>
+              <div className="brain-review-head">
+                <span className="brain-review-mark" aria-hidden="true">{r.right ? "✓" : "✗"}</span>
+                <span className="brain-review-num">{r.n}.</span>
+                <span className="brain-review-q">{act.question}</span>
+                {act !== fallback ? <span className="brain-from">{act.title}</span> : null}
+              </div>
+              {r.item.show ? (
+                <>
+                  <span className="brain-review-label">You were shown:</span>
+                  <pre>{r.item.show}</pre>
+                </>
+              ) : null}
+              <pre>{r.item.prompt}</pre>
+              <span className="brain-review-answer">
+                {r.right ? (
+                  <>
+                    <span className="sr-only">Right. </span>Answer: <code>{r.item.answer}</code>
+                    {r.given.trim() !== r.item.answer ? (
+                      <>
+                        {" "}(you typed <code>{r.given}</code>)
+                      </>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <span className="sr-only">Missed. </span>You said <code>{r.given || "nothing"}</code>, it's{" "}
+                    <code>{r.item.answer}</code>
+                  </>
+                )}
+              </span>
+              {r.item.explain ? <span className="brain-review-why">{r.item.explain}</span> : null}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 

@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { fetchWebLab, resetWebLabSite, startWebLab, webLabFlag, webLabHint } from "../api";
+import { takeAim } from "../lastKeys";
 import { award } from "../lib/momentum";
 import {
   cleanFlag,
@@ -36,7 +37,10 @@ export default function WebLab() {
       .then((d) => {
         setData(d);
         setError("");
-        setOpen((o) => o ?? nextUp(d.challenges));
+        // A quest's Go names a challenge (one-shot); else the one you had open, else the next unsolved.
+        const aimed = takeAim("weblab");
+        const hit = d.challenges.some((c) => c.id === aimed) ? aimed : null;
+        setOpen((o) => hit ?? o ?? nextUp(d.challenges));
       })
       .catch(() => setError("Could not reach the app - is the API running?"));
   }, []);
