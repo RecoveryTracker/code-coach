@@ -364,9 +364,14 @@ All local, `127.0.0.1:8765`.
 | `GET`  | `/api/health` · `/api/languages` | version check; what each language has |
 | `GET` · `PUT` | `/api/progress` | read / update settings |
 | `GET`  | `/api/session?size=` | the next things to do, across every practice |
-| `GET` · `POST` | `/api/workbook` · `/api/workbook/check` | pages; check an exercise |
+| `GET`  | `/api/session/history?refresh_days=` | Session's History: what you have touched and what is due again |
+| `GET` · `POST` | `/api/momentum` · `/api/momentum/award` · `/api/momentum/chest` | Momentum: XP, level, streak, daily quests, the chest |
+| `GET` · `POST` | `/api/typing/catalog` · `course` · `guide` · `shapes` · `drill` · `records` | Typing |
+| `GET` · `POST` | `/api/workbook` · `/api/workbook/check` · `/api/workbook/draft` | pages; check an exercise; keep a draft |
+| `GET` · `POST` | `/api/brain` · `/api/brain/round` · `/api/brain/shuffle` · `/api/brain/result` · `/api/brain/run` | Brain Drills |
 | `GET` · `POST` | `/api/kata` · `/api/kata/check` · `/api/kata/answer` | Forms |
 | `GET` · `POST` | `/api/predict` · `/api/predict/check` | Predict |
+| `GET` · `POST` · `DELETE` | `/api/gotchas` · `next` · `answer` · `traps` · `run` · `user` · `user/preview` · `user/{item_id}` | Gotchas; `user` is Add a quiz I found |
 | `GET` · `POST` | `/api/trace` · `/api/trace/check` | Trace |
 | `GET` · `POST` | `/api/errors` · `/api/errors/check` | Errors |
 | `GET` · `POST` | `/api/magnets` · `/api/magnets/check` | Magnets |
@@ -377,9 +382,25 @@ All local, `127.0.0.1:8765`.
 | `GET` | `/api/quests` | The quest log: every quest, its chapters and objectives with done marks, the next one, and the app's language |
 | `GET` · `POST` | `/api/css` · `/api/css/check` | HTML & CSS, the reading half |
 | `GET` · `POST` | `/api/drills` · `/api/drills/check` | HTML & CSS, the typing half |
+| `GET` · `POST` | `/api/flutter` · `/api/flutter/check` | Flutter |
+| `GET` · `POST` | `/api/canvas` · `/api/canvas/answer` · `/api/canvas/check` | Canvas |
+| `POST` | `/api/canvas/page` · `/api/canvas/passed` | Canvas, the To-do track: the page a step runs on; a pass the browser saw |
+| `POST` | `/api/pycanvas/start` · `/api/pycanvas/step` · `/api/pycanvas/stop` | Canvas, the Python tracks: run in a child process, drawn in the browser |
+| `POST` | `/api/pyweb/start` · `/api/pyweb/request` · `/api/pyweb/stop` | Canvas, the Web (Python) track: requests to your running app |
+| `GET` · `POST` | `/api/farm` · `state` · `playbook` · `run` · `stop` · `code` · `file` · `unlock` · `warp` · `reset` · `welcome/claim` | Farm |
+| `GET` · `POST` | `/api/bughunt` · `try` · `line` · `cause` · `fix` · `answer` | Bug Hunt: reproduce, find the line, say why, fix |
+| `GET` · `POST` | `/api/tickets` · `/api/tickets/check` · `/api/tickets/answer` | Tickets |
+| `GET`  | `/api/lessons` | Lessons |
 | `GET`  | `/api/curriculum` · `/api/practice/current` | LeetCode: tree, active session |
-| `POST` | `/api/practice/evaluate` · `check-answer` · `navigate` · `complete` | LeetCode: the workspace |
+| `POST` | `/api/practice/evaluate` · `check-answer` · `navigate` · `complete` · `next` · `more` · `goto-problem` · `goto-lesson` · `review` · `back` | LeetCode: the workspace |
+| `GET`  | `/api/skills` | LeetCode: the skill catalogue |
+| `POST` | `/api/chat` | LeetCode: the coach's tips chat, from a local FAQ |
+| `GET`  | `/api/concepts` | Concepts |
+| `GET`  | `/api/slides` · `/api/slides/{deck_id}` | Slides: a language's decks; one whole deck |
+| `GET`  | `/api/reference` | Reference |
+| `POST` | `/api/hints` | Free mode: reminders about code that will not run |
 | `POST` | `/api/explain` · `/api/visualize` | walkthrough; step-by-step values |
+| `GET`  | `/api/glossary` | the glossary behind "Words used" under Explain my code |
 
 ---
 
@@ -390,25 +411,54 @@ code-coach/
   start.bat                 # Windows: both servers + browser
   scripts/dev.sh            # macOS/Linux equivalent
   tools/
+    serve_api.py            # runs the API; restarts it when code_coach/ changes
+    launch/                 # the taskbar launcher (Windows)
     get_postgres.py         # set up the local PostgreSQL
     verify_css.py           # measure every CSS answer in a real browser
   code_coach/
     engine.py               # runs student code; timeouts and caps
     visualize.py            # the tracer
     _js_trace_runner.js     # JavaScript tracing, through Node's inspector
+    _dart_trace_runner.dart # Dart tracing, through the VM service
+    explain*.py             # Explain my code: one reader per language
     sql_runner.py           # SQLite, for the SQL pages
     pg_server.py            # the local PostgreSQL, started on demand
     pg_runner.py            # queries, each in a transaction that is rolled back
     languages.py            # what each language actually has
+    typing/                 # keyboard drills, the typing course, personal bests
     workbook/               # 600 pages: shapes, per-language emitters, content
+    brain/                  # Brain Drills: timed reflexes, scored as a code age
     kata/                   # Forms, Fix the bug, Finish the program, Predict
+    gotchas/                # trap quiz cards per language, and your own
     css/                    # HTML & CSS quizzes, answers measured in Chromium
     markup/                 # HTML & CSS typing drills
+    flutter/                # read Flutter widget code, say what it builds
     magnets/                # shuffled-program puzzles
     errors/                 # crashes, their messages and what they mean
     trace/                  # one moment in a program, one variable
+    regex/                  # patterns, run in the language's own regex engine
+    canvas/                 # games and web pages, built a step at a time
+    farm/                   # The Farmer Was Replaced: program a drone
+    casefiles/              # SQL mysteries, solved by querying PostgreSQL
+    weblab/                 # Bramble Books, a deliberately vulnerable shop
+    puzzles/                # two-part puzzles: part two changes the rules
+    bughunt/                # a bug report: reproduce, find, explain, fix
+    tickets/                # one codebase and the team's queue of tickets
+    concepts/               # interview questions that are not coding problems
+    slides/                 # watch-only tutorials
+    reference/              # cheat sheets; the flashcards are drawn from them
     session/                # the cross-practice queue
+    quests/                 # the quest log: routes through existing material
+    momentum/               # XP, levels, the day streak, daily quests, a chest
+    glossary/               # the words under Explain my code
     leetcode/               # 104 problems across 13 patterns
+    systems/                # systems practice: spinlocks, ring buffers, arenas
+    curriculum/             # the workspace's classes, lessons and exercises
+    practice/               # the workspace: picks the next drill, scores it
+    dictation/              # type-along lines, tips, the coach's chat answers
+    skills/                 # the workspace's skill list and drill bank
+    fundamentals/           # per-language fundamentals drills
+    lessons/                # Day 01 for the CLI (the Lessons tab is leetcode/)
     progress/store.py       # atomic JSON persistence
     api/server.py           # FastAPI
   web/src/
