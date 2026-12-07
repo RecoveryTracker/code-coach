@@ -19,6 +19,7 @@ import { checkFlutter, fetchFlutter } from "../api";
 import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import type { FlutterCheck, FlutterList, FlutterQuestion } from "../types";
+import NextButton from "./NextButton";
 
 /** Which one you were on. Same shape as the keys in lastKeys.ts. */
 const LAST_KEY = LAST_KEYS.flutter;
@@ -265,6 +266,12 @@ export default function FlutterMode() {
               Again
             </button>
           ) : null}
+          <NextButton
+            items={list.families.flatMap((f) => f.questions)}
+            current={chosen}
+            nameOf={(x) => x.name}
+            onGo={setChosen}
+          />
         </div>
 
         {error ? <p className="wb-verdict bad">{error}</p> : null}

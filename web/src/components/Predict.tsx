@@ -28,6 +28,7 @@ import { VizPanel } from "./VizPanel";
 import type { PredictCheck, PredictList, PredictPuzzle } from "../types";
 import { LAST_KEYS } from "../lastKeys";
 import { languageName, languageTag } from "../lib/languageNames";
+import NextButton from "./NextButton";
 
 /** What you guessed, per puzzle, so coming back does not lose it. */
 const DRAFT_KEY = "code-coach:predict-drafts";
@@ -348,6 +349,12 @@ export default function Predict({ language: picked }: { language: string }) {
           >
             {watching ? "Hide run" : "Watch it run"}
           </button>
+          <NextButton
+            items={list.families.flatMap((f) => f.puzzles)}
+            current={chosen}
+            nameOf={(x) => x.name}
+            onGo={setChosen}
+          />
         </div>
 
         {error ? <p className="wb-verdict bad">{error}</p> : null}

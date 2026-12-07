@@ -17,6 +17,7 @@ import { answerCase, fetchCases, queryCase, revealCase } from "../api";
 import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import type { CaseInfo, CaseList } from "../types";
+import NextButton from "./NextButton";
 
 const LAST_KEY = LAST_KEYS.cases;
 const SOLVED_KEY = "code-coach:cases-solved";
@@ -247,6 +248,12 @@ export default function CaseFiles() {
             >
               {running ? "Running…" : "Run (Ctrl+Enter)"}
             </button>
+            <NextButton
+              items={list.cases}
+              current={chosen}
+              nameOf={(x) => x.title}
+              onGo={setChosen}
+            />
           </div>
           {out ? (
             out.err ? (

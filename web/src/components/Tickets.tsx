@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import "../styles/tickets.css";
 import { award } from "../lib/momentum";
 import { languageName } from "../lib/languageNames";
+import NextButton from "./NextButton";
 
 // ── Types and requests ───────────────────────────────────────
 //
@@ -495,6 +496,12 @@ export default function Tickets({ language: picked }: { language?: string } = {}
             <button type="button" className="ws-btn" onClick={() => void showAnswer()}>
               {answer ? "Hide the solution" : "Show a solution"}
             </button>
+            <NextButton
+              items={proj.tickets}
+              current={tick.id}
+              nameOf={(x) => x.title}
+              onGo={setTicketId}
+            />
           </div>
           {hint ? <p className="wb-answer">{tick.hint}</p> : null}
           {answer ? (

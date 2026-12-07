@@ -32,6 +32,7 @@ import type {
   BugHuntTry,
 } from "../types";
 import { languageName } from "../lib/languageNames";
+import NextButton from "./NextButton";
 
 const LAST_KEY = LAST_KEYS.bughunt;
 
@@ -580,6 +581,12 @@ export default function BugHunt({ language }: { language: string }) {
               <button type="button" className="ws-btn" onClick={() => void showAnswer()}>
                 Show the fix
               </button>
+              <NextButton
+                items={shown.flatMap((f) => f.hunts)}
+                current={chosen}
+                nameOf={(x) => x.title}
+                onGo={setChosen}
+              />
             </div>
             {answer ? (
               <div className="kata-answer">

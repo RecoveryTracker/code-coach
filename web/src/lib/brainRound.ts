@@ -196,6 +196,18 @@ export function missesOf<T extends BrainItem>(s: RoundState, items: T[]): { item
   return out;
 }
 
+/** Every answered question, in question order, with what you said and whether it was right: the done screen's Review. */
+export function reviewOf<T extends BrainItem>(
+  s: RoundState,
+  items: T[],
+): { item: T; given: string; right: boolean; n: number }[] {
+  const out: { item: T; given: string; right: boolean; n: number }[] = [];
+  s.answers.forEach((a, i) => {
+    if (a && items[i]) out.push({ item: items[i], given: a.given, right: a.right, n: i + 1 });
+  });
+  return out;
+}
+
 // ── Retry the ones you missed ────────────────────────────────────
 // A retry round is practice made of exactly the questions you missed, as they were (same prompt, answer, check and
 // activity), in their original order. It posts nothing and pays nothing; it can be retried again until none is missed.

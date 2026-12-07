@@ -139,6 +139,17 @@ const statuses = (s) => s.answers.map((_, i) => R.cellStatus(s, i));
       labels: [R.retryLabel(3, false), R.retryLabel(1, false), R.retryLabel(2, true)],
       outcomes: [R.retryOutcome(2, 1), R.retryOutcome(0, 3), R.retryOutcome(0, 1)],
     };
+    // Review: answered out of order, one left open; listed in QUESTION order, right and wrong alike, open ones left out.
+    let rv = R.newRound(5);
+    rv = R.recordAnswer(rv, 3, "g3", false);
+    rv = R.recordAnswer(rv, 0, "a0", true);
+    rv = R.recordAnswer(rv, 4, " A4 ", true);
+    rv = R.recordAnswer(rv, 1, "", false);
+    out.reviewList = {
+      list: R.reviewOf(rv, its).map((r) => [r.n, r.item.prompt, r.given, r.right]),
+      sameObjects: R.reviewOf(rv, its).every((r) => r.item === its[r.n - 1]),
+      empty: R.reviewOf(R.newRound(3), its).length,
+    };
   }
 
   // Navigation: wrap-around, clamping, the end of a finished round.
@@ -473,6 +484,19 @@ class RetryRules(unittest.TestCase):
         self.assertEqual(r["outcomes"][0]["cleared"], False)
         self.assertEqual(r["outcomes"][1], {"cleared": True, "text": "All cleared - every question right, cleared in 3 tries"})
         self.assertIn("cleared in 1 try", r["outcomes"][2]["text"])
+
+
+class ReviewRules(unittest.TestCase):
+    def test_review_lists_every_answered_question_in_question_order(self):
+        r = results()["reviewList"]
+        self.assertEqual(
+            r["list"],
+            [[1, "p0", "a0", True], [2, "p1", "", False], [4, "p3", "g3", False], [5, "p4", " A4 ", True]],
+        )
+        self.assertTrue(r["sameObjects"], "the very items played, so the answer and why shown are the round's own")
+
+    def test_a_round_with_nothing_answered_has_nothing_to_review(self):
+        self.assertEqual(results()["reviewList"]["empty"], 0)
 
 
 class ClockRules(unittest.TestCase):

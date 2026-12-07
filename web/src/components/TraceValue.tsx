@@ -25,6 +25,7 @@ import { VizPanel } from "./VizPanel";
 import type { TraceCheck, TraceList, TraceMoment } from "../types";
 import { LAST_KEYS } from "../lastKeys";
 import { languageName } from "../lib/languageNames";
+import NextButton from "./NextButton";
 
 /** Which one you were on. */
 const LAST_KEY = LAST_KEYS.trace;
@@ -320,6 +321,12 @@ export default function TraceValue({ language }: { language: string }) {
               Again
             </button>
           ) : null}
+          <NextButton
+            items={list.families.flatMap((f) => f.traces)}
+            current={chosen}
+            nameOf={(x) => x.name}
+            onGo={setChosen}
+          />
         </div>
 
         {error ? <p className="wb-verdict bad">{error}</p> : null}

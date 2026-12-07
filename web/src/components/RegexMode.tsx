@@ -19,6 +19,7 @@ import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import { explainPattern } from "../lib/regexExplain";
 import type { RegexCheck, RegexList, RegexTaskInfo } from "../types";
+import NextButton from "./NextButton";
 
 const LAST_KEY = LAST_KEYS.regex;
 const PRIMER_KEY = "code-coach:regex-primer";
@@ -350,6 +351,12 @@ export default function RegexMode({ language }: { language: string }) {
           >
             Show answer
           </button>
+          <NextButton
+            items={list.families.flatMap((f) => f.tasks)}
+            current={chosen}
+            nameOf={(x) => x.title}
+            onGo={setChosen}
+          />
         </div>
         {pattern ? (
           <div className="rx-explain" aria-live="polite">

@@ -38,6 +38,7 @@ import type {
 } from "../types";
 import { LAST_KEYS } from "../lastKeys";
 import { languageName } from "../lib/languageNames";
+import NextButton from "./NextButton";
 
 /** How wide one press of Tab is. */
 const INDENT = "    ";
@@ -636,6 +637,12 @@ print(${asCall(kata.name, pick.args)})
               Copy into the box
             </button>
           ) : null}
+          <NextButton
+            items={shown.flatMap((f) => f.katas)}
+            current={chosen}
+            nameOf={(x) => x.name}
+            onGo={setChosen}
+          />
         </div>
 
         {showHint ? <p className="wb-answer">{kata.hint}</p> : null}

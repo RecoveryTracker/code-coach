@@ -28,6 +28,7 @@ import type { ErrorCheck, ErrorCrash, ErrorList } from "../types";
 import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import { languageName } from "../lib/languageNames";
+import NextButton from "./NextButton";
 
 /** Which one you were on. */
 const LAST_KEY = LAST_KEYS.errors;
@@ -343,6 +344,12 @@ export default function Errors({ language }: { language: string }) {
               Again
             </button>
           ) : null}
+          <NextButton
+            items={list.families.flatMap((f) => f.crashes)}
+            current={chosen}
+            nameOf={(x) => x.name}
+            onGo={setChosen}
+          />
         </div>
 
         {error ? <p className="wb-verdict bad">{error}</p> : null}

@@ -56,6 +56,7 @@ import {
   type Bin,
   type Piece,
 } from "../lib/magnets";
+import NextButton from "./NextButton";
 
 /** Which puzzle you were on. */
 const LAST_KEY = LAST_KEYS.magnets;
@@ -569,6 +570,12 @@ export default function Magnets({ language }: { language: string }) {
           >
             Again
           </button>
+          <NextButton
+            items={shown.flatMap((f) => f.magnets)}
+            current={chosen}
+            nameOf={(x) => x.name}
+            onGo={setChosen}
+          />
         </div>
 
         {!solved && (revealed > 0 || clean) ? (

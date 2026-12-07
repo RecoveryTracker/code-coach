@@ -19,6 +19,7 @@ import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import type { KataCaseResult, PuzzleCheck, PuzzleInfo, PuzzleList, PuzzlePartInfo } from "../types";
 import { languageName } from "../lib/languageNames";
+import NextButton from "./NextButton";
 
 const LAST_KEY = LAST_KEYS.puzzles;
 const OPENED_KEY = "code-coach:puzzles-part-two";
@@ -334,6 +335,12 @@ export default function Puzzles({ language }: { language: string }) {
             >
               Show an answer
             </button>
+            <NextButton
+              items={list.puzzles}
+              current={chosen}
+              nameOf={(x) => x.title}
+              onGo={setChosen}
+            />
           </div>
           {answer ? (
             <div className="kata-answer">

@@ -26,6 +26,7 @@ import { award } from "../lib/momentum";
 import Drills from "./Drills";
 import type { CssCheck, CssList, CssQuiz } from "../types";
 import { CSS_HALF_KEY, LAST_KEYS } from "../lastKeys";
+import NextButton from "./NextButton";
 
 /** Which quiz you were on, so coming back lands where you left. */
 const LAST_KEY = LAST_KEYS.styles;
@@ -392,6 +393,12 @@ function StyleQuizzes({ tabs }: { tabs: React.ReactNode }) {
               Again
             </button>
           ) : null}
+          <NextButton
+            items={list.families.flatMap((f) => f.quizzes)}
+            current={chosen}
+            nameOf={(x) => x.name}
+            onGo={setChosen}
+          />
         </div>
 
         {error ? <p className="wb-verdict bad">{error}</p> : null}

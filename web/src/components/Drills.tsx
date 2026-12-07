@@ -28,6 +28,7 @@ import { checkDrill, fetchDrills } from "../api";
 import { award } from "../lib/momentum";
 import type { MarkupCheck, MarkupDrill, MarkupList } from "../types";
 import { LAST_KEYS } from "../lastKeys";
+import NextButton from "./NextButton";
 
 /** What you had typed, per drill, so leaving and coming back keeps it. */
 const DRAFT_KEY = "code-coach:drill-drafts";
@@ -360,6 +361,12 @@ export default function Drills() {
           >
             {peeking ? "Hide the target" : "Show the target"}
           </button>
+          <NextButton
+            items={list.families.flatMap((f) => f.drills)}
+            current={chosen}
+            nameOf={(x) => x.name}
+            onGo={setChosen}
+          />
         </div>
 
         {error ? <p className="wb-verdict bad">{error}</p> : null}

@@ -676,3 +676,94 @@
 .brain-from {
   color: var(--text-muted, #8b98a8);
 }
+
+/* Review answers: opened by its button (or R) on a done screen, never by itself. */
+.brain-review {
+  width: 100%;
+  max-width: 760px;
+}
+
+.brain-review h3 {
+  margin: 0 0 8px;
+}
+
+.brain-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.brain-review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border-left: 4px solid var(--success, #3dd68c);
+  background: var(--panel, rgba(255, 255, 255, 0.03));
+}
+
+.brain-review-item.bad {
+  border-left-color: var(--danger, #f28b82);
+}
+
+.brain-review-head {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.brain-review-item.ok .brain-review-mark {
+  color: var(--success, #3dd68c);
+}
+
+.brain-review-item.bad .brain-review-mark {
+  color: var(--danger, #f28b82);
+}
+
+.brain-review-mark {
+  font-weight: 700;
+}
+
+.brain-review-num {
+  opacity: 0.7;
+}
+
+.brain-review-label {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.brain-review-item pre {
+  margin: 0;
+  font: 14px ui-monospace, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.brain-review-answer,
+.brain-review-why {
+  font-size: 13px;
+}
+
+.brain-review-why {
+  opacity: 0.8;
+}
+
+.brain-actions {
+  flex-wrap: wrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
