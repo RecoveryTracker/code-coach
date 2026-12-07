@@ -479,6 +479,17 @@
   flex-wrap: wrap;
 }
 
+/* The Quests | Queue | History tabs (and the queue's own controls) sit on one row ABOVE the heading in every view.
+   Beside the heading they jumped about: under it when the intro was long, top right when it was short. */
+.session-head {
+  row-gap: 10px;
+}
+
+.session-head > .session-controls {
+  order: -1;
+  flex-basis: 100%;
+}
+
 .session-count {
   font-size: 12px;
   opacity: 0.7;
