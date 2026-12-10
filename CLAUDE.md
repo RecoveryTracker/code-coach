@@ -384,8 +384,16 @@ code_coach/farm/
   errors; 60-65 scope and closures, this and classes, async (event loop, promises, all/allSettled/race/any); 70-80
   gotchas, Maps/Sets/generators, senior patterns. Their oracle runs each slide as an ES module (`main.mjs`, so
   top-level await works) with `node`, skipped if node is missing; timers only ever decide an order, never a printed
-  time. Every deck carries its language, so another language is new `content_<lang>_*.py` files plus its runner in
-  `test_oracle_code_prints_its_output`. Routes: `GET /api/slides?language=` (`{decks: [{id,
+  time. **Eight more languages** (2026-12-10), 6 decks of 12 each, ORDER 10-60 beginner to senior: TypeScript
+  (`ts-`), SQL (`sql-`), Java (`java-`), C (`c-`), C++ (`cpp-`), Swift (`swift-`), Dart (`dart-`), Ruby (`ruby-`).
+  How each language's slides are run lives in `tests/slide_runners.py` (a missing or too-old toolchain SKIPS):
+  TypeScript = node's built-in type erasure on `main.mts` (node 23.6+, so erasable syntax only: no enum, namespace
+  or parameter properties); C/C++ = `cc -std=c17` / `c++ -std=c++20` with -Wall, then run; Java = `java Main.java`
+  as a compact source file (`void main() { IO.println(...); }`, Java 25+); Swift = `swift main.swift`; Dart =
+  `dart run main.dart`; Ruby = `ruby main.rb` (never p/inspect a Hash: its format changed in 3.4); SQL = the app's
+  own `sql_runner.run_sql` on the sample users/orders tables, so slides show exactly what SQL mode's Run prints
+  (including its "-1 row(s) affected." for CREATE/BEGIN). Each language must open with a `<prefix>-basics` deck. A
+  new language = `content_<lang>_*.py` files plus a runner in `slide_runners.RUNNERS`; an unknown one fails loudly. Routes: `GET /api/slides?language=` (`{decks: [{id,
   title, blurb, count}]}`, an empty list - never an error - for a language with no decks) and `GET /api/slides/{id}`
   (the deck, with the language's colouring rules as `syntax`; 404 for an unknown id). Like Brain Drills the screen
   follows the app's language picker; a language with no decks shows "No slides for <X> yet" and a "Switch to Python"
