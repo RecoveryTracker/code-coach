@@ -1,5 +1,10 @@
 # Code Coach launcher: what the taskbar / desktop shortcut runs (through launch.vbs, so no console window flashes).
 #
+# 0. Updates from GitHub: fetches origin/main and fast-forwards to it (only on a clean main with no unpushed
+#    commits; skipped when offline or git is missing). New requirements / package.json get installed, running
+#    servers are restarted (stop.ps1) so the new code takes effect, and a tray notification says how many changes
+#    came in. Practice progress (.data\) is gitignored, so an update never touches it.
+#    Set CODE_COACH_SKIP_UPDATE=1 to launch without checking.
 # 1. Starts the API (127.0.0.1:8765) and the UI (Vite, :5173) - each only if it is not already listening - as
 #    HIDDEN background processes that are not tied to any terminal, so they keep running until you log off or
 #    stop them (stop.ps1). Logs go to logs\api.log and logs\ui.log, the previous run kept as *.prev, as start.bat does.
@@ -33,6 +38,76 @@ function Move-Log([string]$name) {
 
 $env:PYTHONUNBUFFERED = "1"
 $env:NO_COLOR = "1"
+
+# Runs git in the repo and returns its exit code. Output is discarded; EAP is relaxed because Windows PowerShell
+# turns a native command's stderr into terminating errors under "Stop".
+function Invoke-Git([string[]]$gitArgs) {
+    $ErrorActionPreference = "Continue"
+    & git -C $root @gitArgs 2>&1 | Out-Null
+    return $LASTEXITCODE
+}
+function Get-GitOutput([string[]]$gitArgs) {
+    $ErrorActionPreference = "Continue"
+    $out = & git -C $root @gitArgs 2>$null
+    return (@($out) -join "`n").Trim()
+}
+
+# Pull new commits from GitHub. Returns the number of new commits (0 = nothing changed).
+function Update-FromGitHub {
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host "update: git not found - skipped"; return 0 }
+    $branch = Get-GitOutput @("symbolic-ref", "--short", "-q", "HEAD")
+    if ($branch -ne "main") { Write-Host "update: on '$branch', not main - skipped"; return 0 }
+    if ((Invoke-Git @("diff", "--quiet")) -ne 0 -or (Invoke-Git @("diff", "--cached", "--quiet")) -ne 0) {
+        Write-Host "update: tracked files have local edits - skipped"; return 0
+    }
+    # Fetch in its own process with a 20 s limit, so a dead network can't hang the launch.
+    $fetch = Start-Process -FilePath "git" -ArgumentList "-C", "`"$root`"", "fetch", "-q", "origin", "main" `
+        -WindowStyle Hidden -PassThru
+    $null = $fetch.Handle  # without touching the handle now, ExitCode comes back empty after the process exits
+    if (-not $fetch.WaitForExit(20000)) {
+        try { $fetch.Kill() } catch {}
+        Write-Host "update: fetch timed out (offline?) - skipped"; return 0
+    }
+    if ($fetch.ExitCode -ne 0) { Write-Host "update: fetch failed (offline?) - skipped"; return 0 }
+    $old = Get-GitOutput @("rev-parse", "HEAD")
+    $new = Get-GitOutput @("rev-parse", "origin/main")
+    if ($old -eq $new) { Write-Host "update: up to date ($($old.Substring(0, 7)))"; return 0 }
+    if ((Invoke-Git @("merge-base", "--is-ancestor", "HEAD", "origin/main")) -ne 0) {
+        Write-Host "update: this clone has commits GitHub doesn't - skipped"; return 0
+    }
+    if ((Invoke-Git @("merge", "-q", "--ff-only", "origin/main")) -ne 0) {
+        Write-Host "update: fast-forward failed - skipped"; return 0
+    }
+    $count = [int](Get-GitOutput @("rev-list", "--count", "$old..$new"))
+    Write-Host "update: $($old.Substring(0, 7)) -> $($new.Substring(0, 7)) ($count commits)"
+    $changed = (Get-GitOutput @("diff", "--name-only", $old, $new)) -split "`n"
+    $python = Join-Path $root ".venv\Scripts\python.exe"
+    if (($changed -match '^(requirements\.txt|pyproject\.toml)$') -and (Test-Path $python)) {
+        Write-Host "update: Python packages changed - installing"
+        $ErrorActionPreference = "Continue"
+        & $python -m pip install -q -r (Join-Path $root "requirements.txt") 2>&1 | Out-Null
+    }
+    if (($changed -match '^web/package(-lock)?\.json$') -and (Test-Path (Join-Path $root "web\node_modules"))) {
+        Write-Host "update: web packages changed - installing"
+        Start-Process -FilePath "cmd.exe" -WorkingDirectory (Join-Path $root "web") -WindowStyle Hidden -Wait `
+            -ArgumentList "/c", "npm install --no-audit --no-fund > ..\logs\npm-install.log 2>&1"
+    }
+    return $count
+}
+
+$updates = 0
+if (-not $env:CODE_COACH_SKIP_UPDATE) {
+    try { $updates = Update-FromGitHub } catch { Write-Output "update: error - $_ - skipped"; $updates = 0 }
+    $updates = [int]($updates | Select-Object -Last 1)
+}
+
+# New code while the servers are up: restart them so it takes effect.
+if ($updates -gt 0 -and ((Test-Listening 8765) -or (Test-Listening 5173))) {
+    Write-Output "restarting servers for the update"
+    & (Join-Path $PSScriptRoot "stop.ps1")
+    $w = 0
+    while (((Test-Listening 8765) -or (Test-Listening 5173)) -and $w -lt 20) { Start-Sleep -Milliseconds 500; $w++ }
+}
 
 if (-not (Test-Listening 8765)) {
     Move-Log "api.log"
@@ -77,5 +152,20 @@ if ($chrome) {
 } else {
     Write-Output "Opening $url in the default browser"
     Start-Process $url
+}
+
+if ($updates -gt 0) {
+    # A tray balloon (Windows shows it as a notification). Kept alive briefly, then cleaned up.
+    try {
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $tray = New-Object System.Windows.Forms.NotifyIcon
+        $ico = Join-Path $PSScriptRoot "code-coach.ico"
+        $tray.Icon = if (Test-Path $ico) { New-Object System.Drawing.Icon $ico } else { [System.Drawing.SystemIcons]::Information }
+        $tray.Visible = $true
+        $plural = if ($updates -eq 1) { "" } else { "s" }
+        $tray.ShowBalloonTip(5000, "Code Coach", "Updated to the latest version ($updates new change$plural).", "Info")
+        Start-Sleep -Seconds 6
+        $tray.Dispose()
+    } catch { Write-Output "notification failed: $_" }
 }
 Stop-Transcript | Out-Null
