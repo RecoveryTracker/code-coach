@@ -6,8 +6,8 @@ through at your own pace. Every slide's `output` is what its `code` prints,
 worked out by hand; tests/test_slides.py runs each program for real and
 requires the two to agree (the oracle rule).
 
-Only Python has decks so far, but every deck names its `language`, so another
-language is a new `content_*.py` module and a line in `_MODULES`.
+Python and JavaScript have decks. Every deck names its `language`, so another language is new
+`content_<lang>_*.py` modules plus an oracle runner for it in tests/test_slides.py.
 """
 
 from __future__ import annotations

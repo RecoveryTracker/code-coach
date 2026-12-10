@@ -7,15 +7,19 @@ must equal `output` exactly. Nothing here touches ~/.code_coach.
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 import pytest
 
 from code_coach import slides
 
 PY_DECKS = slides.decks_for("python")
+JS_DECKS = slides.decks_for("javascript")
+NODE = shutil.which("node")
 ALL_SLIDES = [(d.id, i, s) for d in slides.DECKS for i, s in enumerate(d.slides)]
 SLIDE_IDS = [f"{d}-{i + 1}" for d, i, _ in ALL_SLIDES]
 
@@ -35,6 +39,16 @@ def test_deck_ids_unique_and_languages_set():
 @pytest.mark.parametrize("d", PY_DECKS, ids=lambda d: d.id)
 def test_python_decks_have_enough_slides(d):
     assert len(d.slides) >= 12
+
+
+@pytest.mark.parametrize("d", JS_DECKS, ids=lambda d: d.id)
+def test_javascript_decks_have_enough_slides(d):
+    assert len(d.slides) >= 12
+
+
+def test_javascript_basics_come_first():
+    ids = [d.id for d in JS_DECKS]
+    assert ids[:1] == ["js-basics"], ids
 
 
 @pytest.mark.parametrize("deck_id,i,s", ALL_SLIDES, ids=SLIDE_IDS)
@@ -57,10 +71,20 @@ def test_slide_shape(deck_id, i, s):
     f"{d}-{i + 1}" for d, i, s in ALL_SLIDES if s.code
 ])
 def test_oracle_code_prints_its_output(deck_id, i, s):
+    language = slides.deck(deck_id).language
     with tempfile.TemporaryDirectory(prefix="slides_oracle_") as scratch:
+        if language == "python":
+            cmd = [sys.executable, "-I", "-c", s.code]
+        elif language == "javascript":
+            # An ES module (.mjs), so a slide may use top-level await, as modern JavaScript does.
+            if NODE is None:
+                pytest.skip("node is not installed")
+            Path(scratch, "main.mjs").write_text(s.code, encoding="utf-8")
+            cmd = [NODE, "main.mjs"]
+        else:
+            pytest.fail(f"no oracle runner for {language!r}: add one here before adding its decks")
         ran = subprocess.run(
-            [sys.executable, "-I", "-c", s.code],
-            capture_output=True, text=True, encoding="utf-8", timeout=30, cwd=scratch,
+            cmd, capture_output=True, text=True, encoding="utf-8", timeout=30, cwd=scratch,
         )
     assert ran.returncode == 0, ran.stderr[-1500:]
     assert ran.stdout == s.output + "\n", f"{deck_id} slide {i + 1} ({s.title})"

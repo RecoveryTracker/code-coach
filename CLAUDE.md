@@ -379,8 +379,13 @@ code_coach/farm/
   gotchas, idioms, type hints, iterators, context managers, decorators, match and enums, scope, modules, objects and
   references, async; 100-106 collections/itertools, functional tools, regex, JSON and CSV, dates, numbers, text;
   110-127 recursion, searching and sorting, Big-O, algorithm patterns, linked lists, trees, graphs, DP, heaps,
-  grids, interview classics). Every deck carries its language, so another language is new `content_<lang>_*.py`
-  files. Routes: `GET /api/slides?language=` (`{decks: [{id,
+  grids, interview classics). **JavaScript** (2026-12-10): 14 decks of 12 slides, 168 in all, the beginner-to-senior
+  ladder: ORDER 10-42 basics, decisions and loops, functions, arrays, objects; 50-55 array methods, modern syntax,
+  errors; 60-65 scope and closures, this and classes, async (event loop, promises, all/allSettled/race/any); 70-80
+  gotchas, Maps/Sets/generators, senior patterns. Their oracle runs each slide as an ES module (`main.mjs`, so
+  top-level await works) with `node`, skipped if node is missing; timers only ever decide an order, never a printed
+  time. Every deck carries its language, so another language is new `content_<lang>_*.py` files plus its runner in
+  `test_oracle_code_prints_its_output`. Routes: `GET /api/slides?language=` (`{decks: [{id,
   title, blurb, count}]}`, an empty list - never an error - for a language with no decks) and `GET /api/slides/{id}`
   (the deck, with the language's colouring rules as `syntax`; 404 for an unknown id). Like Brain Drills the screen
   follows the app's language picker; a language with no decks shows "No slides for <X> yet" and a "Switch to Python"
