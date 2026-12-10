@@ -88,17 +88,33 @@ if [[ -z "${CODE_COACH_SKIP_UPDATE:-}" ]] && update_from_github; then UPDATED=1;
 # then hand over to the new copy (it skips the update check and carries on from here).
 BUNDLE="$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)"
 REPO_COPY="$ROOT/tools/launch/launch-mac.sh"
-if [[ "$BUNDLE" == *.app && -f "$REPO_COPY" ]] && ! cmp -s "$0" "$REPO_COPY"; then
-  echo "refreshing the app's copy of launch-mac.sh"
-  cp "$REPO_COPY" "$0" && codesign --force --deep -s - "$BUNDLE" >/dev/null 2>&1
-  CODE_COACH_SKIP_UPDATE=1 CODE_COACH_UPDATED="$UPDATED" exec /bin/bash "$0"
+# cmp exits 1 only for a real difference; 2 (e.g. macOS refusing the read) means "leave it alone".
+# CODE_COACH_REFRESHED stops a second hand-over, so this can never loop.
+if [[ "$BUNDLE" == *.app && -f "$REPO_COPY" && -z "${CODE_COACH_REFRESHED:-}" ]]; then
+  cmp -s "$0" "$REPO_COPY"; rc=$?
+  if [[ $rc == 1 ]]; then
+    echo "refreshing the app's copy of launch-mac.sh"
+    if cp "$REPO_COPY" "$0.new" 2>/dev/null && mv -f "$0.new" "$0"; then
+      codesign --force --deep -s - "$BUNDLE" >/dev/null 2>&1
+      CODE_COACH_REFRESHED=1 CODE_COACH_SKIP_UPDATE=1 CODE_COACH_UPDATED="$UPDATED" exec /bin/bash "$0"
+    fi
+    rm -f "$0.new"
+    echo "could not refresh the app's copy (re-run tools/launch/install-mac-app.sh); carrying on"
+  elif [[ $rc != 0 ]]; then
+    echo "could not compare with the repo's launch-mac.sh; carrying on"
+  fi
 fi
 
 # New code while our servers are up: restart them so it takes effect.
 if [[ -n "$UPDATED" && -f "$PORTS_FILE" ]]; then
   echo "restarting servers for the update"
   read -r OLD_UI OLD_API <"$PORTS_FILE"
-  "$ROOT/tools/launch/stop-mac.sh"
+  # Same as stop-mac.sh, inline so the app needn't read another file from the repo.
+  for p in "$OLD_UI" "$OLD_API"; do
+    pids=$(lsof -nP -tiTCP:"$p" -sTCP:LISTEN 2>/dev/null)
+    [[ -n "$pids" ]] && kill $pids && echo "stopped :$p"
+  done
+  rm -f "$PORTS_FILE"
   for _ in $(seq 1 20); do port_free "$OLD_UI" && port_free "$OLD_API" && break; sleep 0.5; done
 fi
 
