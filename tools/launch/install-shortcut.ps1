@@ -1,5 +1,7 @@
-# Puts a "Code Coach" shortcut (with the Code Coach icon) on the Desktop and in the Start menu. Pin it to the taskbar
-# by right-clicking it -> "Pin to taskbar" (Windows does not let a program pin itself).
+# Puts a "Code Coach" shortcut (with the Code Coach icon) on the Desktop and in the Start menu, then opens the Start
+# menu folder with the shortcut selected and says to right-click it -> "Pin to taskbar".
+# Windows does not let a program pin itself: the only scripted route is the "Start Layout" group policy, which needs
+# the Policy Editor (not on Home), re-pins the icon even after you unpin it, and on Windows 10 resets the Start tiles.
 # Run once:  powershell -ExecutionPolicy Bypass -File tools\launch\install-shortcut.ps1
 
 $here = $PSScriptRoot
@@ -18,3 +20,12 @@ foreach ($dir in $targets) {
     $lnk.Save()
     Write-Output "Shortcut: $(Join-Path $dir 'Code Coach.lnk')"
 }
+
+# Show the shortcut so pinning it is one right-click away.
+$startLnk = Join-Path $targets[1] "Code Coach.lnk"
+Start-Process explorer.exe -ArgumentList "/select,`"$startLnk`""
+Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.MessageBox]::Show(
+    "Code Coach is on your Desktop and in the Start menu.`n`nTo put it on the taskbar: right-click the highlighted " +
+    "Code Coach icon -> Pin to taskbar. (On Windows 11 it may be under 'Show more options'.)",
+    "Code Coach", "OK", "Information") | Out-Null
