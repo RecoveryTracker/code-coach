@@ -1,6 +1,11 @@
 #!/bin/bash
 # Code Coach launcher for macOS: what "Code Coach.app" (the Dock icon) runs. The Mac twin of launch.ps1.
 #
+# 0. Updates from GitHub: fetches origin/main and fast-forwards to it (only on a clean main with no
+#    unpushed commits; skipped quietly when offline). New requirements / package.json get installed,
+#    servers this launcher started are restarted, the app bundle's copy of this script is refreshed,
+#    and a notification says how many changes came in. Practice progress (.data/) is gitignored, so an
+#    update never touches it. Set CODE_COACH_SKIP_UPDATE=1 to launch without checking.
 # 1. If Code Coach is already up (the UI answers /api/health through its proxy), just opens it.
 # 2. Otherwise starts the API (prefers 127.0.0.1:8765) and the UI (Vite dev server, prefers :5173) as
 #    background processes detached from any terminal, so they keep running after the app icon quits.
@@ -39,6 +44,63 @@ open_window() {
     open "$url"
   fi
 }
+
+notify() { osascript -e "display notification \"$1\" with title \"Code Coach\"" >/dev/null 2>&1; }
+
+# Pull new commits from GitHub. Returns 0 only if the code changed.
+update_from_github() {
+  cd "$ROOT" || return 1
+  local branch old new count changed
+  branch=$(git symbolic-ref --short -q HEAD)
+  if [[ "$branch" != main ]]; then echo "update: on '$branch', not main - skipped"; return 1; fi
+  if ! git diff --quiet || ! git diff --cached --quiet; then
+    echo "update: tracked files have local edits - skipped"; return 1
+  fi
+  # perl alarm = a timeout, so a dead network can't hang the launch.
+  if ! perl -e 'alarm shift; exec @ARGV' 20 git fetch -q origin main; then
+    echo "update: fetch failed (offline?) - skipped"; return 1
+  fi
+  old=$(git rev-parse HEAD); new=$(git rev-parse origin/main)
+  if [[ "$old" == "$new" ]]; then echo "update: up to date ($(git rev-parse --short HEAD))"; return 1; fi
+  if ! git merge-base --is-ancestor HEAD origin/main; then
+    echo "update: this clone has commits GitHub doesn't - skipped"; return 1
+  fi
+  git merge -q --ff-only origin/main || { echo "update: fast-forward failed - skipped"; return 1; }
+  count=$(git rev-list --count "$old..$new")
+  echo "update: ${old:0:7} -> ${new:0:7} ($count commits)"
+  changed=$(git diff --name-only "$old" "$new")
+  if grep -qE '^(requirements\.txt|pyproject\.toml)$' <<<"$changed" && [[ -x .venv/bin/python ]]; then
+    echo "update: Python packages changed - installing"
+    .venv/bin/python -m pip install -q -r requirements.txt
+  fi
+  if grep -qE '^web/package(-lock)?\.json$' <<<"$changed" && [[ -d web/node_modules ]]; then
+    echo "update: web packages changed - installing"
+    (cd web && npm install --no-audit --no-fund)
+  fi
+  notify "Updated to the latest version ($count new change$([[ $count == 1 ]] || echo s))."
+  return 0
+}
+
+UPDATED="${CODE_COACH_UPDATED:-}"
+if [[ -z "${CODE_COACH_SKIP_UPDATE:-}" ]] && update_from_github; then UPDATED=1; fi
+
+# Running from inside Code Coach.app? Keep the bundle's copy of this script in step with the repo's,
+# then hand over to the new copy (it skips the update check and carries on from here).
+BUNDLE="$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)"
+REPO_COPY="$ROOT/tools/launch/launch-mac.sh"
+if [[ "$BUNDLE" == *.app && -f "$REPO_COPY" ]] && ! cmp -s "$0" "$REPO_COPY"; then
+  echo "refreshing the app's copy of launch-mac.sh"
+  cp "$REPO_COPY" "$0" && codesign --force --deep -s - "$BUNDLE" >/dev/null 2>&1
+  CODE_COACH_SKIP_UPDATE=1 CODE_COACH_UPDATED="$UPDATED" exec /bin/bash "$0"
+fi
+
+# New code while our servers are up: restart them so it takes effect.
+if [[ -n "$UPDATED" && -f "$PORTS_FILE" ]]; then
+  echo "restarting servers for the update"
+  read -r OLD_UI OLD_API <"$PORTS_FILE"
+  "$ROOT/tools/launch/stop-mac.sh"
+  for _ in $(seq 1 20); do port_free "$OLD_UI" && port_free "$OLD_API" && break; sleep 0.5; done
+fi
 
 # Already running?
 if [[ -f "$PORTS_FILE" ]]; then
