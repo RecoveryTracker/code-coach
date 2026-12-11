@@ -114,7 +114,9 @@ type Settings = {
  * throws away the choice you just made.
  */
 const DEFAULTS: Settings = {
-  mistakes: "block",
+  // Must delete, like a real editor (the user, 2026-12-11). Only a fresh
+  // install sees this: a saved choice of Block is kept.
+  mistakes: "delete",
   // Code in the app's language (lib/typingMenu.ts): the user, 2026-12-11.
   section: "code",
   mode: "random",
