@@ -79,6 +79,7 @@ import type {
   WorkbookData,
 } from "./types";
 import type { QuestLog } from "./lib/quests";
+import type { ConceptMarks } from "./lib/concepts";
 
 /** The API restarts itself whenever a source file changes, which takes a second
  *  or two; a read that lands in that gap would show an error for something that
@@ -209,6 +210,15 @@ export function fetchLessons(language?: string): Promise<LessonEntry[]> {
 
 export function fetchConcepts(language?: string): Promise<ConceptTopic[]> {
   return request(withLanguage("/api/concepts", language));
+}
+
+/** Which Concepts questions you revealed, knew, or want again (lists of question keys). */
+export function fetchConceptProgress(): Promise<ConceptMarks> {
+  return request("/api/concepts/progress");
+}
+
+export function markConcept(key: string, verdict: "seen" | "had" | "again"): Promise<ConceptMarks> {
+  return request("/api/concepts/mark", { method: "POST", body: JSON.stringify({ key, verdict }) });
 }
 
 export function fetchWorkbook(language?: string): Promise<WorkbookData> {

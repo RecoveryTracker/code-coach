@@ -13,6 +13,7 @@ Progress is READ from what each mode already records - nothing is stored for que
 - workbook   a page is done when every exercise on it is solved (progress.workbook_for(language))
 - brain      an activity is done when a round of it has been played in that language (brain_drills.json)
 - weblab     a challenge is done when its flag was found (weblab.json)
+- concepts   a topic is done when every question in it was revealed (concepts.json)
 - any Session source key (forms, predict, magnets, styles, drills, errors, trace, bughunt, regex, puzzles, cases,
   flutter, tickets): done when its count is at least one.
 """
@@ -30,7 +31,7 @@ MODES = {
     "workbook": "workbook", "brain": "brain", "weblab": "weblab",
     "forms": "katas", "predict": "predict", "styles": "styles", "drills": "styles", "magnets": "magnets",
     "errors": "errors", "trace": "trace", "bughunt": "bughunt", "regex": "regex", "puzzles": "puzzles",
-    "cases": "cases", "flutter": "flutter", "tickets": "tickets",
+    "cases": "cases", "flutter": "flutter", "tickets": "tickets", "concepts": "concepts",
 }
 
 #: How an objective's kind is named on screen.
@@ -38,11 +39,11 @@ KIND_NAMES = {
     "workbook": "Workbook", "brain": "Brain Drills", "weblab": "Web Lab", "forms": "Forms", "predict": "Predict",
     "styles": "HTML & CSS", "drills": "Type it", "magnets": "Magnets", "errors": "Errors", "trace": "Trace",
     "bughunt": "Bug Hunt", "regex": "Regex", "puzzles": "Puzzles", "cases": "Case files", "flutter": "Flutter",
-    "tickets": "Tickets",
+    "tickets": "Tickets", "concepts": "Concepts",
 }
 
 #: The kinds that are written in one language (the objective names it; the app switches to it on Go).
-LANGUAGE_KINDS = {"workbook", "brain"}
+LANGUAGE_KINDS = {"workbook", "brain", "concepts"}
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,12 @@ def wb(language: str, *pages: str) -> list[Objective]:
 
 def brain(language: str, *activities: str) -> list[Objective]:
     return [Objective("brain", a, language) for a in activities]
+
+
+def concepts(language: str, *topics: str) -> list[Objective]:
+    """Concepts topics, opened in `language` (the shared topics show in every language; a language's own topic,
+    such as c-semantics, only in its own). Done when every question in the topic has been revealed."""
+    return [Objective("concepts", t, language) for t in topics]
 
 
 def of(kind: str, *ids: str) -> list[Objective]:
@@ -191,6 +198,11 @@ def name_of(o: Objective) -> str | None:
         titles = _brain_titles()
         t = titles.get(o.id)
         return t[0] if t and o.language in t[1] else None
+    if o.kind == "concepts":
+        from code_coach import concepts as c
+
+        t = c.topic(o.id)
+        return t.name if t and t.belongs_to(o.language) else None
     names = _names()
     return names.get((o.kind, o.id, ""))
 
@@ -202,6 +214,10 @@ def _done_checker(progress) -> Any:
     counts = {s.key: getattr(progress, s.counts_attr)() for s in SOURCES}
     solved = set(weblab.load()["solved"])
     played = _brain_played()
+    from code_coach import concepts as c
+    from code_coach.concepts import store as concept_store
+
+    seen = set(concept_store.load()["seen"])
     wb_done: dict[str, set[str]] = {}
 
     def done(o: Objective) -> bool:
@@ -214,9 +230,24 @@ def _done_checker(progress) -> Any:
             return (o.id, o.language) in played
         if o.kind == "weblab":
             return o.id in solved
+        if o.kind == "concepts":
+            t = c.topic(o.id)
+            return bool(t) and all(c.question_key(t.id, q.ask) in seen for q in t.questions)
         return counts.get(o.kind, {}).get(o.id, 0) > 0
 
     return done
+
+
+def _shown_language(o: Objective) -> str:
+    """The language Go switches the app to: the objective's own, except a Concepts topic that is shown in every
+    language (JSON, Git, history...), which opens in whatever language you are in."""
+    if o.kind == "concepts":
+        from code_coach import concepts as c
+
+        t = c.topic(o.id)
+        if t and not t.languages:
+            return ""
+    return o.language
 
 
 def log(progress) -> dict[str, Any]:
@@ -232,10 +263,11 @@ def log(progress) -> dict[str, Any]:
             objectives = []
             for oi, o in enumerate(ch.objectives):
                 d = done(o)
+                lang = _shown_language(o)
                 item = {
                     "key": f"{ci}.{oi}", "kind": o.kind, "kind_name": KIND_NAMES[o.kind], "id": o.id,
-                    "language": o.language,
-                    "language_name": get_language(o.language).name if o.language else "",
+                    "language": lang,
+                    "language_name": get_language(lang).name if lang else "",
                     "name": name_of(o) or o.id, "mode": MODES[o.kind], "done": d,
                 }
                 if not d and next_up is None:

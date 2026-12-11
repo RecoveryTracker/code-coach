@@ -145,7 +145,7 @@ export const MODES = [
   {
     id: "concepts",
     label: "Concepts",
-    title: "The questions an interview asks that aren't coding problems",
+    title: "Interview questions that aren't coding problems - plus each language's versions, history and culture",
   },
   {
     /* Watch-only, so it sits with the other reading modes at the end. */

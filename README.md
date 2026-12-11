@@ -69,7 +69,7 @@ Twenty-five modes, all sharing one row of names at the top of every screen. Sess
 | **Bug Hunt** | A bug report and the program it is about. Reproduce it, find the line, say what is wrong, then fix it — in that order, because the order is the skill. 116 hunts: 21 Python, 27 JavaScript, 13 TypeScript, 23 Dart, 12 Rust, 6 Ruby, 8 C and 6 C++ |
 | **Tickets** | One small codebase and the team's queue of work against it: bug reports, features, a change of rules, a refactor. Each ticket starts from the code as the last one left it, and is checked on what it asks and on everything that already worked. 12 tickets in two projects: a shop's orders in Python and a team task board in JavaScript |
 | **LeetCode** | 104 problems across 13 patterns, with the editor, the coach and the terminal |
-| **Concepts** | The questions an interview asks that are not coding problems |
+| **Concepts** | About 830 interview questions that are not coding problems, filed under headings: your language, interview basics ("What is a JSON file?", data types, Big-O, Git, databases, talking about your work), memory (C, C++, garbage collection), web, systems, versions & history (the latest version of each language, and each language's story), and culture (pioneers, folklore, laws, famous bugs). One card at a time: say your answer, show the real one, mark "I had it" or "Not yet"; a List view shows a whole topic. Marks are saved, so quests can include topics |
 | **Slides** | Passive tutorials you watch rather than answer: a heading, a plain explanation, a short example and what it prints, one slide at a time - step through or press Play. Made to leave running in the background: it plays on from deck to deck (Loop and Shuffle optional) and picks up where you left off. "Explain this code" reads any slide's example line by line. Python for now: 61 decks of 15 slides (915), from data types, syntax, loops, conditions and patterns through strings, slicing, unpacking, formatting, sorting, lists, dicts, functions, comprehensions, generators, classes, dataclasses, protocols, errors, gotchas, idioms, type hints, iterators, decorators, pattern matching, async, testing, regex, JSON and CSV, dates, numbers, functools, itertools recipes, statistics and pathlib to recursion, searching and sorting, Big-O, bit manipulation, two pointers and windows, binary search, backtracking, linked lists, trees, graphs, dynamic programming, heaps, stacks and queues, string and math problems and interview classics - every output checked against real Python |
 | **Reference** | Cheat sheets and flashcards for the language you are in |
 | **Free mode** | The editor with the exercises paused: code anything you like |
@@ -396,6 +396,7 @@ All local, `127.0.0.1:8765`.
 | `GET`  | `/api/skills` | LeetCode: the skill catalogue |
 | `POST` | `/api/chat` | LeetCode: the coach's tips chat, from a local FAQ |
 | `GET`  | `/api/concepts` | Concepts |
+| `GET` · `POST` | `/api/concepts/progress` · `/api/concepts/mark` | Concepts marks: seen / had / again per question key |
 | `GET`  | `/api/slides` · `/api/slides/{deck_id}` | Slides: a language's decks; one whole deck |
 | `GET`  | `/api/reference` | Reference |
 | `POST` | `/api/hints` | Free mode: reminders about code that will not run |

@@ -13,6 +13,7 @@ from datetime import datetime
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from code_coach import __version__
 from code_coach.api.schemas import (
@@ -876,6 +877,32 @@ def concepts(language: str | None = None) -> list[dict]:
     from code_coach.concepts import payload
 
     return payload(_viewing_language(language))
+
+
+class ConceptMarkRequest(BaseModel):
+    key: str = ""
+    verdict: str = "seen"
+
+
+@app.get("/api/concepts/progress")
+def concepts_progress() -> dict:
+    """Which questions you revealed (`seen`), said you knew (`had`) or want again (`again`): lists of keys."""
+    from code_coach.concepts import store
+
+    return store.summary()
+
+
+@app.post("/api/concepts/mark")
+def concepts_mark(body: ConceptMarkRequest) -> dict:
+    """Record a verdict on one question (seen / had / again). Unknown key or verdict: 400."""
+    from code_coach.concepts import store
+
+    try:
+        return store.mark(body.key, body.verdict)
+    except KeyError:
+        raise HTTPException(status_code=400, detail="No such question.")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="The verdict is seen, had or again.")
 
 
 @app.get("/api/slides")

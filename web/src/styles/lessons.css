@@ -1105,3 +1105,110 @@
 .wb-shuffle-stop {
   margin-left: auto;
 }
+
+/* ── Concepts: headings, progress, and the one-card-at-a-time view (2026-12-10) ── */
+
+.concept-group + .concept-group {
+  margin-top: 14px;
+}
+
+.concept-group-name {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.concept-bar {
+  display: block;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent, #4a9eff) 15%, transparent);
+  overflow: hidden;
+}
+
+.concept-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent, #4a9eff);
+}
+
+.concept-controls {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.concept-seg {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.concept-shuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.concept-card-wrap {
+  margin-top: 18px;
+  max-width: 760px;
+}
+
+.concept-pos {
+  margin: 0 0 8px;
+  font-size: 0.85em;
+  opacity: 0.65;
+}
+
+.concept-card {
+  border: 1px solid var(--line, #2a2f3a);
+  border-radius: 10px;
+  padding: 20px 22px;
+  background: color-mix(in srgb, var(--accent, #4a9eff) 4%, transparent);
+}
+
+.concept-card-ask {
+  margin: 0;
+  font-size: 1.2em;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.concept-card .concept-answer {
+  margin-top: 16px;
+}
+
+.concept-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.concept-card-actions kbd {
+  margin-left: 6px;
+  font-size: 0.8em;
+  opacity: 0.6;
+  font-family: inherit;
+}
+
+.concept-card-end p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.concept-mark {
+  font-weight: 400;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.concept-mark.had {
+  color: var(--ok, #4caf7d);
+  opacity: 1;
+}

@@ -542,6 +542,8 @@ export type ExplainResult = {
 };
 
 export type ConceptQuestion = {
+  /** Stable id: topic + a hash of the words (saved marks and Momentum keys use it). */
+  key: string;
   ask: string;
   answer: string;
   /** The one an interviewer reaches for when you answer the first well. */
@@ -553,6 +555,8 @@ export type ConceptTopic = {
   name: string;
   blurb: string;
   order: number;
+  /** The heading it is filed under (Your language, Interview basics, Memory, ...). */
+  group: string;
   questions: ConceptQuestion[];
 };
 

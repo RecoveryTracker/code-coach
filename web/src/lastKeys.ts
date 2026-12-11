@@ -87,6 +87,7 @@ export const QUEST_AIM_KEYS = {
   workbook: "code-coach:workbook-aim",
   brain: "code-coach:brain-aim",
   weblab: "code-coach:weblab-aim",
+  concepts: "code-coach:concepts-aim",
 } as const;
 
 export type QuestAim = keyof typeof QUEST_AIM_KEYS;

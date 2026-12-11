@@ -145,6 +145,7 @@ Most modes take content as a new module plus a one-line registration:
 - **Session queue**: every source the server deals needs a key in
   `web/src/lastKeys.ts` (`tests/test_session.py` checks both sides agree).
 - **Quests**: a new `code_coach/quests/quest_<id>.py` (see "Quests" below).
+- **Concepts topics**: a new `code_coach/concepts/bank_<theme>.py` (see "Concepts" below).
 
 ## The Farm (The Farmer Was Replaced)
 
@@ -1289,6 +1290,40 @@ code_coach/canvas/
   localStorage flag. When the pane isn't drawing, neither
   `requestAnimationFrame` nor ResizeObserver runs, so measure the DOM.
 
+## Concepts (interview questions, one card at a time)
+
+The tab predates this section; 2026-12-10 it grew from 528 to ~830 questions when the user asked for interview
+questions to "brush up on" (a question, a button to see the answer, move on), general and language-specific, plus
+each language's latest version, its history, and computer science culture.
+
+```text
+code_coach/concepts/__init__.py   Topic(id, name, blurb, order, questions, languages, group); topics(language);
+                                  payload (each question carries `key`); GROUPS / group_of; question_key; all_keys
+code_coach/concepts/bank.py..bank5.py   the older banks, imported by name
+code_coach/concepts/bank_*.py     NEW banks, FOUND BY FILE NAME (a `TOPICS` tuple); LOAD_ERRORS held empty
+                                  bank_general (Interview basics: JSON first), bank_memory, bank_versions,
+                                  bank_history, bank_culture
+code_coach/concepts/store.py      concepts.json beside the progress file: {"seen"|"had"|"again": {key: day}}
+web/src/components/Concepts.tsx, web/src/lib/concepts.ts (pure, tests/test_concepts_ui.py)
+tests/test_concepts.py            the house rules for every question (asks end in ?, answers 121-699 chars of prose,
+                                  no double spaces, nothing asked or answered twice, unique orders)
+tests/test_concepts_progress.py   banks, headings, keys, the store, routes, quest ticks
+```
+
+- **Keys** are `topic:` + 8 hex of the question's words (`question_key`), so adding or reordering questions never moves
+  a mark. Momentum's `concept` award uses the same key ("I had it" only).
+- **Headings**: a topic's `group`, else a language topic is "Your language", orders 190-250 are "Web", the rest of the
+  older bank "Systems". The "Your language" topics still follow the language picker (`languages`).
+- **Cards**: a run is dealt (All / Not seen yet / Not yet, optional Shuffle) when the topic, filter or shuffle changes,
+  never when a mark changes. Space shows the answer (and marks it seen), K = I had it, J = Not yet, right arrow /
+  Enter = next, left = back (`cardKey`). The List view keeps the old show-all behaviour. View kept in
+  `code-coach:concepts-view`.
+- **bank_versions.py is dated** ("Latest Versions (December 2026)", every answer "as of December 2026", checked
+  against the projects' own announcements). Refresh it yearly; Python ships each October, ECMAScript each June, Rust
+  every six weeks, Java each March and September.
+- **Adding a topic**: a new `bank_<theme>.py` with `TOPICS = (Topic(..., group="..."),)`, an `order` no other topic
+  uses, then `pytest tests/test_concepts.py tests/test_concepts_progress.py`.
+
 ## Quests (Session's first tab)
 
 Built 2026-12-06. The user never got on with the Session queue and pictured "the game Legend of Zelda when you're
@@ -1303,7 +1338,8 @@ web/src/components/QuestLog.tsx, web/src/lib/quests.ts (pure, tests/test_quests_
 tests/test_quests.py            every objective exists in its mode (and language); done marks come from each mode
 ```
 
-- **Kinds**: `workbook` and `brain` carry a language; `weblab`; and every Session source key (forms, predict,
+- **Kinds**: `workbook`, `brain` and `concepts` carry a language (a shared Concepts topic is sent with language ""
+  so Go never switches the app for it; done when every question in the topic was revealed); `weblab`; and every Session source key (forms, predict,
   styles, drills, magnets, errors, trace, bughunt, regex, puzzles, cases, flutter, tickets). `MODES` maps a kind to its
   tab (a test holds every tab to `ModeBar.tsx`).
 - **Done is READ, never stored**: a Workbook page when EVERY exercise on it is solved; a Brain Drills activity when a
