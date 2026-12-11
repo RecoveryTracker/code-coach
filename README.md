@@ -35,7 +35,8 @@ python3 -m venv .venv
 ```
 
 The app opens at **http://localhost:5173**. After the first time, starting it is
-only the last line. Nothing installed yet, or something went wrong? See
+only the last line. Each start checks GitHub first and updates itself (`scripts/dev.sh` on
+macOS and Linux, the launcher on Windows) when the copy is a clean `main`. Nothing installed yet, or something went wrong? See
 [Setup](#setup) below, or on Windows the step-by-step
 **[SETUP-WINDOWS.md](SETUP-WINDOWS.md)**.
 

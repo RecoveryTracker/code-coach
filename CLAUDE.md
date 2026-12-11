@@ -142,6 +142,12 @@ Most modes take content as a new module plus a one-line registration:
   VALUES only (`predict_sql.sql_same`: header and dashes optional, alignment ignored, blank or `(no rows)` = no rows).
 - **Typing**: themes in `typing/drills.py`. `BESIDE_LORE` keeps a language's
   code themes next to its lore.
+- **Typing menu** (2026-12-11): ONE Drill menu (`web/src/lib/typingMenu.ts`, `tests/test_typing_menu.py`), groups
+  Code (the APP's language from the top-bar picker: the language's code themes blended, `CODE_THEMES`; the default
+  entry "Code" is section `code` + mode `random`), Words (section `letters`) and Keyboard basics (the rows; only
+  these show a second Style menu). No Keys dropdown. Code drills hide the text picker. The deal of lines already
+  served is kept in `typing_deals.json` beside the progress file (hashes, no text), so an API restart no longer
+  starts it over (it used to: the dev server restarts on every edit, and the same lines kept coming back).
 - **Session queue**: every source the server deals needs a key in
   `web/src/lastKeys.ts` (`tests/test_session.py` checks both sides agree).
 - **Quests**: a new `code_coach/quests/quest_<id>.py` (see "Quests" below).

@@ -1516,7 +1516,7 @@ export default function App() {
     return (
       <div className="typing-shell">
         {modeBar}
-        <TypingTrainer />
+        <TypingTrainer language={viewingLanguage} />
       </div>
     );
   }

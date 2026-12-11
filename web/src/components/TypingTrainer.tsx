@@ -10,7 +10,6 @@ import type {
   TypingCatalog,
   TypingDrill,
   TypingRunResult,
-  TypingSection,
   TypingShape,
 } from "../types";
 import { award } from "../lib/momentum";
@@ -20,6 +19,17 @@ import TypingKeyboard, { type KeyStat } from "./TypingKeyboard";
 import TypingRecords from "./TypingRecords";
 import { ShapePicker } from "./ShapePicker";
 import { TextPicker, splitThemeId } from "./TextPicker";
+import {
+  LANGUAGE_NAMES,
+  choiceIdFor,
+  codeLanguage,
+  codeTheme,
+  followsLanguage,
+  keyStyles,
+  landing,
+  menuChoices,
+  type MenuChoice,
+} from "../lib/typingMenu";
 
 /**
  * The typing trainer.
@@ -105,18 +115,25 @@ type Settings = {
  */
 const DEFAULTS: Settings = {
   mistakes: "block",
-  section: "everything",
+  // Code in the app's language (lib/typingMenu.ts): the user, 2026-12-11.
+  section: "code",
   mode: "random",
   theme: "mixed",
   idlePause: true,
   showWpm: true,
 };
 
+/** Bumped when the menu changed shape, so an old saved choice is not reused. */
+const MENU_VERSION = 2;
+
 function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<Settings>;
+      const parsed = JSON.parse(raw) as Partial<Settings> & { menu?: number };
+      // Saved before the one-menu redesign: that choice was almost always
+      // the old default (the whole keyboard), so open on Code instead.
+      const fresh = parsed.menu !== MENU_VERSION;
       return {
         mistakes:
           parsed.mistakes === "delete" || parsed.mistakes === "block"
@@ -124,8 +141,8 @@ function loadSettings(): Settings {
             : DEFAULTS.mistakes,
         // Validated against the catalog once it loads, so a section that no
         // longer exists can't strand you on an empty picker.
-        section: parsed.section || DEFAULTS.section,
-        mode: parsed.mode || DEFAULTS.mode,
+        section: (!fresh && parsed.section) || DEFAULTS.section,
+        mode: (!fresh && parsed.mode) || DEFAULTS.mode,
         theme: parsed.theme || DEFAULTS.theme,
         // Both default to on, so an older settings blob without them reads
         // the way the trainer has always behaved plus the idle pause.
@@ -139,7 +156,12 @@ function loadSettings(): Settings {
   return DEFAULTS;
 }
 
-export default function TypingTrainer() {
+export default function TypingTrainer({
+  language = "python",
+}: {
+  /** The app's language (the top-bar picker); Code drills type it. */
+  language?: string;
+}) {
   const [catalog, setCatalog] = useState<TypingCatalog | null>(null);
   // Opens on whatever you were last doing — the whole keyboard with an
   // ordinary mixed drill, until you choose otherwise. Landing on a menu, or
@@ -237,6 +259,7 @@ export default function TypingTrainer() {
       localStorage.setItem(
         SETTINGS_KEY,
         JSON.stringify({
+          menu: MENU_VERSION,
           mistakes,
           section: sectionId,
           mode: modeId,
@@ -254,9 +277,28 @@ export default function TypingTrainer() {
 
   useEffect(() => {
     fetchTypingCatalog()
-      .then(setCatalog)
+      .then((got) => {
+        themesRef.current = got.themes;
+        setCatalog(got);
+      })
       .catch((e: Error) => setError(e.message));
   }, []);
+
+  // Read inside loadDrill through refs, so loadDrill keeps its identity.
+  const languageRef = useRef(language);
+  const themesRef = useRef<TypingCatalog["themes"]>([]);
+  const codeLang = useMemo(
+    () => codeLanguage(language, catalog?.themes ?? []),
+    [language, catalog],
+  );
+  /** The theme the drill really uses: the language's code for a Code drill. */
+  const effectiveTheme = useMemo(
+    () =>
+      followsLanguage(sectionId, modeId) && catalog
+        ? codeTheme(codeLang, modeId, catalog.themes) || themeId
+        : themeId,
+    [catalog, codeLang, modeId, sectionId, themeId],
+  );
 
   const loadDrill = useCallback(
     async (
@@ -266,12 +308,19 @@ export default function TypingTrainer() {
       nextShape?: string,
     ) => {
       setError(null);
+      // A Code drill types the app's language, whatever theme was passed.
+      const themes = themesRef.current;
+      const theme =
+        followsLanguage(nextSection, nextMode) && themes.length
+          ? codeTheme(codeLanguage(languageRef.current, themes), nextMode, themes) ||
+            nextTheme
+          : nextTheme;
       try {
         const next = await fetchTypingDrill(
           nextSection,
           nextMode,
           String(Date.now()),
-          nextTheme,
+          theme,
           30,
           // The ref, not the state, so this callback keeps its
           // identity - it is in the dependency list of half the
@@ -304,20 +353,6 @@ export default function TypingTrainer() {
     [],
   );
 
-  // Picking a section whose modes don't include the current one has to land
-  // somewhere valid — Bottom Row has no Words mode, so it isn't offered there.
-  const chooseSection = useCallback(
-    (next: TypingSection) => {
-      const keepMode = next.modes.some((m) => m.id === modeId)
-        ? modeId
-        : next.modes[0].id;
-      setSectionId(next.id);
-      setModeId(keepMode);
-      void loadDrill(next.id, keepMode, themeId);
-    },
-    [loadDrill, modeId, themeId],
-  );
-
   const chooseMode = useCallback(
     (next: string) => {
       setModeId(next);
@@ -340,6 +375,55 @@ export default function TypingTrainer() {
     [catalog, loadDrill, sectionId, themeId],
   );
 
+  /* Changing the app's language changes a Code drill's text, so deal a
+     new one; other drills do not depend on it. */
+  useEffect(() => {
+    if (languageRef.current === language) return;
+    languageRef.current = language;
+    if (drill && followsLanguage(sectionId, modeId)) {
+      void loadDrill(sectionId, modeId, themeId);
+    }
+  }, [drill, language, loadDrill, modeId, sectionId, themeId]);
+
+  const choices = useMemo(
+    () =>
+      catalog
+        ? menuChoices(
+            catalog.sections,
+            catalog.themes,
+            codeLang,
+            catalog.teach_languages.map((l) => l.id),
+          )
+        : [],
+    [catalog, codeLang],
+  );
+
+  /** Picking an entry of the one Drill menu. */
+  const chooseEntry = useCallback(
+    (choice: MenuChoice) => {
+      if (!catalog) return;
+      const to = landing(choice, catalog.sections, modeId);
+      const next = catalog.sections.find((s) => s.id === to.section);
+      if (!next) return;
+      if (to.section === sectionId) {
+        chooseMode(to.mode);
+        return;
+      }
+      setSectionId(next.id);
+      setModeId(to.mode);
+      let theme = themeId;
+      const usable = catalog.themes.filter((t) =>
+        to.mode === "words" || to.mode === "define" ? t.has_words : true,
+      );
+      if (usable.length && !usable.some((t) => t.id === theme)) {
+        theme = usable[0].id;
+        setThemeId(theme);
+      }
+      void loadDrill(next.id, to.mode, theme);
+    },
+    [catalog, chooseMode, loadDrill, modeId, sectionId, themeId],
+  );
+
   /* The shapes depend on the text, so they are fetched when it
      changes rather than shipped with the catalogue - see the endpoint
      for why that is not a catalogue field. Only while the mode that
@@ -352,7 +436,7 @@ export default function TypingTrainer() {
     let cancelled = false;
     void (async () => {
       try {
-        const got = await fetchTypingShapes(themeId);
+        const got = await fetchTypingShapes(effectiveTheme);
         if (!cancelled) setShapes(got.shapes);
       } catch {
         /* the picker just stays empty and the draw decides */
@@ -362,7 +446,7 @@ export default function TypingTrainer() {
     return () => {
       cancelled = true;
     };
-  }, [modeId, themeId]);
+  }, [modeId, effectiveTheme]);
 
   /* A shape belongs to the text it came from. Changing the text
      leaves the old id pointing at nothing, and the server would
@@ -871,10 +955,10 @@ export default function TypingTrainer() {
           type="button"
           className="typing-again"
           onClick={() => {
-            setSectionId("everything");
+            setSectionId("code");
             setModeId("random");
             setThemeId("mixed");
-            void loadDrill("everything", "random", "mixed");
+            void loadDrill("code", "random", "mixed");
           }}
         >
           Start over
@@ -927,38 +1011,54 @@ export default function TypingTrainer() {
               make it obvious which choice is which. */}
           <div className="typing-picker">
             <div className="typing-controls">
+              {/* One menu: Code (the app's language), Words, and the
+                  keyboard rows under Keyboard basics (lib/typingMenu.ts). */}
               <label className="typing-field">
-                <span>Keys</span>
+                <span>Drill</span>
                 <select
-                  value={sectionId}
+                  value={choiceIdFor(sectionId, modeId)}
                   onChange={(e) => {
-                    const next = catalog.sections.find(
-                      (s) => s.id === e.target.value,
-                    );
-                    if (next) chooseSection(next);
+                    const picked = choices.find((c) => c.id === e.target.value);
+                    if (picked) chooseEntry(picked);
                   }}
                 >
-                  {catalog.sections.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
+                  {(["Code", "Words", "Keyboard basics"] as const).map((group) => (
+                    <optgroup
+                      key={group}
+                      label={
+                        group === "Code"
+                          ? `Code: ${LANGUAGE_NAMES[codeLang] ?? codeLang}`
+                          : group
+                      }
+                    >
+                      {choices
+                        .filter((c) => c.group === group)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}
+                          </option>
+                        ))}
+                    </optgroup>
                   ))}
                 </select>
               </label>
 
-              <label className="typing-field">
-                <span>Drill</span>
-                <select
-                  value={modeId}
-                  onChange={(e) => chooseMode(e.target.value)}
-                >
-                  {section.modes.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {/* The keys' own drill style, only for Keyboard basics. */}
+              {choiceIdFor(sectionId, modeId).startsWith("keys:") && (
+                <label className="typing-field">
+                  <span>Style</span>
+                  <select
+                    value={modeId}
+                    onChange={(e) => chooseMode(e.target.value)}
+                  >
+                    {keyStyles(section).map((id) => (
+                      <option key={id} value={id}>
+                        {section.modes.find((m) => m.id === id)?.name ?? id}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               <div
                 className="typing-toggle"
@@ -1037,7 +1137,7 @@ export default function TypingTrainer() {
 
               {/* Only the text-based drills have text to theme. Offering it
                   on Whack-a-Key would be a control that does nothing. */}
-              {usesText && (
+              {usesText && !followsLanguage(sectionId, modeId) && (
                 isTeach ? (
                   <label className="typing-field">
                     <span>Language</span>
@@ -1085,7 +1185,9 @@ export default function TypingTrainer() {
               </button>
             </div>
             <p className="typing-blurb">
-              {mode?.description ?? section.description}
+              {sectionId === "code" && modeId === "random"
+                ? `Random lines of real ${LANGUAGE_NAMES[codeLang] ?? codeLang} code. It follows the language picker at the top, and a line won't come back until you've typed the rest.`
+                : (mode?.description ?? section.description)}
             </p>
           </div>
 

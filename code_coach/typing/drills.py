@@ -1672,15 +1672,76 @@ def _fallback_theme(mode: Mode) -> Theme:
 # could come round three times in a dozen drills while most of the material
 # was never served at all. Remembering the deal turns that into what it should
 # be: the pool is worked through, and only reshuffled once it runs out.
+#
+# The deal is kept on disk too (`typing_deals.json` beside the progress file).
+# In memory alone it lasted only until the API restarted, and the dev server
+# restarts on every code change: each restart began a new deal, so the same
+# opening lines came round again and again (the user, 2026-12-11: "I have seen
+# the same information in typing too many times"). A line is remembered by a
+# short hash of its text, so the file stays small and holds no content.
 _dealt: dict[str, set[str]] = {}
+_deals_loaded_from: str | None = None
+
+
+def _deals_path():
+    from code_coach.progress.store import active_store
+
+    return active_store().path.with_name("typing_deals.json")
+
+
+def _line_id(text: str) -> str:
+    import hashlib
+
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
+
+
+def _load_deals() -> None:
+    """Read the saved deal once per progress file (the tests' sandbox moves it)."""
+    global _deals_loaded_from
+    import json
+
+    try:
+        path = _deals_path()
+    except Exception:
+        return
+    if _deals_loaded_from == str(path):
+        return
+    _deals_loaded_from = str(path)
+    _dealt.clear()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if isinstance(data, dict):
+        for key, ids in data.items():
+            if isinstance(key, str) and isinstance(ids, list):
+                _dealt[key] = {str(i) for i in ids}
+
+
+def _save_deals() -> None:
+    import json
+    import os
+
+    try:
+        path = _deals_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(
+            json.dumps({k: sorted(v) for k, v in _dealt.items()}), encoding="utf-8"
+        )
+        os.replace(tmp, path)
+    except Exception:
+        # Losing the deal costs some repeats, never a drill.
+        pass
 
 
 def _deal(
     key: str, pool: tuple[Passage, ...], rng: random.Random, wanted: int
 ) -> list[Passage]:
     """`wanted` passages, preferring ones this deal hasn't served yet."""
+    _load_deals()
     served = _dealt.setdefault(key, set())
-    fresh = [p for p in pool if p.text not in served]
+    fresh = [p for p in pool if _line_id(p.text) not in served]
     if len(fresh) < wanted:
         # Worked through the pool — start a new deal rather than repeat inside
         # this one. Whatever is left over goes out first so the last few lines
@@ -1690,14 +1751,21 @@ def _deal(
         seen = {p.text for p in rest}
         fresh = rest + [p for p in pool if p.text not in seen]
     picks = list(rng.sample(fresh, k=min(wanted, len(fresh))))
-    served.update(p.text for p in picks)
+    served.update(_line_id(p.text) for p in picks)
+    _save_deals()
     return picks
 
 
 def reset_deals() -> None:
     """Forget what's been served. Tests need a clean pool to measure against."""
+    global _deals_loaded_from
     _dealt.clear()
     _dealt_pairs.clear()
+    _deals_loaded_from = None
+    try:
+        _deals_path().unlink(missing_ok=True)
+    except Exception:
+        pass
 
 
 def _speed_passages(
