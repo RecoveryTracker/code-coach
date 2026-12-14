@@ -1,6 +1,5 @@
 import type { WebLabChallenge, WebLabFlagResult, WebLabOverview } from "./lib/weblab";
 import type { BrainItem, BrainSummary } from "./components/BrainDrills";
-import type { AwardResult } from "./lib/momentumView";
 import type { SlideDeck, SlideList } from "./lib/slides";
 import type {
   Confidence,
@@ -14,10 +13,6 @@ import type {
   GotchaUserResult,
 } from "./lib/gotchas";
 import type {
-  FarmOverview,
-  FarmTip,
-  FarmStart,
-  FarmState,
   CanvasCheck,
   CanvasList,
   PyFrame,
@@ -316,75 +311,6 @@ export function postBrainResult(body: {
  *  The answer has the shape of a VisualizeResult, with the compiler's or the program's own words in `error`. */
 export function runBrainCode(code: string, language: "dart" | "c" | "sql" = "dart"): Promise<VisualizeResult> {
   return request("/api/brain/run", { method: "POST", body: JSON.stringify({ code, language }) });
-}
-
-/** The farm when its screen opens. */
-export function fetchFarm(): Promise<FarmOverview> {
-  return request("/api/farm");
-}
-
-/**
- * Take today's welcome-back XP. The pay is the server's: it checks the farm really was opened
- * after an absence, and pays once a day. `ok` false with a `reason` means nothing was paid.
- */
-export function claimFarmWelcome(): Promise<AwardResult & { reason?: string }> {
-  return request("/api/farm/welcome/claim", { method: "POST", body: "{}" });
-}
-
-/** The farm now, with the output since line `since`. */
-export function fetchFarmState(since: number): Promise<FarmState> {
-  return request(`/api/farm/state?since=${since}`);
-}
-
-/** Check a program against what is unlocked, and start it. */
-export function runFarm(language: string, code: string, file = ""): Promise<FarmStart> {
-  return request("/api/farm/run", { method: "POST", body: JSON.stringify({ language, code, file }) });
-}
-
-/**
- * Add, rename, delete or select one of a language's files; answers with the whole farm.
- * Each language has its own farm, so this also takes you to that language's farm: the answer
- * is that farm's overview.
- */
-export function farmFile(
-  language: string,
-  action: "add" | "rename" | "delete" | "select",
-  name: string,
-  newName = "",
-): Promise<FarmOverview & { ok: boolean; error?: string }> {
-  return request("/api/farm/file", {
-    method: "POST",
-    body: JSON.stringify({ language, action, name, new_name: newName }),
-  });
-}
-
-export function stopFarm(): Promise<{ ok: boolean }> {
-  return request("/api/farm/stop", { method: "POST", body: "{}" });
-}
-
-/** Keep what is written in a language, without running it. `ok` is false if it was refused
- * (a program is running on another language's farm). */
-export function keepFarmCode(language: string, code: string, file = ""): Promise<{ ok: boolean }> {
-  return request("/api/farm/code", { method: "POST", body: JSON.stringify({ language, code, file }) });
-}
-
-/** Buy the next level of a piece of research; answers with the whole farm. */
-export function buyFarmUnlock(name: string): Promise<FarmOverview & { ok: boolean }> {
-  return request("/api/farm/unlock", { method: "POST", body: JSON.stringify({ name }) });
-}
-
-export function setFarmWarp(warp: number): Promise<{ ok: boolean }> {
-  return request("/api/farm/warp", { method: "POST", body: JSON.stringify({ warp }) });
-}
-
-/** The Playbook: tips and snippets for the farm. */
-export function fetchFarmPlaybook(): Promise<{ entries: FarmTip[] }> {
-  return request("/api/farm/playbook");
-}
-
-/** Start the farm over: one square of grass, nothing in the barn. */
-export function resetFarm(): Promise<FarmOverview> {
-  return request("/api/farm/reset", { method: "POST", body: "{}" });
 }
 
 /** Every Canvas step, and the harness the preview loads first. */

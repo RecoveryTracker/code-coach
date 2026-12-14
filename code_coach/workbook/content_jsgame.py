@@ -466,7 +466,7 @@ def _wrap_row(row):
 
 WRAP_PAGE = _page(
     "js-game-wrap", 194, "Game math: wrap around the screen edge",
-    "In Asteroids, fly off the right edge and you come back on the left. "
+    "In Space Rocks, fly off the right edge and you come back on the left. "
     "That is a remainder: x % width is always less than width. The catch "
     "is that JavaScript's % keeps the sign of the left side, so -30 % 800 "
     "is -30, not 770, and a ship going off the left edge would vanish "

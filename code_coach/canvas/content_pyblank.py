@@ -1154,11 +1154,11 @@ _OPEN_TEACHES = (
     "projects before it asked. Some ideas, roughly easiest first: Snake "
     "(a list of (col, row) tuples, a direction, eat to grow); Pong against "
     "the computer (its paddle follows the ball, a little late); "
-    "Asteroids-lite (a ship that turns and thrusts, rocks that drift and "
+    "a rocks-in-space game (a ship that turns and thrusts, rocks that drift and "
     "wrap round the edges with %); Whack-a-mole with on_click and a "
     "countdown from every(1, fn); Simon (a growing list of colours to "
     "repeat, shown with after()); the Chrome dinosaur (jump over cactuses "
-    "that come faster and faster); Space Invaders; a platformer with one "
+    "that come faster and faster); Alien Wave; a platformer with one "
     "screen and a jump; Minesweeper on a grid you build with a "
     "comprehension; Conway's Game of Life with a click to toggle cells; a "
     "top-down maze with a key and a door. Start with one square that moves, "
@@ -1308,7 +1308,7 @@ PYBLANK_STEPS: tuple[Step, ...] = (
         id="pyblank-04-stacker",
         title="Falling blocks",
         teaches=(
-            "A small Tetris with one kind of piece, a 2 by 2 square, so "
+            "A small falling-blocks game with one kind of piece, a 2 by 2 square, so "
             "there is no rotation - the parts are the board and the rules "
             "around it. The board is a list of rows you read as grid[row]"
             "[col]. Build it with a comprehension, [[0] * 10 for _ in "

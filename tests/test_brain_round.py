@@ -3,7 +3,7 @@
 web/src/lib/brainRound.ts is pure TypeScript - what you answered, where you
 are, which question is next, what the clock counted, and the program behind
 each question for "Run it". The web project has no JavaScript test runner,
-so (like tests/test_farm_scene.py) this bundles it with the esbuild already
+so this bundles it with the esbuild already
 in web/node_modules and runs it in node.
 
 Two kinds of test:
@@ -252,7 +252,7 @@ out.fixed = {
 
 // ── Which drills each app language gets, and what the "no drills yet" screen offers ──
 out.mapping = Object.fromEntries(
-  ["python", "tfwr", "javascript", "typescript", "dart", "c", "sql", "postgresql", "rust", "cpp", "csharp", "go", "ruby", ""]
+  ["python", "javascript", "typescript", "dart", "c", "sql", "postgresql", "rust", "cpp", "csharp", "go", "ruby", ""]
     .map((id) => [id, R.brainLanguageFor(id)]));
 out.offered = R.DRILL_APP_LANGUAGES;
 out.runner = Object.fromEntries(["python", "javascript", "dart", "c", "sql", "typescript", "rust"].map((l) => [l, R.runsOnTheRunner(l)]));
@@ -636,7 +636,7 @@ class AppLanguageMapping(unittest.TestCase):
 
     def test_each_app_language_gets_its_drills(self):
         m = results()["mapping"]
-        self.assertEqual({k: m[k] for k in ("python", "tfwr")}, {"python": "python", "tfwr": "python"})
+        self.assertEqual(m["python"], "python")
         self.assertEqual({k: m[k] for k in ("javascript", "typescript")}, {"javascript": "javascript", "typescript": "typescript"},
                          "TypeScript has drills of its own (2026-11)")
         self.assertEqual((m["dart"], m["c"], m["sql"], m["rust"]), ("dart", "c", "sql", "rust"))

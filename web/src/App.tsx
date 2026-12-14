@@ -47,7 +47,6 @@ import BrainDrills from "./components/BrainDrills";
 import Gotchas from "./components/Gotchas";
 import Slides from "./components/Slides";
 import CanvasMode from "./components/CanvasMode";
-import FarmMode from "./components/FarmMode";
 import FlutterMode from "./components/FlutterMode";
 import Tickets from "./components/Tickets";
 import Puzzles from "./components/Puzzles";
@@ -269,7 +268,6 @@ export default function App() {
   const weblabOpen = mode === "weblab";
   const flutterOpen = mode === "flutter";
   const canvasOpen = mode === "canvas";
-  const farmOpen = mode === "farm";
   const brainOpen = mode === "brain";
   const gotchasOpen = mode === "gotchas";
   const slidesOpen = mode === "slides";
@@ -1404,15 +1402,6 @@ export default function App() {
       <div className="typing-shell">
         {modeBar}
         <Gotchas language={viewingLanguage} />
-      </div>
-    );
-  }
-
-  if (farmOpen) {
-    return (
-      <div className="typing-shell farm-shell">
-        {modeBar}
-        <FarmMode language={viewingLanguage} />
       </div>
     );
   }

@@ -412,7 +412,7 @@
   border-color: var(--success);
 }
 
-/* What the server paid of its own accord: a Farm milestone, the welcome-back. */
+/* What the server paid of its own accord. */
 .mt-toast.milestone {
   color: #ffd25a;
   border-color: #ffd25a;

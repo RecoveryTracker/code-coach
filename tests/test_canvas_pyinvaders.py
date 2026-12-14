@@ -1,4 +1,4 @@
-"""Canvas: the Python Space Invaders steps and their checks.
+"""Canvas: the Python Alien Wave steps and their checks.
 
 A game with no JavaScript twin, played in a child process. A check is held to
 three things: the step's own solution passes, its starter (the step before,
@@ -540,7 +540,7 @@ class TestShape:
             assert s.goal.endswith("."), s.id
 
     def test_they_are_python_steps_on_their_own_track(self) -> None:
-        assert {s.track for s in STEPS} == {"Space Invaders (Python)"}
+        assert {s.track for s in STEPS} == {"Alien Wave (Python)"}
         assert {s.language for s in STEPS} == {"python"}
         assert all(s.kind == "canvas" for s in STEPS)
 
@@ -550,8 +550,8 @@ class TestShape:
         first = ids.index(STEPS[0].id)
         assert ids[first:first + len(STEPS)] == [s.id for s in STEPS]
         order = [s.track for s in ALL_STEPS]
-        assert order.index("Dodge (Python)") < order.index("Space Invaders (Python)")
-        assert order.index("To-do") < order.index("Space Invaders (Python)")
+        assert order.index("Dodge (Python)") < order.index("Alien Wave (Python)")
+        assert order.index("To-do") < order.index("Alien Wave (Python)")
 
     def test_each_step_starts_where_the_last_one_finished(self) -> None:
         for before, after in zip(STEPS, STEPS[1:]):

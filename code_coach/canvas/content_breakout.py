@@ -1,6 +1,6 @@
-"""The second Canvas track: Breakout.
+"""The second Canvas track: Bricks.
 
-Dodge taught the loop, time, keys, lists and boxes. Breakout keeps all of
+Dodge taught the loop, time, keys, lists and boxes. Bricks keeps all of
 that and adds what it did not need: circles, a velocity with two parts,
 bouncing, collision between a circle and a box, lives, a grid built with
 two loops, the mouse (and the page-pixels-are-not-canvas-pixels trap),
@@ -264,7 +264,7 @@ _B11 = _program(
 BREAKOUT_STEPS: tuple[Step, ...] = (
     Step(
         id="breakout-01-ball",
-        track="Breakout",
+        track="Bricks",
         title="A ball is a circle",
         teaches=(
             "There is no fillCircle. A circle is a path: beginPath() starts "
@@ -292,7 +292,7 @@ expect(names.indexOf("fill", at) > at, "An arc on its own is only an outline in 
     ),
     Step(
         id="breakout-02-velocity",
-        track="Breakout",
+        track="Bricks",
         title="A velocity has two parts",
         teaches=(
             "In Dodge things moved along one line. A ball moves on both at "
@@ -316,7 +316,7 @@ expect(near(ball.y - y0, -90, 4), `In half a second the ball moved ${Math.round(
     ),
     Step(
         id="breakout-03-walls",
-        track="Breakout",
+        track="Bricks",
         title="Bounce off the walls",
         teaches=(
             "A bounce off a side wall flips vx; off the top or bottom, vy. "
@@ -343,7 +343,7 @@ expect(Math.abs(ball.vx) === 180 && Math.abs(ball.vy) === 180, "A bounce should 
     ),
     Step(
         id="breakout-04-paddle",
-        track="Breakout",
+        track="Bricks",
         title="A paddle",
         teaches=(
             "The paddle is Dodge's player turned on its side: a box, a Set "
@@ -377,7 +377,7 @@ expect(cc.rects().some((r) => near(r.x, paddle.x, 0.01) && r.y === paddle.y && r
     ),
     Step(
         id="breakout-05-paddle-bounce",
-        track="Breakout",
+        track="Bricks",
         title="A circle meets a box",
         teaches=(
             "Box against box was two overlaps. Circle against box is: find "
@@ -419,7 +419,7 @@ expect(ball.y > canvas.height, "The ball missed the paddle and bounced off the f
     ),
     Step(
         id="breakout-06-lives",
-        track="Breakout",
+        track="Bricks",
         title="Three lives",
         teaches=(
             "A ball below the bottom edge is a lost life. Take one off, "
@@ -456,7 +456,7 @@ expect(cc.texts().some((t) => /game over/i.test(t)), "When the game is over, say
     ),
     Step(
         id="breakout-07-bricks",
-        track="Breakout",
+        track="Bricks",
         title="A wall of bricks",
         teaches=(
             "Forty bricks are not typed out; they are made by two loops, "
@@ -486,7 +486,7 @@ expect(bricks.every((b) => drawn.some((r) => r.x === b.x && r.y === b.y && r.w =
     ),
     Step(
         id="breakout-08-break",
-        track="Breakout",
+        track="Bricks",
         title="Breaking bricks",
         teaches=(
             "Each frame, check the ball against every alive brick with the "
@@ -516,7 +516,7 @@ expect(cc.texts().some((t) => t.includes("10")), "Show the score on the screen."
     ),
     Step(
         id="breakout-09-mouse",
-        track="Breakout",
+        track="Bricks",
         title="Steer with the mouse",
         teaches=(
             "A mouse event tells you where the pointer is in PAGE pixels: "
@@ -547,7 +547,7 @@ expect(near(paddle.x, canvas.width - paddle.w, 0.01), "With the pointer near the
     ),
     Step(
         id="breakout-10-win",
-        track="Breakout",
+        track="Bricks",
         title="Winning",
         teaches=(
             "Losing was already there; winning is the other way out. The "
@@ -576,11 +576,11 @@ expect(cc.texts().some((t) => /win/i.test(t)), "Tell the player they won.");
     ),
     Step(
         id="breakout-11-aim",
-        track="Breakout",
+        track="Bricks",
         title="Aim with the paddle",
         teaches=(
             "If the paddle only flips vy, the ball's angle never changes "
-            "and the player cannot aim. Real Breakout sends the ball off at "
+            "and the player cannot aim. A real brick-breaker sends the ball off at "
             "an angle that depends on where it lands: the middle sends it "
             "straight up, the ends send it off to that side. Work out how "
             "far from the middle it hit, as -1 to 1; turn that into an "
@@ -614,7 +614,7 @@ expect(Math.abs(middle) < 10, `Landing in the middle sent the ball off with vx $
     ),
     Step(
         id="breakout-12-yours",
-        track="Breakout",
+        track="Bricks",
         title="Now it's yours",
         teaches=(
             "A second whole game, and most of it was parts you already had. "

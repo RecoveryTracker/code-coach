@@ -1,4 +1,3 @@
-import type { AwardResult, WelcomeBack } from "./lib/momentumView";
 
 // ── Typing trainer ──────────────────────────────────────────
 
@@ -950,159 +949,6 @@ export type SessionItem = {
   last: string;
 };
 
-export type FarmCell = {
-  /** Ground: G(rassland) or S(oil). */
-  g: "G" | "S";
-  e?: string;
-  /** Growth, 0 to 1. */
-  p?: number;
-  /** Water level. */
-  w?: number;
-  /** Infected. */
-  i?: number;
-  /** Sunflower petals or cactus size. */
-  n?: number;
-  /** A ripe cactus: 1 if sorted. */
-  s?: number;
-  /** Part of a giant pumpkin: its corner and side. */
-  giant?: [number, number, number];
-};
-
-/**
- * Something a drone just did, so the screen can show it: a harvest pops the
- * crop and floats "+4 Hay", a failed one puffs. `n` counts up for the life of
- * the farm - the screen plays each event once, by remembering the highest `n`
- * it has seen. Moves are not events (the drone is drawn where it is).
- */
-export type FarmEvent = {
-  n: number;
-  /** Farm time (seconds) when it happened. */
-  t: number;
-  k: "harvest" | "plant" | "till" | "water" | "fertilize" | "swap" | "hat" | "unlock";
-  x: number;
-  y: number;
-  /** Which drone: 0 is the program's own. */
-  d: number;
-  /** The plant harvested or planted. */
-  e?: string;
-  /** What a harvest paid, by item. */
-  items?: Record<string, number>;
-  /** False when the action did nothing (harvest of an unripe plant, plant on bad ground...). */
-  ok: boolean;
-};
-
-export type FarmSnapshot = {
-  w: number;
-  h: number;
-  time: number;
-  /** The most recent events, oldest first, at most about 60: each has a unique rising `n`. */
-  events?: FarmEvent[];
-  drone: { x: number; y: number; hat: string };
-  /** Every drone on the farm (Megafarm); the first is the program's own. */
-  drones?: { x: number; y: number; hat: string }[];
-  tiles: FarmCell[];
-  maze: { x0: number; y0: number; m: number; sides: number[]; treasure: [number, number] } | null;
-  tail: [number, number][];
-  smoke: string[];
-  speed: number;
-};
-
-export type FarmRun = {
-  id: number;
-  language: string;
-  status: "starting" | "running" | "done" | "stopped" | "error";
-  error: string;
-  line: number;
-  /** The file the error is in. */
-  file?: string;
-  commands: number;
-  seconds: number;
-  drones?: number;
-};
-
-export type FarmLine = { kind: "print" | "out" | "error" | "info"; text: string };
-
-export type FarmState = {
-  farm: FarmSnapshot;
-  /** While simulate() runs, the farm drawn is the simulation's: which file, how fast. */
-  simulation?: { file: string; speedup: number } | null;
-  items: Record<string, number>;
-  run: FarmRun | null;
-  output: FarmLine[];
-  outputEnd: number;
-  warp: number;
-  /**
-   * What the farm paid Momentum since the last look (a milestone a program earned, a quest its
-   * harvest finished), oldest first. Already paid: the screen only shows it. Only present when
-   * there is some.
-   */
-  momentum?: AwardResult[];
-};
-
-export type FarmUnlock = {
-  name: string;
-  level: number;
-  max: number;
-  cost: Record<string, number> | null;
-  available: boolean;
-  affordable: boolean;
-  needs: string[];
-  about: string;
-  missing: boolean;
-  upgradable: boolean;
-};
-
-/** One tip with a snippet per language (Original, Python, JavaScript, Dart). */
-export type FarmTip = {
-  id: string;
-  group: string;
-  title: string;
-  tip: string;
-  /** Research it needs before it will run. */
-  needs: string[];
-  /** A level a need must reach, where researched once is not enough (Expand: 2). */
-  levels: Record<string, number>;
-  snippets: Record<string, string>;
-};
-
-export type FarmFunction = {
-  py: string;
-  js: string;
-  dart: string;
-  params: string[];
-  doc: string;
-  unlocked: boolean;
-  unlock: string;
-};
-
-export type FarmOverview = FarmState & {
-  code: Record<string, string>;
-  /** Each language's files, name to code. */
-  files: Record<string, Record<string, string>>;
-  /** Each language's file that Run runs. */
-  entry: Record<string, string>;
-  /** The language you are on: its farm is the one in this answer (state, items, research, field). */
-  language: string;
-  warps: number[];
-  /** The current language's research. */
-  unlocks: FarmUnlock[];
-  /** Every language's research levels, name to level - each language has its own farm. */
-  levels: Record<string, Record<string, number>>;
-  /** A line about each language's farm: its size, game time and what is in the barn. */
-  saves: Record<string, { w: number; h: number; time: number; items: Record<string, number> }>;
-  features: string[];
-  functions: FarmFunction[];
-  languages: string[];
-  /** The game's named values, by group, in their Python spelling. */
-  names: Record<string, string[]>;
-  /** The welcome-back card to show (only in the answer to opening the farm; null when none). */
-  welcome_back?: WelcomeBack | null;
-};
-
-export type FarmViolation = { feature: string; line: number; snippet: string; message: string; file?: string };
-
-export type FarmStart = { ok: boolean; run?: number; error?: string; violations?: FarmViolation[] };
-
 export type CanvasStep = {
   id: string;
   track: string;
@@ -1117,7 +963,7 @@ export type CanvasStep = {
   /** The previous step's finished program - each step is one change. */
   starter: string;
   hint: string;
-  /** A game loaded before your code, for tracks where you program a world (Farm). */
+  /** A game loaded before your code, for tracks where you program a world. */
   world: string;
   /** A page step's index.html and style.css, as you read them; empty for the rest. */
   page: string;

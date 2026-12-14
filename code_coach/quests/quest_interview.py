@@ -11,7 +11,7 @@ QUEST = Quest(
     blurb="Every objective is a Concepts topic: read each question, say your answer, then show the real one and "
           "mark whether you had it. A topic ticks once you have seen every question in it. General questions "
           "first (JSON, data types, data structures, Git), then Python and the web, then the stories behind it.",
-    after="Next: go back over everything marked Not yet (the Not yet filter in each topic), then the LeetCode tab.",
+    after="Next: go back over everything marked Not yet (the Not yet filter in each topic), then the Problems tab.",
     chapters=(
         chapter(
             "The basics every interview touches",

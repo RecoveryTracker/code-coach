@@ -1,6 +1,6 @@
 """The fourth Canvas track: Snake.
 
-Dodge and Breakout moved things smoothly, a little each frame. Snake moves
+Dodge and Bricks moved things smoothly, a little each frame. Snake moves
 in jumps on a grid, so it needs what they did not: tile coordinates (a
 cell is a column and a row, not pixels), a snake that is an array of cells,
 a fixed timestep (movement on a tick, however fast frames come), a

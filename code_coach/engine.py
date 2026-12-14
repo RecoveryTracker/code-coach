@@ -780,6 +780,28 @@ def dart_path() -> str | None:
     return None
 
 
+def dart_executable() -> str | None:
+    """The dart to start: the SDK's own, rather than Flutter's shim in front of it.
+
+    dart_path() usually finds Flutter's bin/dart.bat. Every time, before it
+    starts the SDK's dart.exe, that shim takes a lock and asks git for
+    Flutter's revision, which is half the start-up: 1.6s against 0.75s on
+    this machine. Worse, the shim is cmd.exe and dart.exe is its child, so
+    stopping the process we started (Popen.kill) leaves dart.exe running.
+    A `while (true) {}` would go on spinning out of sight, and whoever reads
+    its output would wait for ever, since dart.exe still holds the pipe.
+
+    The SDK the shim would start is right beside it, in bin/cache/dart-sdk.
+    Anywhere else - Dart installed on its own - dart_path() is already the
+    real thing.
+    """
+    found = dart_path()
+    if found is None:
+        return None
+    real = Path(found).parent / "cache" / "dart-sdk" / "bin" / ("dart.exe" if os.name == "nt" else "dart")
+    return str(real) if real.is_file() else found
+
+
 def dart_available() -> bool:
     return dart_path() is not None
 
@@ -991,13 +1013,6 @@ def run_code(
         from code_coach.pg_runner import run_postgres
 
         return run_postgres(code)
-    if language == "tfwr":
-        # The game's own language, run by its interpreter on a throwaway
-        # farm - never the saved one. See farm/scratch.py.
-        from code_coach.farm.scratch import run_scratch
-
-        return run_scratch(code, timeout)
-
     suffix = _SUFFIXES.get(language, ".py")
     if timeout is None:
         timeout = default_timeout(language)

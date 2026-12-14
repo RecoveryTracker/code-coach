@@ -59,17 +59,16 @@ Twenty-five modes, all sharing one row of names at the top of every screen. Sess
 | **Flutter** | Read Flutter widget code and say what it builds, how it lays out, or what rebuilds after a `setState`. 16 questions in four families: the widget tree, layout, state and rebuilds, lifecycle and async |
 | **Trace** | Stop a program part way and say what a variable holds, then step through and watch. 62 moments: 23 Python, 17 JavaScript and 22 Dart |
 | **Errors** | A program that crashed and the message it printed. Which line, and what is it telling you? 104 of them: 22 Python, 26 JavaScript, 15 TypeScript, 22 Dart, 13 Rust and 6 Ruby |
-| **Lessons** | The LeetCode patterns, taught — how to get from a question to a solution |
-| **Forms** | Write a function; it is called with inputs you have not seen. 280 across 27 families, including The Odin Project's computer science section, Fix the bug, and Change it — working code and a change request, in Python, JavaScript, TypeScript, Dart, C, C++, Rust and Ruby |
+| **Lessons** | The interview problem patterns, taught — how to get from a question to a solution |
+| **Forms** | Write a function; it is called with inputs you have not seen. 280 across 27 families, including computer science basics, Fix the bug, and Change it — working code and a change request, in Python, JavaScript, TypeScript, Dart, C, C++, Rust and Ruby |
 | **Regex** | Write a pattern that finds the strings on one side and leaves the other side alone, run in the real engine of your language (Python's `re`, JavaScript's `RegExp` or Dart's `RegExp`). 32 tasks, from single letters to lookarounds |
-| **Canvas** | JavaScript you can watch and play, written a step at a time, each step starting where the last one finished. Four tracks, 47 steps: Dodge and Breakout, two games; Farm, a drone to program on a grid of soil; and To-do, a web page built step by step, whose checks run in a real browser |
-| **Farm** | A copy of the programming game The Farmer Was Replaced. Write the program that runs a drone around a farm, and spend the harvest on research, the language included: no `while` until you have bought Loops. Playable in the game's own language, Python, JavaScript and Dart |
+| **Canvas** | JavaScript you can watch and play, written a step at a time, each step starting where the last one finished. Tracks include Dodge and Bricks, two games, and To-do, a web page built step by step, whose checks run in a real browser |
 | **Case files** | A mystery in a database. Query real PostgreSQL however you like, then answer each step. 5 cases, 20 steps, from IS NULL up to window functions. Needs the optional PostgreSQL below |
 | **Web Lab** | A warm-up for Hacker101 and HackerOne: a deliberately vulnerable little shop (Bramble Books) runs on 127.0.0.1:8780 only, and 14 bugs hide flags - page source, robots.txt, headers, secrets and hidden endpoints in minified JS, cookie tampering, IDOR, client-side prices, open redirect, reflected and stored XSS, SQL injection (login bypass and UNION), path traversal. Hints one at a time; each flag unlocks why it worked, the fix, and how it shows up on HackerOne |
 | **Puzzles** | Two-part puzzles: solve part one and part two changes the rules - same input, a new question, and your part-one code is still there to change. 21 puzzles, in Python, JavaScript, TypeScript, Dart and Rust (typed signatures included) |
 | **Bug Hunt** | A bug report and the program it is about. Reproduce it, find the line, say what is wrong, then fix it — in that order, because the order is the skill. 116 hunts: 21 Python, 27 JavaScript, 13 TypeScript, 23 Dart, 12 Rust, 6 Ruby, 8 C and 6 C++ |
 | **Tickets** | One small codebase and the team's queue of work against it: bug reports, features, a change of rules, a refactor. Each ticket starts from the code as the last one left it, and is checked on what it asks and on everything that already worked. 12 tickets in two projects: a shop's orders in Python and a team task board in JavaScript |
-| **LeetCode** | 104 problems across 13 patterns, with the editor, the coach and the terminal |
+| **Problems** | 104 problems across 13 patterns, with the editor, the coach and the terminal |
 | **Concepts** | About 830 interview questions that are not coding problems, filed under headings: your language, interview basics ("What is a JSON file?", data types, Big-O, Git, databases, talking about your work), memory (C, C++, garbage collection), web, systems, versions & history (the latest version of each language, and each language's story), and culture (pioneers, folklore, laws, famous bugs). One card at a time: say your answer, show the real one, mark "I had it" or "Not yet"; a List view shows a whole topic. Marks are saved, so quests can include topics |
 | **Slides** | Passive tutorials you watch rather than answer: a heading, a plain explanation, a short example and what it prints, one slide at a time - step through or press Play. Made to leave running in the background: it plays on from deck to deck (Loop and Shuffle optional) and picks up where you left off. "Explain this code" reads any slide's example line by line. Python for now: 61 decks of 15 slides (915), from data types, syntax, loops, conditions and patterns through strings, slicing, unpacking, formatting, sorting, lists, dicts, functions, comprehensions, generators, classes, dataclasses, protocols, errors, gotchas, idioms, type hints, iterators, decorators, pattern matching, async, testing, regex, JSON and CSV, dates, numbers, functools, itertools recipes, statistics and pathlib to recursion, searching and sorting, Big-O, bit manipulation, two pointers and windows, binary search, backtracking, linked lists, trees, graphs, dynamic programming, heaps, stacks and queues, string and math problems and interview classics - every output checked against real Python |
 | **Reference** | Cheat sheets and flashcards for the language you are in |
@@ -282,10 +281,6 @@ So each mode gets its answers from a different place, on purpose:
   and failing its starter and the mistakes people really make there. The To-do
   track is a web page, so its checks run in the browser, and the tests hold
   them to headless Chrome through `code_coach/canvas/dom.py`.
-- **Farm** — the numbers are the game's own, from its community wiki: costs,
-  growth times, ticks. The tests hold the field to the rules as the game states
-  them, and every language's drone library to the same commands. Where the
-  wiki is silent the value is a guess, marked as one in `data.py`.
 - **Brain Drills** — each item is made fresh from a template and its answer
   worked out in Python, by modelling what the language does. The tests run the
   templates through the real runtime over many seeds (node, Python, dart, the C
@@ -388,14 +383,13 @@ All local, `127.0.0.1:8765`.
 | `POST` | `/api/canvas/page` · `/api/canvas/passed` | Canvas, the To-do track: the page a step runs on; a pass the browser saw |
 | `POST` | `/api/pycanvas/start` · `/api/pycanvas/step` · `/api/pycanvas/stop` | Canvas, the Python tracks: run in a child process, drawn in the browser |
 | `POST` | `/api/pyweb/start` · `/api/pyweb/request` · `/api/pyweb/stop` | Canvas, the Web (Python) track: requests to your running app |
-| `GET` · `POST` | `/api/farm` · `state` · `playbook` · `run` · `stop` · `code` · `file` · `unlock` · `warp` · `reset` · `welcome/claim` | Farm |
 | `GET` · `POST` | `/api/bughunt` · `try` · `line` · `cause` · `fix` · `answer` | Bug Hunt: reproduce, find the line, say why, fix |
 | `GET` · `POST` | `/api/tickets` · `/api/tickets/check` · `/api/tickets/answer` | Tickets |
 | `GET`  | `/api/lessons` | Lessons |
-| `GET`  | `/api/curriculum` · `/api/practice/current` | LeetCode: tree, active session |
-| `POST` | `/api/practice/evaluate` · `check-answer` · `navigate` · `complete` · `next` · `more` · `goto-problem` · `goto-lesson` · `review` · `back` | LeetCode: the workspace |
-| `GET`  | `/api/skills` | LeetCode: the skill catalogue |
-| `POST` | `/api/chat` | LeetCode: the coach's tips chat, from a local FAQ |
+| `GET`  | `/api/curriculum` · `/api/practice/current` | Problems: tree, active session |
+| `POST` | `/api/practice/evaluate` · `check-answer` · `navigate` · `complete` · `next` · `more` · `goto-problem` · `goto-lesson` · `review` · `back` | Problems: the workspace |
+| `GET`  | `/api/skills` | Problems: the skill catalogue |
+| `POST` | `/api/chat` | Problems: the coach's tips chat, from a local FAQ |
 | `GET`  | `/api/concepts` | Concepts |
 | `GET` · `POST` | `/api/concepts/progress` · `/api/concepts/mark` | Concepts marks: seen / had / again per question key |
 | `GET`  | `/api/slides` · `/api/slides/{deck_id}` | Slides: a language's decks; one whole deck |
@@ -440,7 +434,6 @@ code-coach/
     trace/                  # one moment in a program, one variable
     regex/                  # patterns, run in the language's own regex engine
     canvas/                 # games and web pages, built a step at a time
-    farm/                   # The Farmer Was Replaced: program a drone
     casefiles/              # SQL mysteries, solved by querying PostgreSQL
     weblab/                 # Bramble Books, a deliberately vulnerable shop
     puzzles/                # two-part puzzles: part two changes the rules
@@ -453,7 +446,7 @@ code-coach/
     quests/                 # the quest log: routes through existing material
     momentum/               # XP, levels, the day streak, daily quests, a chest
     glossary/               # the words under Explain my code
-    leetcode/               # 104 problems across 13 patterns
+    leetcode/               # the Problems mode: 104 problems across 13 patterns
     systems/                # systems practice: spinlocks, ring buffers, arenas
     curriculum/             # the workspace's classes, lessons and exercises
     practice/               # the workspace: picks the next drill, scores it

@@ -10,7 +10,7 @@ QUEST = Quest(
     goal="Write everyday C++ with the standard library, and say how it manages memory without a garbage collector.",
     blurb="The same first programs as every language, then strings and maps, then the standard library pages "
           "(vector, unordered_map, sort with a lambda, iterators, algorithms), then smart pointers and RAII.",
-    after="Next: the LeetCode tab in C++, and C++'s history in Concepts.",
+    after="Next: the Problems tab in C++, and C++'s history in Concepts.",
     chapters=(
         chapter(
             "Beginner: the first programs",

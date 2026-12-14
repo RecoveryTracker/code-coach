@@ -26,7 +26,7 @@ class QuestLinks(unittest.TestCase):
     def test_the_mode_list_was_read(self):
         ids = mode_ids()
         # A sample of tabs that must exist for the links below to mean anything.
-        self.assertTrue({"session", "brain", "farm", "workbook"} <= ids, ids)
+        self.assertTrue({"session", "brain", "workbook"} <= ids, ids)
 
     def test_every_quest_has_a_go_and_it_is_a_real_tab(self):
         ids = mode_ids()
@@ -45,9 +45,8 @@ class QuestLinks(unittest.TestCase):
         for item in shown:
             self.assertEqual(item["go"], rules.QUEST_GO[item["id"]])
 
-    def test_a_farm_quest_goes_to_the_farm_and_the_brain_one_to_brain_drills(self):
+    def test_the_brain_quest_goes_to_brain_drills(self):
         # Behaviour a person would notice, spelled out rather than derived.
-        self.assertEqual(rules.QUEST_GO["farm_items"], "farm")
         self.assertEqual(rules.QUEST_GO["brain"], "brain")
 
 

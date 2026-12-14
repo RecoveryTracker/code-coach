@@ -1,10 +1,9 @@
 """
 Study material: what each problem actually asks, and a lesson per pattern.
 
-The problem text on leetcode.com is theirs, so nothing here is copied from it.
 Every brief is an original restatement — what the problem asks, in plain words,
-with a worked example. Each one links out to the real problem for the full
-statement and the judge.
+with a worked example. Nothing is copied from any problem site, and nothing
+links out to one.
 
 Kept separate from problems.py so the solution bank stays code + tests and this
 stays prose. Briefs are keyed by LeetCode number (unique across the bank).
@@ -28,10 +27,6 @@ class ProblemBrief:
     statement: str
     examples: tuple[str, ...] = ()
     note: str = ""
-
-    @property
-    def url(self) -> str:
-        return f"https://leetcode.com/problems/{self.slug}/"
 
 
 @dataclass(frozen=True)

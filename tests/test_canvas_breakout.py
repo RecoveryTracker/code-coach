@@ -1,4 +1,4 @@
-"""Canvas: the Breakout track.
+"""Canvas: the Bricks track.
 
 Held to the same three things as Dodge (test_canvas.py): each solution
 passes its check, each starter fails it, and the mistakes people really
@@ -96,7 +96,7 @@ class ShapeTests(unittest.TestCase):
         for s in BREAKOUT_STEPS:
             with self.subTest(step=s.id):
                 self.assertTrue(s.id.startswith("breakout-"))
-                self.assertEqual(s.track, "Breakout")
+                self.assertEqual(s.track, "Bricks")
                 self.assertGreater(len(s.teaches), 120)
                 self.assertTrue(s.goal.endswith("."))
 

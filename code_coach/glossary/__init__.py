@@ -32,11 +32,11 @@ __all__ = [
     "find_words", "js", "language_for", "lookup", "payload", "py", "resolve", "rust", "sql", "words_for_context",
 ]
 
-#: Languages the app can read that borrow another one's glossary. The farm's own language
-#: is Python's syntax; TypeScript is JavaScript with types. Dart, C and SQL are glossary languages of their own
+#: Languages the app can read that borrow another one's glossary.
+#: TypeScript is JavaScript with types. Dart, C and SQL are glossary languages of their own
 #: (Flutter is Dart, so its words live in the Dart glossary; SQL means SQLite's SQL - `postgresql` has no glossary).
 #: Rust is a glossary language of its own too (2026-11-26).
-ALIASES = {"tfwr": "python", "typescript": "javascript"}
+ALIASES = {"typescript": "javascript"}
 
 #: A module that fails to import is skipped and recorded here (the tests fail on it).
 LOAD_ERRORS: dict[str, str] = {}

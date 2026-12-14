@@ -1,6 +1,6 @@
-"""Canvas: the Python Breakout steps and their checks.
+"""Canvas: the Python Bricks steps and their checks.
 
-Like the JavaScript Breakout (test_canvas_breakout.py), but the program is
+Like the JavaScript Bricks (test_canvas_breakout.py), but the program is
 Python and the check plays it in a child process. A check is held to three
 things: the step's own solution passes, its starter (the step before,
 finished) does not, and the mistakes people really make at that step fail it
@@ -407,7 +407,7 @@ class TestShape:
             assert s.goal.endswith("."), s.id
 
     def test_they_are_python_steps_on_their_own_track(self) -> None:
-        assert {s.track for s in STEPS} == {"Breakout (Python)"}
+        assert {s.track for s in STEPS} == {"Bricks (Python)"}
         assert {s.language for s in STEPS} == {"python"}
         assert all(s.kind == "canvas" for s in STEPS)
 
@@ -417,8 +417,8 @@ class TestShape:
         first = ids.index(STEPS[0].id)
         assert ids[first:first + len(STEPS)] == [s.id for s in STEPS]
         order = [s.track for s in ALL_STEPS]
-        assert order.index("Dodge (Python)") < order.index("Breakout (Python)")
-        assert order.index("To-do") < order.index("Breakout (Python)")
+        assert order.index("Dodge (Python)") < order.index("Bricks (Python)")
+        assert order.index("To-do") < order.index("Bricks (Python)")
 
     def test_each_step_starts_where_the_last_one_finished(self) -> None:
         for before, after in zip(STEPS, STEPS[1:]):

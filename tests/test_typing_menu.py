@@ -82,8 +82,6 @@ class MenuRules(unittest.TestCase):
     def test_code_follows_the_app_language(self):
         self.assertEqual(call("codeLanguage", "javascript", THEMES), "javascript")
         self.assertEqual(call("codeLanguage", "python", THEMES), "python")
-        # The farm's language is Python's syntax.
-        self.assertEqual(call("codeLanguage", "tfwr", THEMES), "python")
         # A language with no code themes at all falls back to Python.
         self.assertEqual(call("codeLanguage", "zig", THEMES), "python")
         # A language not in the table finds "<id>code".

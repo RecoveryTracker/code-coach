@@ -1,6 +1,6 @@
 """The fourth Canvas track: To-do, a web page instead of a canvas.
 
-Dodge, Breakout and Farm draw. This one builds a page: a to-do list that
+Dodge and Bricks draw. This one builds a page: a to-do list that
 adds, crosses off, deletes, counts and remembers, made of the parts every
 web page's JavaScript is made of - finding elements, changing their text
 and classes, listening for events, making new elements, forms, event

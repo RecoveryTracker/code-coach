@@ -4,8 +4,8 @@ Every screen reports a real success with `award(kind, key)` (through
 POST /api/momentum/award). The server owns the prices (`rules.XP`), pays a kind
 and key once a day, builds a combo for awards close together, rolls the odd
 lucky bonus, and keeps the XP, level, day streak (with freezes), three daily
-quests and a chest in `momentum.json` beside the progress file. A few things only
-the server can see (the Farm's milestones and welcome-back) are paid by the server
+quests and a chest in `momentum.json` beside the progress file. Anything only
+the server can see would be paid by the server
 itself (`SERVER_XP`, `Momentum.award_server`), never on the browser's word.
 
 It rewards and never punishes: a day you miss costs nothing but a freeze you

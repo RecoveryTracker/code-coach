@@ -10,7 +10,7 @@ QUEST = Quest(
     goal="Write small Python programs without looking anything up.",
     blurb="Printing, numbers and loops, then lists, functions and strings, then dictionaries, classes and errors - "
           "each chapter with the quick drills that make reading Python automatic.",
-    after="Next: the Workbook's algorithm pages (p.289 on) and the LeetCode tab.",
+    after="Next: the Workbook's algorithm pages (p.289 on) and the Problems tab.",
     chapters=(
         chapter(
             "Beginner: the first programs",

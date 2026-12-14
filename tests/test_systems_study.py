@@ -181,7 +181,7 @@ class PayloadTests(unittest.TestCase):
         payload = study_payload("lc-hashmap", 1, "python")
         self.assertIsNotNone(payload)
         self.assertEqual(payload["problem"]["title"], "Two Sum")
-        self.assertTrue(payload["problem"]["url"].startswith("https://"))
+        self.assertEqual(payload["problem"]["url"], "")
         self.assertEqual(payload["lesson"]["worked"]["problem"], 1)
 
     def test_a_systems_problem_falls_back_to_its_class_lesson(self) -> None:
@@ -258,9 +258,7 @@ class CatalogueTests(unittest.TestCase):
         for entry in entries:
             with self.subTest(pattern=entry["id"]):
                 self.assertEqual(len(entry["problems"]), 8)
-                self.assertTrue(
-                    entry["problems"][0]["url"].startswith("https://")
-                )
+                self.assertEqual(entry["problems"][0]["url"], "")
 
     def test_everything_is_in_learning_order(self) -> None:
         from code_coach.leetcode.bank import lessons_catalogue

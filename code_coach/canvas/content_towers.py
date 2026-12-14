@@ -1,4 +1,4 @@
-"""A Canvas track after Asteroids: Tower defense.
+"""A Canvas track after Space Rocks: Tower defense.
 
 The other games had one thing moving under your hands. Here nothing is: the
 creeps walk a road on their own, and you only decide where towers go. That

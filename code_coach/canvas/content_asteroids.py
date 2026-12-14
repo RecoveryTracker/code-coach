@@ -1,6 +1,6 @@
-"""A Canvas track after Platformer: Asteroids.
+"""A Canvas track after Platformer: Space Rocks.
 
-The other tracks moved things in straight lines along x and y. Asteroids is
+The other tracks moved things in straight lines along x and y. Space Rocks is
 the one about angles: a ship has a heading, in radians, and everything that
 follows is cos and sin of it - thrust pushes along the heading, a bullet
 leaves along it, a drawing is turned by it. On top of that sit the pieces
@@ -466,10 +466,10 @@ const shoot = () => {
 ASTEROIDS_STEPS: tuple[Step, ...] = (
     Step(
         id="ast-01-turn",
-        track="Asteroids",
+        track="Space Rocks",
         title="A ship that turns",
         teaches=(
-            "Asteroids is a game about angles. The ship does not have a "
+            "Space Rocks is a game about angles. The ship does not have a "
             "'left' and a 'right' velocity - it has a heading, one number "
             "in radians: 0 points right, and because y grows downwards, a "
             "positive angle turns clockwise and straight up is -Math.PI / "
@@ -527,7 +527,7 @@ expect(near(ship.angle, still, 0.0001), "The ship kept turning after the keys we
     ),
     Step(
         id="ast-02-thrust",
-        track="Asteroids",
+        track="Space Rocks",
         title="Thrust along the heading",
         teaches=(
             "Thrust pushes the ship the way it faces, and 'the way it "
@@ -582,7 +582,7 @@ expect(near(ship.vx, v60, 2.5), `At 30 frames a second, half a second of thrust 
     ),
     Step(
         id="ast-03-friction",
-        track="Asteroids",
+        track="Space Rocks",
         title="A little friction",
         teaches=(
             "Real space has no friction, but a game with none is nearly "
@@ -635,10 +635,10 @@ expect(s12 < s8 * 1.05, "Thrust against friction should level out at a top speed
     ),
     Step(
         id="ast-04-wrap",
-        track="Asteroids",
+        track="Space Rocks",
         title="Round the edges",
         teaches=(
-            "In Asteroids the screen is a doughnut: fly off one edge and "
+            "In Space Rocks the screen is a doughnut: fly off one edge and "
             "you come in on the opposite one. That is four cases, not "
             "two - off the left, right, top AND bottom - and a function "
             "that only knows about the right and bottom edges is the "
@@ -680,7 +680,7 @@ expect(ship.x > 100 && ship.x < 115 && near(ship.y, 100, 1), "A ship in the midd
     ),
     Step(
         id="ast-05-bullets",
-        track="Asteroids",
+        track="Space Rocks",
         title="Fire along the heading",
         teaches=(
             "A bullet leaves the nose in the direction the ship faces, so "
@@ -740,7 +740,7 @@ expect(top.y > 200 && top.y < 340, `A bullet fired off the top is at y ${top.y.t
     ),
     Step(
         id="ast-06-gun",
-        track="Asteroids",
+        track="Space Rocks",
         title="A gun that cools, bullets that expire",
         teaches=(
             "Two problems with the last step. A bullet that wraps round "
@@ -810,7 +810,7 @@ expiry(1000 / 30, 17, 24);
     ),
     Step(
         id="ast-07-rocks",
-        track="Asteroids",
+        track="Space Rocks",
         title="Rocks that drift and spin",
         teaches=(
             "The rocks are bullets with more to them: a position, a "
@@ -888,7 +888,7 @@ expect(rk.y < 100 && rk.y > -2 * rk.r, `A rock drifted off the bottom and is at 
     ),
     Step(
         id="ast-08-shoot",
-        track="Asteroids",
+        track="Space Rocks",
         title="Shoot a rock",
         teaches=(
             "Two circles overlap when the distance between their centres "
@@ -947,7 +947,7 @@ expect(cc.texts().some((s) => /score/i.test(s) && s.includes(String(score))), `W
     ),
     Step(
         id="ast-09-split",
-        track="Asteroids",
+        track="Space Rocks",
         title="Rocks break in two",
         teaches=(
             "A hit rock does not just vanish: a big one breaks into two "
@@ -1002,7 +1002,7 @@ expect(rocks.length === 2, `The pieces should drift on without breaking again; $
     ),
     Step(
         id="ast-10-lives",
-        track="Asteroids",
+        track="Space Rocks",
         title="Lives and a second chance",
         teaches=(
             "A ship touching a rock is the same circle test as before, "
@@ -1065,7 +1065,7 @@ expect(ship.invuln > 0, "Every life lost starts the protection again.");
     ),
     Step(
         id="ast-11-over",
-        track="Asteroids",
+        track="Space Rocks",
         title="Game over, play again",
         teaches=(
             "When the last life goes, the game stops being a simulation "
@@ -1139,7 +1139,7 @@ expect(lives === 3 && state === "playing", "The new game should not start with t
     ),
     Step(
         id="ast-12-yours",
-        track="Asteroids",
+        track="Space Rocks",
         title="Now it's yours",
         teaches=(
             "A whole arcade game on angles. Ideas, easier first: draw a "

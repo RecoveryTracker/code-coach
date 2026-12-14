@@ -50,7 +50,6 @@ XP: dict[str, int] = {
     "typing_run": 15,
     "concept": 10,
     "canvas_step": 30,
-    "farm_buy": 15,
     "leetcode": 40,
     "drill": 5,
     "brain_item": 2,
@@ -65,36 +64,19 @@ XP: dict[str, int] = {
 #: Kinds the server knows that no screen sends yet, and why. Empty is the goal.
 UNUSED_KINDS: dict[str, str] = {}
 
-#: Kinds only the server pays, from what it sees for itself (the Farm's world is
-#: authoritative, so the Farm never asks the browser to say a milestone happened).
+#: Kinds only the server pays, from what it sees for itself (never on the browser's word).
+#: None at present; the machinery stays for the next one.
 #: `POST /api/momentum/award` refuses them (400, like any kind not in `XP`); the
-#: number here is the default base, and the caller may name another (a milestone
-#: carries its own price, a welcome-back is worked out from what is ripe).
-SERVER_XP: dict[str, int] = {
-    "farm_milestone": 25,
-    "farm_return": 15,
-}
+#: number here is the default base, and the caller may name another.
+SERVER_XP: dict[str, int] = {}
 
 #: Kinds paid once ever per key, not once a day: a milestone is a first, and a
 #: first happens once. Everything else keeps the once-a-day rule.
-LIFETIME_KINDS = frozenset({"farm_milestone"})
+LIFETIME_KINDS: frozenset[str] = frozenset()
 
 #: Awards nobody did on purpose: they keep the combo and count for the streak, but
 #: they are not "a thing solved" or "a mode used" for a quest.
 PASSIVE_KINDS = frozenset(SERVER_XP)
-
-#: The Farm's welcome-back: opening it after this many seconds away offers a small
-#: payout, `WELCOME_BASE` plus one XP per ten ripe tiles, at most `WELCOME_BONUS_MAX` extra.
-WELCOME_AWAY = 30 * 60
-WELCOME_BASE = SERVER_XP["farm_return"]
-WELCOME_PER = 10
-WELCOME_BONUS_MAX = 10
-
-
-def welcome_xp(ripe: int) -> int:
-    """The base pay for a welcome-back with `ripe` tiles ripe: 15, +1 per 10 ripe, up to 25."""
-    return WELCOME_BASE + min(WELCOME_BONUS_MAX, max(0, int(ripe)) // WELCOME_PER)
-
 
 #: A one-key answer in Brain Drills pays two XP; it keeps the combo alive and
 #: counts for the streak, but it is not "a thing solved" for a quest.
@@ -347,8 +329,8 @@ class DayStats:
     kinds: Mapping[str, int] = field(default_factory=dict)
     #: Kinds used today that were not used on any of the six days before.
     fresh_kinds: frozenset[str] = frozenset()
-    #: Things counted without being awards (no XP of their own): `farm_items`, the
-    #: items the day's farm harvests. Quests read them; they do not count for the streak.
+    #: Things counted without being awards (no XP of their own). Quests may read them;
+    #: they do not count for the streak.
     counters: Mapping[str, int] = field(default_factory=dict)
 
     def count(self, kinds: Iterable[str]) -> int:
@@ -395,14 +377,9 @@ POOL: tuple[Quest, ...] = (
     Quest("read", "read", "Predict or Trace 2 programs", 2, _kinds("predict", "trace")),
     Quest("three_modes", "modes", "Use 3 different modes today", 3, lambda s: s.modes),
     Quest("workbook2", "workbook", "Solve 2 Workbook pages", 2, _kinds("workbook_page")),
-    Quest("build", "build", "Check a Canvas step or buy a Farm upgrade", 1,
-          _kinds("canvas_step", "farm_buy")),
+    Quest("build", "build", "Check a Canvas step", 1, _kinds("canvas_step")),
     Quest("kata", "kata", "Finish a Forms kata", 1, _kinds("kata")),
     Quest("pattern", "pattern", "Solve a Regex or a Puzzle", 1, _kinds("regex", "puzzle")),
-    # The Farm today: at most one of these a day (one group).
-    Quest("farm_items", "farm", "Harvest 50 items on the farm", 50,
-          lambda s: s.counter("farm_items")),
-    Quest("farm_research", "farm", "Buy a research upgrade on the farm", 1, _kinds("farm_buy")),
 )
 
 QUESTS_PER_DAY = 3
@@ -443,8 +420,6 @@ QUEST_GO: dict[str, str] = {
     "build": "canvas",
     "kata": "katas",
     "pattern": "regex",
-    "farm_items": "farm",
-    "farm_research": "farm",
 }
 
 

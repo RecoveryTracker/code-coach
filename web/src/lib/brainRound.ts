@@ -33,14 +33,13 @@ export type BrainLang = "javascript" | "python" | "dart" | "c" | "sql" | "typesc
 
 /**
  * Brain Drills has no language switch of its own: it follows the language picked at the top of the app. Each app
- * language maps to the drills that fit it; the farm's language plays Python's (it is Python syntax). TypeScript and
+ * language maps to the drills that fit it; TypeScript and
  * Rust have drills of their own (2026-11; TypeScript's are about its types and `tsc --strict`). SQL is SQLite's. A
  * language with no drills yet (PostgreSQL, C++, Go...) gives null.
  */
 export function brainLanguageFor(appLanguage: string): BrainLang | null {
   switch (appLanguage) {
     case "python":
-    case "tfwr":
       return "python";
     case "javascript":
       return "javascript";

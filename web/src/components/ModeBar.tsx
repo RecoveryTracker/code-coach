@@ -108,11 +108,6 @@ export const MODES = [
     title: "Write JavaScript that draws and moves - build a real game a step at a time",
   },
   {
-    id: "farm",
-    label: "Farm",
-    title: "The Farmer Was Replaced: program a drone to run a farm - in Python, JavaScript or Dart",
-  },
-  {
     id: "cases",
     label: "Case files",
     title: "A mystery in a database - query real PostgreSQL to solve it",
@@ -139,8 +134,8 @@ export const MODES = [
   },
   {
     id: "leetcode",
-    label: "LeetCode",
-    title: "The interview problems, with the editor and the coach",
+    label: "Problems",
+    title: "Interview problems by pattern, with the editor and the coach",
   },
   {
     id: "concepts",
@@ -188,7 +183,7 @@ export function ModeButtons({
     <>
       {MODES.map((m) => {
         /* One tab is lit at a time. In free mode the editor's screen is
-           the Free tab, not LeetCode, so picking Free puts LeetCode out
+           the Free tab, not Problems, so picking Free puts Problems out
            the way every other pick does. */
         const on = m.id === "leetcode" ? mode === "leetcode" && !freeOn : m.id === mode;
         return (

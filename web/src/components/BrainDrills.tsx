@@ -72,7 +72,7 @@ export { brainLanguageFor };
 /** How the app's language ids read in a sentence (the picker's own names are not passed down). */
 const APP_LANGUAGE_NAMES: Record<string, string> = {
   cpp: "C++", csharp: "C#", typescript: "TypeScript", javascript: "JavaScript", php: "PHP", sql: "SQL",
-  postgresql: "PostgreSQL", lisp: "Common Lisp", tfwr: "The Farmer Was Replaced",
+  postgresql: "PostgreSQL", lisp: "Common Lisp",
 };
 
 function languageLabel(id: string): string {

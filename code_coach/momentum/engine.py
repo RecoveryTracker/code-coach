@@ -11,11 +11,9 @@ The file::
      "combo": {"count": 3, "last_at": 1768000000.0},
      "lifetime": {"kata": 12, ...},
      "baseline": null | {streak carried from days we no longer keep},
-     "once": ["farm_milestone:python:harvest_hay", ...],   # lifetime keys: paid once ever
-     "farm": {"totals": {"python": 412}, "last_seen": 1768000000.0 | null,
-              "away": null | {"day": "2026-10-15", "at": ..., "ripe": 4, "minutes": 95}},
+     "once": ["<kind>:<key>", ...],   # lifetime keys: paid once ever
      "days": {"2026-10-15": {"xp": 120, "awards": 6, "kinds": {...}, "keys": ["kata:x"],
-                              "counters": {"farm_items": 31},
+                              "counters": {...},
                               "quests": [...], "done": [...],
                               "chest": false, "chest_xp": 0, "chest_freeze": false}}}
 
@@ -25,7 +23,7 @@ the file are written for convenience only. About 400 days are kept; older ones
 are folded into `baseline` first, and their `keys` (needed only for the
 once-a-day rule) are dropped after three days. `once` is the lifetime twin of
 a day's `keys` (for the kinds in `rules.LIFETIME_KINDS`); a file from before it
-existed loads with it empty, and so with `farm` and a day's `counters`.
+existed loads with it empty, and so with a day's `counters`.
 """
 
 from __future__ import annotations
@@ -54,18 +52,26 @@ class UnknownKind(ValueError):
 
 
 def save_path() -> Path:
-    """Beside the progress file, as the farm and Brain Drills keep theirs."""
+    """Beside the progress file, as Brain Drills keeps its own."""
     from code_coach.progress.store import active_store
 
     return active_store().path.with_name("momentum.json")
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
-    # The farm's writer: whole file to a temp name, then moved into place, waiting
-    # out Windows' brief refusals (a scanner holding the file we just wrote).
-    from code_coach.farm.runner import _write_json as write
-
-    write(path, payload)
+    """Whole file to a temp name, then moved into place, waiting out Windows' brief
+    refusals (a scanner holding the file we just wrote)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload), encoding="utf-8")
+    for attempt in range(40):
+        try:
+            os.replace(tmp, path)
+            break
+        except PermissionError:
+            if attempt == 39:
+                raise
+            time.sleep(0.05)
 
 
 def read_state(path: Path, clean: Callable[[Any], dict[str, Any] | None],
@@ -101,11 +107,7 @@ def read_state(path: Path, clean: Callable[[Any], dict[str, Any] | None],
 def _fresh() -> dict[str, Any]:
     return {"version": VERSION, "xp": 0, "best_streak": 0, "freezes": 0,
             "combo": {"count": 0, "last_at": None}, "lifetime": {}, "baseline": None,
-            "once": [], "farm": _fresh_farm(), "days": {}}
-
-
-def _fresh_farm() -> dict[str, Any]:
-    return {"totals": {}, "last_seen": None, "away": None}
+            "once": [], "days": {}}
 
 
 def _int(value: Any, default: int = 0) -> int:
@@ -166,27 +168,11 @@ def _clean(raw: Any) -> dict[str, Any] | None:
     once = raw.get("once")
     if isinstance(once, list):
         state["once"] = list(dict.fromkeys(str(k) for k in once if isinstance(k, str)))
-    state["farm"] = _clean_farm(raw.get("farm"))
     for key, value in raw.get("days", {}).items():
         day = _clean_day(value)
         if day is not None and _iso(key):
             state["days"][str(key)] = day
     return state
-
-
-def _clean_farm(raw: Any) -> dict[str, Any]:
-    farm = _fresh_farm()
-    if not isinstance(raw, dict):
-        return farm
-    totals = raw.get("totals") if isinstance(raw.get("totals"), dict) else {}
-    farm["totals"] = {str(k): _int(v) for k, v in totals.items()}
-    seen = raw.get("last_seen")
-    farm["last_seen"] = float(seen) if isinstance(seen, (int, float)) and not isinstance(seen, bool) else None
-    away = raw.get("away")
-    if isinstance(away, dict) and _iso(away.get("day")):
-        farm["away"] = {"day": str(away["day"]), "at": float(away.get("at") or 0),
-                        "ripe": _int(away.get("ripe")), "minutes": _int(away.get("minutes"))}
-    return farm
 
 
 def _carry(state: dict[str, Any]) -> rules.Carry:
@@ -327,7 +313,7 @@ class Momentum:
         """Pay something only the server sees: a kind in `rules.SERVER_XP`, with its own base.
 
         Never reachable from the browser (`award` and the route refuse these kinds).
-        `label` says what it was for ("Farm: first pumpkin!"); the answer carries it.
+        `label` says what it was for ("First solve!"); the answer carries it.
         Raises `UnknownKind` for a kind not in the table; nothing else.
         """
         if kind not in rules.SERVER_XP:
@@ -437,128 +423,3 @@ class Momentum:
         return {**out, "gained": xp, "freeze_earned": freeze,
                 "level_up": ({"level": out["level"], "title": out["title"]}
                              if out["level"] > level_before else None)}
-
-    # ── what the Farm tells it (see code_coach/farm/milestones.py) ──────
-
-    def record_farm_items(self, language: str, main: int, items: int) -> dict[str, Any]:
-        """Add what a farm harvested: `main` (the crop items) to that language's lifetime
-        total, `items` (everything a harvest paid) to today's `farm_items` counter.
-
-        Answers `{"ok", "before", "after", "quest"}`: the lifetime total either side (so the
-        caller can tell which step it crossed) and, when this finished one of today's quests,
-        an award-shaped answer with `gained` 0 and that quest `just_done` (else None).
-        It never raises; a storage problem answers `{"ok": False}`.
-        """
-        try:
-            with self._lock:
-                return self._record_farm_items(str(language), max(0, int(main)), max(0, int(items)))
-        except Exception:
-            log.exception("momentum: farm items failed")
-            return {"ok": False}
-
-    def _record_farm_items(self, language: str, main: int, items: int) -> dict[str, Any]:
-        state = self._load()
-        today = self._today()
-        iso = today.isoformat()
-        day = state["days"].get(iso)
-        if day is None:
-            day = state["days"][iso] = _new_day(today)  # the day's quests are fixed from here
-        elif not day["quests"]:
-            day["quests"] = rules.pick_quests(today)
-        totals = state["farm"]["totals"]
-        before = totals.get(language, 0)
-        totals[language] = before + main
-        if items:
-            day["counters"]["farm_items"] = day["counters"].get("farm_items", 0) + items
-        out = self._view(state, today)
-        quest = None
-        stored = set(day["done"])
-        fresh = False
-        for q in out["quests"]:
-            if q["done"] and q["id"] not in stored:
-                q["just_done"] = True
-                day["done"].append(q["id"])
-                fresh = True
-        if fresh:
-            quest = {**out, "repeat": False, "base": 0, "combo": state["combo"]["count"],
-                     "combo_mult": 1.0, "lucky": None, "gained": 0, "level_up": None,
-                     "label": None, "streak_extended": False, "freeze_used": None,
-                     "freeze_earned": False}
-        self._save(state, today)
-        return {"ok": True, "before": before, "after": totals[language], "quest": quest}
-
-    def farm_touch(self) -> None:
-        """The Farm is on screen now (called now and then while it is polled)."""
-        try:
-            with self._lock:
-                state = self._load()
-                state["farm"]["last_seen"] = self.clock()
-                self._save(state, self._today())
-        except Exception:
-            log.exception("momentum: farm touch failed")
-
-    def farm_visit(self, ripe: int) -> dict[str, Any] | None:
-        """The Farm was just opened, with `ripe` tiles ripe. Remembers now as the last look.
-
-        Answers what the welcome-back card says - `{"minutes", "ripe", "xp"}` - when the last
-        look was `rules.WELCOME_AWAY` or more ago and today's welcome has not been claimed;
-        otherwise None (the first visit ever included: with no earlier look there was no
-        absence). An offer is kept (`farm.away`) so the claim can check it was real.
-        """
-        try:
-            with self._lock:
-                return self._farm_visit(max(0, int(ripe)))
-        except Exception:
-            log.exception("momentum: farm visit failed")
-            return None
-
-    def _farm_visit(self, ripe: int) -> dict[str, Any] | None:
-        state = self._load()
-        now = self.clock()
-        today = self._today()
-        iso = today.isoformat()
-        farm = state["farm"]
-        last = farm["last_seen"]
-        farm["last_seen"] = now
-        offer = None
-        gone = None if last is None else now - last
-        if gone is not None and gone >= rules.WELCOME_AWAY:
-            day = state["days"].get(iso)
-            if not (day and f"farm_return:{iso}" in day["keys"]):
-                minutes = int(gone // 60)
-                farm["away"] = {"day": iso, "at": last, "ripe": ripe, "minutes": minutes}
-                offer = {"minutes": minutes, "ripe": ripe, "xp": rules.welcome_xp(ripe)}
-        self._save(state, today)
-        return offer
-
-    def claim_welcome(self) -> dict[str, Any]:
-        """Pay today's welcome-back, once, and only if the Farm really was opened after an absence.
-
-        The pay is `rules.welcome_xp` of the ripe count the visit recorded - never a number the
-        browser names - through the normal award (combo, luck, quests, once a day by the
-        day's key). Not ok: `reason` is "no_absence" or "already_claimed".
-        """
-        try:
-            with self._lock:
-                return self._claim_welcome()
-        except Exception:
-            log.exception("momentum: welcome claim failed")
-            return {"ok": False, "reason": "error"}
-
-    def _claim_welcome(self) -> dict[str, Any]:
-        state = self._load()
-        today = self._today()
-        iso = today.isoformat()
-        away = state["farm"]["away"]
-        day = state["days"].get(iso)
-        if day and f"farm_return:{iso}" in day["keys"]:
-            return {**self._repeat(state, today, rules.simulate(
-                _counted(state), today, _carry(state), _bonus(state))),
-                "ok": False, "reason": "already_claimed"}
-        if not away or away["day"] != iso:
-            return {**self._view(state, today), "ok": False, "reason": "no_absence", "gained": 0}
-        got = self._award("farm_return", iso, rules.welcome_xp(away["ripe"]), "Welcome back")
-        state = self._load()
-        state["farm"]["away"] = None
-        self._save(state, today)
-        return got

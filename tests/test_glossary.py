@@ -649,7 +649,6 @@ def test_unknown_language_and_junk_input_never_raise():
 
 
 def test_aliases_borrow_a_glossary():
-    assert glossary.language_for("tfwr") == "python"
     assert glossary.language_for("TypeScript") == "javascript"
     assert glossary.language_for("dart") == "dart" and glossary.language_for(" Dart ") == "dart"
     assert glossary.LANGUAGES == ("python", "javascript", "dart", "c", "sql", "rust")
@@ -1568,16 +1567,9 @@ def test_explain_for_dart_reads_the_code_and_gets_its_dart_words():
 def test_words_are_added_in_the_handler_only():
     src = Path(server.__file__).read_text(encoding="utf-8")
     assert src.count("glossary.find_words(") == 1
-    for reader in ("code_coach/explain.py", "code_coach/explain_js.py", "code_coach/farm/explain_farm.py", "code_coach/explain_dart.py",
+    for reader in ("code_coach/explain.py", "code_coach/explain_js.py", "code_coach/explain_dart.py",
                    "code_coach/explain_c.py", "code_coach/explain_sql.py", "code_coach/explain_common.py", "code_coach/explain_expr.py"):
         assert "glossary" not in (ROOT / reader).read_text(encoding="utf-8"), reader
-
-
-def test_the_farm_language_is_given_python_words():
-    r = explain("if not can_harvest():\n    pass\n", "tfwr")
-    if r.ok:  # the farm reader may be missing on a machine; when it answers, words ride along
-        assert any(w.id in ("truthy", "falsy") for w in r.words)
-        assert all(w.language == "python" for w in r.words)
 
 
 def test_glossary_route_one_word_a_context_or_a_whole_language():

@@ -55,10 +55,6 @@ from code_coach.api.schemas import (
     GotchaRunRequest,
     GotchaUserRequest,
     MomentumAwardRequest,
-    FarmCodeRequest,
-    FarmFileRequest,
-    FarmUnlockRequest,
-    FarmWarpRequest,
     CanvasCheckResponse,
     FlutterCheckRequest,
     FlutterCheckResponse,
@@ -1341,7 +1337,7 @@ def glossary_words(language: str = "", term: str = "", context: str = "") -> Glo
 
 
 def _explain_with(body: ExplainRequest, lang, asked: str) -> ExplainResponse:
-    """The reader for `lang` (Python's, JavaScript's, the farm's), without the glossary."""
+    """The reader for `lang` (Python's, JavaScript's, ...), without the glossary."""
     from code_coach.explain import explain_code
     from code_coach.languages import LANGUAGES
 
@@ -1351,7 +1347,7 @@ def _explain_with(body: ExplainRequest, lang, asked: str) -> ExplainResponse:
         # which blames the student for writing correct SQL. The sentence is built from the
         # languages that DO have a reader, so it stays true as readers are added.
         order = ["python", "javascript", "dart", "c", "sql", "rust"]
-        have = [x for x in LANGUAGES if "explainer" in x.ready and x.id != "tfwr"]
+        have = [x for x in LANGUAGES if "explainer" in x.ready]
         have.sort(key=lambda x: order.index(x.id) if x.id in order else len(order))
         names = [x.name.replace(" (Flutter)", "") for x in have]
         listed = ", ".join(names[:-1]) + f" and {names[-1]}" if len(names) > 1 else "".join(names)
@@ -1375,13 +1371,6 @@ def _explain_with(body: ExplainRequest, lang, asked: str) -> ExplainResponse:
         else:
             from code_coach.explain_sql import explain_sql as reader
         return ExplainResponse(**reader(body.code or "", context=body.context or ""))
-
-    if lang.id == "tfwr":
-        # The game's own language: read with Python's ast plus the farm's
-        # vocabulary, and run once on a throwaway farm (never the saved one).
-        from code_coach.farm.explain_farm import explain_farm
-
-        return ExplainResponse(**explain_farm(body.code or ""))
 
     if lang.id in ("javascript", "typescript"):
         from code_coach.explain_js import explain_js
@@ -2920,104 +2909,6 @@ def momentum_chest() -> dict:
     from code_coach import momentum
 
     return momentum.claim_chest()
-
-
-@app.get("/api/farm")
-def farm_overview() -> dict:
-    """The current language's farm when the screen opens: field, items, research, functions,
-    and every language's code. (`levels` is every language's research, for the Playbook.)"""
-    from code_coach.farm.runner import HOST
-
-    # Asked first: opening the farm is what the welcome-back is measured at (the overview's
-    # own look at the farm would count as "seen"). It is only in this answer, not in the
-    # overviews that answer a file operation or a purchase.
-    welcome = HOST.welcome()
-    return {**HOST.overview(), "welcome_back": welcome}
-
-
-@app.post("/api/farm/welcome/claim")
-def farm_welcome_claim() -> dict:
-    """Take today's welcome-back XP: once a day, and only after the farm was opened after an
-    absence. The pay is the server's (worked out from what was ripe when it was opened)."""
-    from code_coach.farm.runner import HOST
-
-    return HOST.claim_welcome()
-
-
-@app.get("/api/farm/playbook")
-def farm_playbook() -> dict:
-    """Tips and paste-able snippets for the farm, in each language."""
-    from code_coach.farm.playbook import entries
-
-    return {"entries": entries()}
-
-
-@app.get("/api/farm/state")
-def farm_state(since: int = 0) -> dict:
-    """The farm now, and the output since line `since` - polled while you watch."""
-    from code_coach.farm.runner import HOST
-
-    return HOST.state(max(0, since))
-
-
-@app.post("/api/farm/run")
-def farm_run(body: FarmCodeRequest) -> dict:
-    """Check the program against what is unlocked, then start it."""
-    from code_coach.farm.runner import HOST
-
-    return HOST.start(body.language, body.code, body.file)
-
-
-@app.post("/api/farm/stop")
-def farm_stop() -> dict:
-    from code_coach.farm.runner import HOST
-
-    HOST.stop_run()
-    return {"ok": True}
-
-
-@app.post("/api/farm/code")
-def farm_code(body: FarmCodeRequest) -> dict:
-    """Keep what you have written, per language, without running it."""
-    from code_coach.farm.runner import HOST
-
-    ok = HOST.keep_code(body.language, body.code, body.file)
-    return {"ok": ok}
-
-
-@app.post("/api/farm/file")
-def farm_file(body: FarmFileRequest) -> dict:
-    """Add, rename, delete or pick one of a language's files; answers with the whole farm."""
-    from code_coach.farm.runner import HOST
-
-    got = HOST.file_op(body.language, body.action, body.name, body.new_name)
-    return {**got, **HOST.overview()}
-
-
-@app.post("/api/farm/unlock")
-def farm_unlock(body: FarmUnlockRequest) -> dict:
-    """Buy the next level of a piece of research."""
-    from code_coach.farm.runner import HOST
-
-    ok = HOST.buy(body.name)
-    return {"ok": ok, **HOST.overview()}
-
-
-@app.post("/api/farm/warp")
-def farm_warp(body: FarmWarpRequest) -> dict:
-    from code_coach.farm.runner import HOST
-
-    HOST.set_warp(body.warp)
-    return {"ok": True}
-
-
-@app.post("/api/farm/reset")
-def farm_reset() -> dict:
-    """Start the farm over from one square of grass."""
-    from code_coach.farm.runner import HOST
-
-    HOST.reset()
-    return HOST.overview()
 
 
 @app.get("/api/canvas")

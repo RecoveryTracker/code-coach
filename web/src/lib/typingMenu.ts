@@ -109,10 +109,9 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   odin: "Odin",
 };
 
-/** The language whose code the drill types. The farm's language is Python's syntax. */
+/** The language whose code the drill types. */
 export function codeLanguage(appLanguage: string, themes: ThemeLike[]): string {
-  const id = appLanguage === "tfwr" ? "python" : appLanguage;
-  return languageThemes(id, themes).length ? id : "python";
+  return languageThemes(appLanguage, themes).length ? appLanguage : "python";
 }
 
 function languageThemes(language: string, themes: ThemeLike[]): ThemeLike[] {

@@ -90,8 +90,7 @@ export function award(kind: string, key: string): void {
 }
 
 /**
- * Take in answers the server worked out for itself, oldest first: a Farm milestone a program
- * earned, a quest its harvest finished, the welcome-back claim. They are already paid; this
+ * Take in answers the server worked out for itself, oldest first. They are already paid; this
  * only shows them - the same toasts `award` shows, and the strip's numbers move to the newest.
  */
 export function inject(answers: AwardResult | AwardResult[] | null | undefined): void {

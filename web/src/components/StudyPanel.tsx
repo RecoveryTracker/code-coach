@@ -59,7 +59,7 @@ export function StudyPanel({ study, getCode }: Props) {
         </div>
         <div className="study-body">
           <p className="study-none">
-            No write-up for this exercise — LeetCode classes show the question
+            No write-up for this exercise — Problems classes show the question
             and pattern notes here.
           </p>
         </div>
@@ -81,21 +81,10 @@ export function StudyPanel({ study, getCode }: Props) {
       {problem ? (
         <div className="study-section">
           <div className="study-problem-head">
-            <span className="study-problem-num">#{problem.number}</span>
             <span className="study-problem-title">{problem.title}</span>
             <span className={DIFF_CLASS[problem.difficulty] ?? "study-diff"}>
               {problem.difficulty}
             </span>
-            {problem.url ? (
-              <a
-                className="study-lc-link"
-                href={problem.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                LC ↗
-              </a>
-            ) : null}
           </div>
 
           <p className="study-statement">{problem.statement}</p>
@@ -187,7 +176,7 @@ export function StudyPanel({ study, getCode }: Props) {
           {lesson.worked ? (
             <div className="study-worked">
               <div className="study-section-label">
-                Lesson — solving #{lesson.worked.problem} step by step
+                Lesson — solving it step by step
               </div>
 
               <div className="study-worked-try">

@@ -1,4 +1,4 @@
-"""Asteroids in Python: the ship-and-rocks game of the JavaScript Asteroids track, taught the Python way.
+"""Space Rocks in Python: the ship-and-rocks game of the JavaScript Space Rocks track, taught the Python way.
 
 Not a transliteration. The game is the same - a ship that turns and thrusts
 with a velocity and a friction that does not depend on the frame rate, a
@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from code_coach.canvas.content import Step
 
-TRACK = "Asteroids (Python)"
+TRACK = "Space Rocks (Python)"
 
 # -- Shared check helpers ---------------------------------------------------
 
@@ -1092,7 +1092,7 @@ expect(not any(re.search('game over', t, re.I) for t in cc.texts()), "'Game over
 
 
 def _step(**fields: object) -> Step:
-    """A step on this track: Python, in the Python Asteroids track."""
+    """A step on this track: Python, in the Python Space Rocks track."""
     fields["track"] = TRACK
     fields["language"] = "python"
     return Step(**fields)  # type: ignore[arg-type]
@@ -1103,7 +1103,7 @@ PYASTEROIDS_STEPS: tuple[Step, ...] = (
         id="pyast-01-turn",
         title="A ship that turns",
         teaches=(
-            "Asteroids is a game about angles. The ship has a heading, one "
+            "Space Rocks is a game about angles. The ship has a heading, one "
             "number in RADIANS: 0 points right, and because y grows "
             "downwards a positive angle turns clockwise, so straight up is "
             "-math.pi / 2. A full turn is math.tau (2 * pi, about 6.28), so "
@@ -1175,7 +1175,7 @@ PYASTEROIDS_STEPS: tuple[Step, ...] = (
         id="pyast-04-wrap",
         title="Round the edges",
         teaches=(
-            "In Asteroids the screen is a doughnut: fly off one edge and "
+            "In Space Rocks the screen is a doughnut: fly off one edge and "
             "you come in on the opposite one. Python has the tool built in: "
             "the % operator. x % WIDTH always lands in 0 to WIDTH, and "
             "unlike JavaScript - where -5 % 480 is -5, so you need ((x % w) "

@@ -39,8 +39,7 @@ an old build plan, kept for history.
 - **Real progress is the user's.** Tests write to a sandbox
   (`tests/__init__.py` redirects the store; every save file lives beside
   the progress file, so it follows). Clicking around the real app writes
-  real progress - undo anything you record while testing by hand (the
-  Farm has `POST /api/farm/reset`; Brain Drills keeps
+  real progress - undo anything you record while testing by hand (Brain Drills keeps
   `~/.code_coach/brain_drills.json`).
 
 ## Shipping: the full suite, in three runs
@@ -95,12 +94,12 @@ that folder, which added minutes to the suite). Parallel runs (`-n`) need `pytes
 - Many files are CRLF. A script that edits them should read bytes, note
   the line ending, normalise to `\n`, edit, and write back in the original
   ending.
-- The Edit tool can turn ` `-style escapes into literal characters; the
-  Farm's `farm_api.js` has been hit by this. Check after editing it.
+- The Edit tool can turn ` `-style escapes into literal characters.
+  Check after editing files that contain them.
 - Dart through Flutter's `dart.BAT` shim can't be killed (the kill reaches
   cmd.exe, not dart.exe). Launch the SDK's real `dart.exe`
-  (`stubs/render.dart_executable()`), and kill process trees
-  (`taskkill /T`), as `farm/runner.py` does.
+  (`engine.dart_executable()`), and kill process trees
+  (`taskkill /T`).
 
 ## Content: how a new set gets in
 
@@ -153,92 +152,18 @@ Most modes take content as a new module plus a one-line registration:
 - **Quests**: a new `code_coach/quests/quest_<id>.py` (see "Quests" below).
 - **Concepts topics**: a new `code_coach/concepts/bank_<theme>.py` (see "Concepts" below).
 
-## The Farm (The Farmer Was Replaced)
-
-A copy of the programming game, playable in four languages: **Original**
-(the game's own language), Python, JavaScript and Dart. Numbers - costs, growth
-times, ticks - come from thefarmerwasreplaced.wiki.gg; where the wiki is
-silent (the research tree's prerequisites, farm size per Expand level,
-yield per upgrade) they are guesses, marked as such in `data.py`.
-
-```text
-code_coach/farm/
-  data.py       names, costs, timings, the research tree
-  world.py      the field and its rules; one World is one save; World.call
-  protocol.py   the line protocol: "\x1eCC"+{"f","a"} out, {"r"}/{"e"}/{"stop"} back
-  gate.py       refuses language features not unlocked yet (while, if, for...)
-  runner.py     FarmHost: the save, runs, drones, simulations, pacing
-  stubs/
-    farm_api.py / .js / .dart   the drone library per language
-    farm_lang.py                the interpreter for Original
-    render.py                   what to write and how to launch, per language
-```
-
-- A run is a real process per drone. Each command is one line out and one
-  line back, done by `World.call` in the server and paced to game time with
-  the time warp.
-- **Original** is Python's syntax run by `farm_lang.py`. It charges ticks
-  for every operation, as the game does: it sends `"t"` with each command
-  and `__ticks__` on its own. It follows the game's scope rules (no
-  `global`; assignment always makes a local) and refuses what isn't in the
-  game's language.
-- **Megafarm**: a drone is a new process in drone mode (env `FARM_DRONE`).
-  Each drone keeps its own clock, and commands run in game-time order
-  (`FarmHost._my_turn`).
-- **Import**: each language has several files and Run runs the open tab.
-  JavaScript is real ES modules.
-- **Simulation**: `simulate()` starts a child Run on its own World
-  (`World.for_simulation`). The caller's whole run waits, and starting
-  globals go in via env `FARM_GLOBALS`.
-- **One save per language**: Original, Python, JavaScript and Dart each have their own
-  farm (World), code files, open tab and time warp, in `farm_save_<language>.json`
-  beside the progress file; `farm_save.json` only says which language is current. `FarmHost`
-  holds one World per language (built lazily, `_world_for`); `_load()` is the current one;
-  `start`/`file_op`/`keep_code` switch to the language they name (refused while a run
-  is on another language's farm); `reset` clears only the current farm, keeping the code.
-  `overview().levels` is every language's research, for the Playbook. The old single-file
-  save is split on first load (`_migrate`) and kept as `farm_save.json.before-per-language`;
-  tests that run several languages on one host must set up every language's world (see `host()`).
-- **Playbook** (`farm/playbook.py`, the Playbook button): tips and paste-able
-  snippets in all four languages. `tests/test_farm_playbook.py` gates every
-  snippet against exactly its research and runs the key ones on a real farm.
-- **The game's language as a language** (`tfwr` in the top-bar picker): Free mode
-  runs it on a throwaway farm (`farm/scratch.py`, never the saved one, every
-  upgrade bought, capped at 10 s) and "Explain my code" glosses the game's
-  commands (`farm/explain_farm.py`). Free mode's Explain button and the coach's
-  share `components/ExplainPanel.tsx`.
-- **Events**: every action that changes a square (harvest, plant, till, water, fertilize, swap, hat, unlock;
-  never moves) is written by `World._record` into a 60-deep ring, sent as `snapshot()["events"]` (oldest first,
-  `FarmEvent` in `web/src/types.ts`). `n` comes from one process-wide counter, so it only rises; `d` is the drone
-  (`World.drone_id`, set by `FarmHost._command`); a harvest's `items` are read off the barn's change. `tests/test_farm_events.py`.
-- **Momentum tie-in** (`farm/milestones.py`; the engine side is in the Momentum section). The
-  host wires each real farm's `World.listener` (`FarmHost._wire`; a simulation's world and the
-  scratch host - `rewards = None` - have none) and tells `FarmRewards` what happened, so the
-  **server** pays: a table of firsts (`MILESTONES`: first harvest of each crop, giant pumpkin,
-  sorted cactus patch, maze treasure, first drone, every Expand size, 100/1,000/10,000 items
-  harvested) paid once ever per language, through `Momentum.award_server`. Items harvested are
-  batched (`flush` every 2 s and when a run ends) into the lifetime total and today's
-  `farm_items` counter (the "Harvest 50 items" quest). Answers wait in `FarmRewards.queue`;
-  `FarmHost.state()` drains them into `momentum` (a list, oldest first) and `FarmMode` shows
-  them with `lib/momentum.ts inject`. **The farm does not run while the app is closed**: an idle
-  farm moves on only while it is looked at (at most 2 s a look); only a running program
-  (server up) advances it. So the welcome-back card (`GET /api/farm` -> `welcome_back`,
-  `POST /api/farm/welcome/claim`) says what *was* ripe when you left, never that anything grew.
-  Not tracked: "ran clean after an error", and sizes/totals reached before this existed.
-- Not built yet: the leaderboard (deliberately skipped).
-
 ## Canvas and Brain Drills
 
-- **Canvas**: JavaScript (and now Python) you can watch. Tracks: Dodge, Breakout, Snake,
-  Platformer, Asteroids, Tower defense, Dungeon, Farm, To-do, Debug it (ten
+- **Canvas**: JavaScript (and now Python) you can watch. Tracks: Dodge, Bricks, Snake,
+  Platformer, Space Rocks, Tower defense, Dungeon, To-do, Debug it (ten
   programs each with one bug to find), and From blank (five independent projects: a spec
   and a check, no starter code). `canvas/harness.js` runs in the browser preview and in node
   (`node_check.js`, with a stand-in canvas). The check plays the program:
   frames, held keys, the mouse. Each step's starter is the previous step's
   solution. To-do is different - see below.
 - **Python Canvas** (`code_coach/canvas/pyharness/`, tracks "Dodge (Python)" in
-  `content_pydodge.py`, "Snake (Python)" in `content_pysnake.py`, "Breakout (Python)"
-  in `content_pybreakout.py`, and Asteroids, Platformer, Tower defense, Dungeon and
+  `content_pydodge.py`, "Snake (Python)" in `content_pysnake.py`, "Bricks (Python)"
+  in `content_pybreakout.py`, and Space Rocks, Platformer, Tower defense, Dungeon and
   From blank (Python) in the other `content_py*.py` files). Python cannot draw in a browser, so the learner's
   program runs on the server, in a child process (`python -I -u -X utf8
   driver.py serve`), one frame per request, and `PyCanvasView.tsx` paints the
@@ -316,7 +241,7 @@ code_coach/farm/
   JavaScript, Dart, C, SQL, TypeScript or Rust (see "TypeScript and Rust packs" below). **The screen has no language switch of its own: it follows
   the app's language picker at the top** (`BrainDrills` takes `appLanguage` from
   `App.tsx`; `brainLanguageFor()` - pure, in `lib/brainRound.ts`, tested by
-  `tests/test_brain_round.py` - maps python/tfwr -> Python, javascript -> JavaScript,
+  `tests/test_brain_round.py` - maps python -> Python, javascript -> JavaScript,
   typescript -> TypeScript, rust -> Rust, dart -> Dart, c -> C, sql -> SQL (SQLite semantics), anything else
   (PostgreSQL included) -> none, and the screen then says there
   are no drills for that language yet and offers five "Switch to Python / JavaScript /
@@ -674,8 +599,7 @@ code_coach/farm/
 
 Built 2026-10-21 because "Explain my code" said what each line does but never what *falsy* or *scope* means. The
 package `code_coach/glossary/` is plain data plus a matcher; `/api/explain` adds a `words` list to EVERY reader's answer
-(Python, JavaScript, the farm's language) in the handler, once - never inside `explain.py`, `explain_js.py` or
-`explain_farm.py` (a test greps for that). The same `WordsUsed` component (`web/src/components/WordsUsed.tsx`, rules in
+(Python, JavaScript, ...) in the handler, once - never inside `explain.py` or `explain_js.py` (a test greps for that). The same `WordsUsed` component (`web/src/components/WordsUsed.tsx`, rules in
 the pure `web/src/lib/words.ts`, `styles/words.css`) is rendered under every explanation: `ExplainPanel` (coach strip and
 Free mode), `BrainTools`, and the Workbook and Forms (`Katas.tsx`) walkthroughs. On a MISSED Brain Drills question,
 `QuestionWords` shows a quiet "Words in this question" line of chips that open the same cards.
@@ -828,7 +752,7 @@ code_coach/glossary/
   context's order), then the entries whose `detect` regexes hit the code - run on the code with comments removed and
   string contents blanked, so a word inside a string is not code (a pattern starting `raw:` sees the code as written) -
   sorted by `priority` (high first) then first appearance; never more than `limit`, no word twice. An unknown language,
-  junk or empty code: `[]` or just the context's words, never an error. `language_for` maps `tfwr` to Python and
+  junk or empty code: `[]` or just the context's words, never an error. `language_for` maps
   `typescript` to JavaScript; `dart`, `c` and `sql` are languages of their own (`postgresql` is NOT `sql`: the SQL
   glossary is SQLite's); any other app language has no glossary yet, so `words` is empty. Strings are blanked by each
   language's own rules: Dart (`//` and `/* */`, raw `r'..'`, triple quotes, `'` and `"`), C (`//`, `/* */`, `"..."` and
@@ -1188,7 +1112,7 @@ wording ("you'll lose your streak" is out; a streak not yet added to today is sh
 dimmed, not red). Server: `code_coach/momentum/` - `rules.py` is pure (the `XP`
 price table, levels, combo, luck, `simulate()` for the streak, quests, chest),
 `engine.py` is `Momentum` (the lock, `momentum.json` beside the progress file,
-written with the farm's `_write_json`, corrupt file kept as `.bad`). Routes:
+written whole then moved into place by `_write_json`, corrupt file kept as `.bad`). Routes:
 `GET /api/momentum`, `POST /api/momentum/award {kind,key}` (unknown kind is 400,
 a storage problem answers `{ok:false}` and never raises), `POST /api/momentum/chest`.
 
@@ -1210,20 +1134,12 @@ a storage problem answers `{ok:false}` and never raises), `POST /api/momentum/ch
   (mounted in `main.tsx`, bottom-centre, pointer-events none except the level-up card,
   CSS-only confetti), `lib/momentumView.ts` (the pure what-to-show logic, tested in
   node by `tests/test_momentum_view.py`). Brain Drills keeps its own stamps/streak.
-- **Server-only kinds** (`rules.SERVER_XP`: `farm_milestone`, `farm_return`): paid by the server
-  from what it sees (`Momentum.award_server`, a base the caller names), refused by the award
-  route (400) and exempt from the "every kind is sent by a screen" test. `farm_milestone` is a
-  lifetime kind (`LIFETIME_KINDS`): its dedupe is the file's `once` list (paid once ever), not the
-  day's keys. Both are passive (`PASSIVE_KINDS`): they keep the combo and count for the streak but
-  are not a "thing solved" or a "mode used" for a quest. An award answer may carry a `label`
-  ("Farm: first pumpkin! (Python)") that the toast says first. Quests can also read per-day
-  counters (`DayStats.counters`, a day's `counters`; `record_farm_items`) that are not awards:
-  `farm_items` (quest "Harvest 50 items on the farm") and `farm_buy` ("Buy a research upgrade"),
-  both in group `farm`. The welcome-back: `farm_visit` (the Farm opened >= 30 min after the last
-  look, `farm.last_seen`, kept fresh by the polling's `farm_touch`; first visit ever = none) records
-  an offer in `farm.away`; `claim_welcome` pays `welcome_xp(ripe)` = 15 + 1 per 10 ripe (max +10)
-  as kind `farm_return`, once a day, only for an offer made today. To see the card in the sandbox,
-  set `farm.last_seen` back in its `momentum.json` while the Farm is closed.
+- **Server-only kinds** (`rules.SERVER_XP`, empty at present): kinds the server would pay from
+  what it sees itself (`Momentum.award_server`), refused by the award route (400). `LIFETIME_KINDS`
+  (paid once ever, deduped by the file's `once` list) and `PASSIVE_KINDS` are kept for them. An
+  award answer may carry a `label` that the toast says first. Quests can also read per-day
+  counters (`DayStats.counters`) that are not awards. (The Farm mode used all of this; it was
+  removed 2026-12-14 for the commercial edition.)
 - **Testing by hand** writes to the real `momentum.json` like everything else: use the
   sandbox copy (API with `USERPROFILE`/`HOME` pointed at a temp folder, `VITE_API_PORT`
   and `VITE_UI_PORT` for the UI). In the dev UI the store is the module the app loaded,

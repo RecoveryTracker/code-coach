@@ -334,7 +334,7 @@ def plan(language: str, folder: Path, code: str, *, hashseed: int = 0) -> Plan:
     if language in ("ruby", "php", "lua"):
         return Plan(_interpreter(src), _tool_env(folder))
     if language == "dart":
-        from code_coach.farm.stubs.render import dart_executable
+        from code_coach.engine import dart_executable
 
         dart = dart_executable()
         if dart is None:

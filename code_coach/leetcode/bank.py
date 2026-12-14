@@ -668,9 +668,9 @@ def study_payload(
 
 def _class_name(class_id: str) -> str:
     if class_id == ALL_CLASS_ID:
-        return "LeetCode — Every Answer"
+        return "Problems — Every Answer"
     pattern = get_pattern(class_id)
-    return f"LeetCode — {pattern.name}" if pattern else "LeetCode"
+    return f"Problems — {pattern.name}" if pattern else "Problems"
 
 
 def lessons_catalogue(language: str = "python") -> list[dict[str, Any]]:

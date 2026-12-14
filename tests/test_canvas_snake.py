@@ -1,6 +1,6 @@
 """Canvas: the Snake track.
 
-Held to the same three things as Dodge and Breakout: each solution passes
+Held to the same three things as Dodge and Bricks: each solution passes
 its check, each starter fails it, and the mistakes people really make at
 that step fail it too - here: moving every frame (or by counting frames)
 instead of per tick, never removing the tail, a 180 degree reversal (and

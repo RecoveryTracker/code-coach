@@ -1,6 +1,6 @@
-"""The Canvas track after Breakout: a side-on Platformer.
+"""The Canvas track after Bricks: a side-on Platformer.
 
-Dodge taught the loop, time, keys and boxes; Breakout added velocity,
+Dodge taught the loop, time, keys and boxes; Bricks added velocity,
 bouncing and the mouse. A platformer adds the thing both left out: the world
 pushes back. Gravity is an acceleration, a jump is only allowed from the
 ground, running has momentum, the level is a grid of tiles, and a tile

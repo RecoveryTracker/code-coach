@@ -1,40 +1,22 @@
-"""The Odin Project's computer science half, as katas.
+"""Computer science basics, as katas.
 
-The Odin Project's JavaScript course ends with a section called "A Bit
-of Computer Science" — recursion, time and space complexity, then
-projects for linked lists, a HashMap, binary search trees and Knight's
-Travails. That section is the part of Odin this app can honestly mark,
-and it is worth marking: every one of these is a pure function with an
-answer that is a number or an array, so a Python oracle can compute it
-and JavaScript can be run against it.
+Recursion, time and space complexity, a hash function, a binary search
+tree and a knight's shortest path: classic exercises every one, each a
+pure function with an answer that is a number or an array, so a Python
+oracle can compute it and JavaScript can be run against it. The briefs,
+hints and answers are written here; nothing is taken from any course.
 
-What is deliberately not here
------------------------------
-Most of the rest of the course is projects — Library, Tic Tac Toe,
-Restaurant Page, Weather App — and they are DOM work, npm, webpack and
-fetch. None of that can be marked by running a function and comparing a
-value, and pretending otherwise would mean inventing answers, which is
-the one thing this project refuses to do. Odin's own instruction for
-those is to build them and look at them, which is right.
+Linked lists are left out: in a kata the input would arrive as a
+JavaScript array, and every interesting operation on a linked list is
+one line on an array.
 
-The objects half — factory functions, constructors, the module pattern,
-classes — is real and markable but not as katas: a factory returns an
-object holding functions, and a function holding functions cannot be
-compared with an expected value. That material is better served by
-arranging the lines of one (Magnets) or saying what a closure holds
-(Trace), where the answer is something you can actually check.
+The knight kata counts moves rather than returning the path. The
+shortest path between two squares is usually not unique - a marker
+comparing one correct path against another would fail people for
+breadth-first ordering, which teaches distrust rather than search.
 
-Linked lists are missing for a different reason. Odin builds them from
-scratch because it is teaching what a list is underneath; in a kata the
-input would arrive as a JavaScript array, and every interesting
-operation on a linked list is one line on an array. The exercise would
-be about nothing.
-
-Knight's Travails counts moves rather than returning the path. The
-shortest path between two squares is usually not unique — a marker
-comparing one correct path against another correct path would fail
-people for breadth-first ordering, which teaches distrust rather than
-search.
+(The file and kata ids keep their old `odin` names so saved progress
+still matches.)
 """
 
 from __future__ import annotations
@@ -170,7 +152,7 @@ def _knight_move_count(start: list, end: list) -> int:
     return -1
 
 
-FAMILY = "Odin: computer science"
+FAMILY = "Computer science basics"
 
 
 ODIN: tuple[Kata, ...] = (
@@ -217,7 +199,7 @@ ODIN: tuple[Kata, ...] = (
         example="fibonacci(7) is 13",
         hint=(
             "The plain recursion is two calls per step and recomputes the "
-            "same numbers over and over — Odin's point about time "
+            "same numbers over and over — the classic lesson in time "
             "complexity. A loop carrying the last two values is linear "
             "and shorter to write."
         ),
@@ -449,7 +431,7 @@ ODIN: tuple[Kata, ...] = (
             "charCodeAt gives the number for one character. Taking the "
             "remainder inside the loop rather than at the end is what "
             "stops the running total overflowing on a long key — the "
-            "reason Odin's hash does it that way."
+            "reason hash functions usually do it that way."
         ),
         cases=(
             ("ab", 16), ("", 16), ("a", 16), ("b", 16), ("abc", 16),

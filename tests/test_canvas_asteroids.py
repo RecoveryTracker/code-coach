@@ -1,4 +1,4 @@
-"""Canvas: the Asteroids track.
+"""Canvas: the Space Rocks track.
 
 Held to the same three things as the other tracks: each solution passes its
 check, each starter fails it, and the mistakes people really make at that
@@ -300,7 +300,7 @@ class ShapeTests(unittest.TestCase):
         for n, s in enumerate(ASTEROIDS_STEPS, 1):
             with self.subTest(step=s.id):
                 self.assertTrue(s.id.startswith(f"ast-{n:02d}-"))
-                self.assertEqual(s.track, "Asteroids")
+                self.assertEqual(s.track, "Space Rocks")
                 self.assertGreater(len(s.teaches), 120)
                 self.assertTrue(s.goal.endswith("."))
                 self.assertTrue(s.hint or not s.check)

@@ -109,7 +109,7 @@ async function main() {
 
   vm.runInContext(harness, context, { filename: "harness.js" });
   vm.runInContext("__cc.boot('check', 1)", context);
-  // A track's game, when you program it rather than write it (Farm).
+  // A track's game, when you program it rather than write it.
   if (world) vm.runInContext(world, context, { filename: "world.js" });
   try {
     vm.runInContext(code, context, { filename: "game.js", timeout: 3000 });

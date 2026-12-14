@@ -100,7 +100,7 @@ function previewPage(harness: string, code: string, world = ""): string {
     + `<script>${safe(harness)}</script>\n`
     + `<script>__cc.boot('play', ${start});`
     + "document.querySelector('canvas').focus();</script>\n"
-    // A track's game, when you program it rather than write it (Farm).
+    // A track's game, when you program it rather than write it.
     + (world ? `<script>${safe(world)}</script>\n` : "")
     + "<script>\n";
   // Line numbers do not depend on the number written in, so measure once.
@@ -213,7 +213,7 @@ export default function CanvasMode() {
   );
   const index = list && item ? list.steps.indexOf(item) : -1;
   const nextStep = list && index >= 0 ? list.steps[index + 1] ?? null : null;
-  // Numbered within their own track: Breakout starts again at 1.
+  // Numbered within their own track: Bricks starts again at 1.
   const trackSteps = list && item ? list.steps.filter((s) => s.track === item.track) : [];
   const number = item ? trackSteps.indexOf(item) + 1 : 0;
   const tracks = list ? [...new Set(list.steps.map((s) => s.track))] : [];

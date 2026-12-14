@@ -482,7 +482,7 @@ def _build_leetcode_classes(first_number: int) -> list[ClassDef]:
     out = [
         _leetcode_class(
             class_id=ALL_CLASS_ID,
-            name="LeetCode — Every Answer",
+            name="Problems — Every Answer",
             description=(
                 f"All {problem_count()} solutions end to end, in learning order"
             ),
@@ -493,7 +493,7 @@ def _build_leetcode_classes(first_number: int) -> list[ClassDef]:
         out.append(
             _leetcode_class(
                 class_id=pattern.id,
-                name=f"LeetCode — {pattern.name}",
+                name=f"Problems — {pattern.name}",
                 description=pattern.blurb,
                 number=first_number + offset,
             )

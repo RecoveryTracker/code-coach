@@ -208,10 +208,10 @@ export function CurriculumNav({
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="LeetCode patterns">
+              <optgroup label="Interview patterns">
                 {leetcode.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name.replace(/^LeetCode\s*[—-]\s*/, "")}
+                    {c.name.replace(/^Problems\s*[—-]\s*/, "")}
                   </option>
                 ))}
               </optgroup>

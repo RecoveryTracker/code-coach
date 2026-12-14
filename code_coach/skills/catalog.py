@@ -77,7 +77,7 @@ SKILLS: dict[str, Skill] = {
         ),
         Skill(
             "leetcode",
-            "LeetCode patterns",
+            "Interview patterns",
             "interview patterns typed verbatim, then built from memory",
             order=90,
             base_difficulty=5,

@@ -1015,13 +1015,13 @@ class TestStudyMaterial(unittest.TestCase):
                     self.assertIn("->", example)
 
     def test_the_slug_is_url_shaped(self):
-        """It becomes a leetcode.com link, so a space or a capital breaks it."""
+        """It is the problem's key, so a space or a capital breaks it."""
         from code_coach.leetcode.study import BRIEFS
 
         for number, brief in BRIEFS.items():
             with self.subTest(problem=number):
                 self.assertRegex(brief.slug, r"^[a-z0-9]+(-[a-z0-9]+)*$")
-                self.assertTrue(brief.url.startswith("https://leetcode.com/"))
+                self.assertFalse(hasattr(brief, "url"), "no links out to a problem site")
 
     def test_every_pattern_has_a_lesson(self):
         """The pattern lesson is the reading that makes its problems make

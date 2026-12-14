@@ -37,7 +37,7 @@ class Step:
     hint: str = ""
     track: str = "Dodge"
     #: A game already written, loaded before your code - for tracks where
-    #: you program a world rather than build one (Farm). Empty for the rest.
+    #: you program a world rather than build one. Empty for the rest.
     world: str = ""
     #: For a step on a web page instead of a canvas (the To-do track): the
     #: page's <body>, and the stylesheet it is drawn with. Empty for the rest.

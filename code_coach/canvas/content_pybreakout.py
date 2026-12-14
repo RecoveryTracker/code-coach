@@ -1,4 +1,4 @@
-"""Breakout in Python: the paddle-and-bricks game of the JavaScript Breakout track, taught the Python way.
+"""Bricks in Python: the paddle-and-bricks game of the JavaScript Bricks track, taught the Python way.
 
 Not a transliteration. The game is the same - a paddle that follows the keys
 and the mouse, a ball with a velocity that bounces off the walls and the
@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from code_coach.canvas.content import Step
 
-TRACK = "Breakout (Python)"
+TRACK = "Bricks (Python)"
 
 # -- Shared check helpers ---------------------------------------------------
 
@@ -761,7 +761,7 @@ expect(g.state == 'playing', "The new game after a win ended at once. Is the wal
 
 
 def _step(**fields: object) -> Step:
-    """A step on this track: Python, in the Python Breakout track."""
+    """A step on this track: Python, in the Python Bricks track."""
     fields["track"] = TRACK
     fields["language"] = "python"
     return Step(**fields)  # type: ignore[arg-type]

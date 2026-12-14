@@ -1,4 +1,4 @@
-"""Space Invaders in Python: a game with no JavaScript twin, so its steps are designed for Python.
+"""Alien Wave in Python: a game with no JavaScript twin, so its steps are designed for Python.
 
 A cannon at the bottom slides left and right and fires one bullet at a time; a
 formation of aliens marches sideways as one block, drops a row and turns round
@@ -37,7 +37,7 @@ from __future__ import annotations
 
 from code_coach.canvas.content import Step
 
-TRACK = "Space Invaders (Python)"
+TRACK = "Alien Wave (Python)"
 
 # -- Shared check helpers ---------------------------------------------------
 
@@ -1102,7 +1102,7 @@ expect(g.state == 'playing', "The new game after the aliens landed ended at once
 
 
 def _step(**fields: object) -> Step:
-    """A step on this track: Python, in the Space Invaders (Python) track."""
+    """A step on this track: Python, in the Alien Wave (Python) track."""
     fields["track"] = TRACK
     fields["language"] = "python"
     return Step(**fields)  # type: ignore[arg-type]

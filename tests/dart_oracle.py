@@ -41,7 +41,7 @@ from pathlib import Path
 
 DART: str | None = None
 try:  # the SDK's own dart.exe, never Flutter's .bat shim (it leaves the real process running when killed)
-    from code_coach.farm.stubs.render import dart_executable
+    from code_coach.engine import dart_executable
 
     DART = dart_executable()
 except Exception:  # pragma: no cover - a machine without Dart

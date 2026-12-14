@@ -103,7 +103,7 @@ export default function Lessons({ language, onOpenProblem }: Props) {
           {open.worked ? (
             <section className="lessons-block lessons-worked">
               <h3>
-                Solving #{open.worked.problem} {open.worked.title}
+                Solving {open.worked.title}
               </h3>
               {open.worked.statement ? (
                 <p className="lessons-statement">{open.worked.statement}</p>
@@ -187,7 +187,7 @@ export default function Lessons({ language, onOpenProblem }: Props) {
                       onClick={() => onOpenProblem(open.id, p.number)}
                       title="Open this one in the editor"
                     >
-                      #{p.number} {p.title}
+                      {p.title}
                     </button>
                   ) : (
                     // The solutions are not written in every language yet.
@@ -202,7 +202,7 @@ export default function Lessons({ language, onOpenProblem }: Props) {
                           : undefined
                       }
                     >
-                      #{p.number} {p.title}
+                      {p.title}
                     </span>
                   )}
                   <span className="lessons-prob-idea">{p.idea}</span>

@@ -33,7 +33,6 @@ from code_coach.canvas.content_dungeon import DUNGEON_STEPS
 from code_coach.canvas.content_platformer import PLATFORMER_STEPS
 from code_coach.canvas.content_snake import SNAKE_STEPS
 from code_coach.canvas.content_towers import TOWER_STEPS
-from code_coach.canvas.content_farm import FARM_STEPS
 from code_coach.canvas.content_pyasteroids import PYASTEROIDS_STEPS
 from code_coach.canvas.content_pybreakout import PYBREAKOUT_STEPS
 from code_coach.canvas.content_pydodge import PYDODGE_STEPS
@@ -50,7 +49,7 @@ from code_coach.canvas.content_pyweb_track import PYWEBAPP_STEPS
 #: starts from the last one finished.
 STEPS: tuple[Step, ...] = (
     DODGE_STEPS + BREAKOUT_STEPS + SNAKE_STEPS + PLATFORMER_STEPS + ASTEROIDS_STEPS
-    + TOWER_STEPS + DUNGEON_STEPS + FARM_STEPS
+    + TOWER_STEPS + DUNGEON_STEPS
     + TODO_STEPS + DEBUG_STEPS + PYDODGE_STEPS + PYSNAKE_STEPS + PYBREAKOUT_STEPS + PYASTEROIDS_STEPS
     + PYPLATFORMER_STEPS + PYTOWERS_STEPS + PYDUNGEON_STEPS + PYINVADERS_STEPS
     + BLANK_STEPS + PYBLANK_STEPS + PYDEBUG_STEPS + PYWEBAPP_STEPS
