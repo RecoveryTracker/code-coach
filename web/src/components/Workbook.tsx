@@ -26,6 +26,7 @@ import {
   saveWorkbookDraft,
 } from "../api";
 import { takeAim } from "../lastKeys";
+import { backspaceIndent } from "../lib/workbookIndent";
 import { award } from "../lib/momentum";
 import {
   bounds,
@@ -63,6 +64,22 @@ function readTabMode(): boolean {
     return localStorage.getItem(TAB_KEY) === "indent";
   } catch {
     return false;
+  }
+}
+
+/**
+ * What Backspace does in a line's leading spaces when Tab is indenting: take
+ * back a whole indent (VS Code and most code editors), or one space a press
+ * (Vim with expandtab, nano with tabstospaces). Whole indent unless the
+ * learner chose otherwise; remembered per browser like the Tab switch.
+ */
+const BACKSPACE_KEY = "code-coach:workbook-backspace";
+
+function readBackspaceMode(): boolean {
+  try {
+    return localStorage.getItem(BACKSPACE_KEY) !== "space";
+  } catch {
+    return true;
   }
 }
 
@@ -151,6 +168,8 @@ export default function Workbook({ language }: Props) {
   const [done, setDone] = useState<Set<string>>(new Set());
   /** True: Tab puts four spaces in. False: Tab moves between the buttons. */
   const [tabIndents, setTabIndents] = useState(readTabMode);
+  /** True: Backspace in leading spaces takes a whole indent. False: one space. */
+  const [backspaceIndents, setBackspaceIndents] = useState(readBackspaceMode);
   const box = useRef<HTMLTextAreaElement | null>(null);
   const nextButton = useRef<HTMLButtonElement | null>(null);
   /** Where to put the caret after an edit React has yet to apply. */
@@ -364,6 +383,18 @@ export default function Workbook({ language }: Props) {
     });
   }, []);
 
+  const toggleBackspace = useCallback(() => {
+    setBackspaceIndents((was) => {
+      const next = !was;
+      try {
+        localStorage.setItem(BACKSPACE_KEY, next ? "indent" : "space");
+      } catch {
+        /* the choice just won't outlive the tab */
+      }
+      return next;
+    });
+  }, []);
+
   // Ctrl+M from anywhere on the screen, so the switch is reachable even when
   // Tab is busy indenting — which is exactly when you need it and exactly
   // when you cannot Tab to the button.
@@ -557,6 +588,23 @@ export default function Workbook({ language }: Props) {
     // swallows Tab has to leave one way out that does not need Tab.
     if (event.key === "Escape") {
       box.current?.blur();
+      return;
+    }
+    // Backspace in a line's leading spaces takes back a whole indent, the
+    // same four spaces Tab put in, rather than one space a press.
+    if (
+      event.key === "Backspace" &&
+      tabIndents &&
+      backspaceIndents &&
+      !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
+      box.current
+    ) {
+      const done = backspaceIndent(code, box.current.selectionStart, box.current.selectionEnd, INDENT.length);
+      if (done) {
+        event.preventDefault();
+        writeCode(done.text);
+        caret.current = [done.caret, done.caret];
+      }
       return;
     }
     if (event.key !== "Tab" || event.ctrlKey || event.metaKey || event.altKey) {
@@ -866,6 +914,21 @@ export default function Workbook({ language }: Props) {
             >
               {tabIndents ? "Tab: indents" : "Tab: moves on"}
             </button>
+            {tabIndents ? (
+              <button
+                type="button"
+                className="ws-btn"
+                onClick={toggleBackspace}
+                aria-pressed={backspaceIndents}
+                title={
+                  backspaceIndents
+                    ? "Backspace in the spaces at the start of a line takes back a whole indent, like most code editors. Click for one space a press."
+                    : "Backspace takes back one space a press, like Vim or nano. Click to take back a whole indent."
+                }
+              >
+                {backspaceIndents ? "Backspace: whole indent" : "Backspace: one space"}
+              </button>
+            ) : null}
           </div>
 
           {costOpen && page.cost ? (
