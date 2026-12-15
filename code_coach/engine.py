@@ -99,14 +99,23 @@ except ImportError:  # pragma: no cover - Windows
     _resource = None
 
 
-def _apply_limits() -> None:
+# Runtimes that reserve gigabytes of VIRTUAL memory up front (V8's code
+# range and pointer cage, the Dart VM, the JVM, the Go toolchain) and die
+# at start-up under an address-space cap, even for `console.log("hello")`.
+# They get the CPU cap and the timeout; node also gets a heap cap in its argv.
+_NO_ADDRESS_CAP = (".js", ".mjs", ".dart", ".go", ".java")
+#: Node's heap ceiling, in MB: a runaway allocation stops with "heap out of memory".
+NODE_HEAP_MB = 512
+
+
+def _apply_limits(cap_memory: bool = True) -> None:
     """Run in the child before exec (POSIX). Best-effort; never blocks a start."""
     if _resource is None:
         return
-    for res, cap in (
-        (_resource.RLIMIT_CPU, CPU_SECONDS),
-        (_resource.RLIMIT_AS, MEM_BYTES),
-    ):
+    limits = [(_resource.RLIMIT_CPU, CPU_SECONDS)]
+    if cap_memory:
+        limits.append((_resource.RLIMIT_AS, MEM_BYTES))
+    for res, cap in limits:
         try:
             _resource.setrlimit(res, (cap, cap))
         except (ValueError, OSError):
@@ -211,7 +220,7 @@ def _interpreter_for(path: Path) -> list[str] | None:
         return [dart, "run", str(path)] if dart else None
     if suffix in (".js", ".mjs"):
         node = _which("node")
-        return [node, str(path)] if node else None
+        return [node, f"--max-old-space-size={NODE_HEAP_MB}", str(path)] if node else None
     if suffix == ".go":
         go = _tool("go", "go/bin/go.exe", "go/bin/go")
         return [go, "run", str(path)] if go else None
@@ -928,7 +937,8 @@ def run_file(
         **_TEXT_OUT,
     )
     if _IS_POSIX:
-        popen_kwargs["preexec_fn"] = _apply_limits
+        cap_memory = path.suffix.lower() not in _NO_ADDRESS_CAP
+        popen_kwargs["preexec_fn"] = lambda: _apply_limits(cap_memory)
         popen_kwargs["start_new_session"] = True
 
     argv = _interpreter_for(path)
