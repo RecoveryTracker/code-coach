@@ -494,7 +494,8 @@ MESSAGE = [
           "The call left out an argument add needs: something is missing."),
     _gone("def add(a, b):\n    return a + b\nadd()", "TypeError: add() missing 2 required positional arguments: 'a' and 'b'",
           "Both arguments were left out."),
-    _gone("[$a, $b].index(99)", "ValueError: 99 is not in list", "index cannot find a value that is not there."),
+    # Not [..].index(99): Python 3.14 reworded that message (it said "99 is not in list"), so it was version-bound.
+    _gone("[$a, $b].remove(99)", "ValueError: list.remove(x): x not in list", "remove cannot find a value that is not there."),
     _gone('"$w".index("z")', "ValueError: substring not found", "index fails when the text is not there (find would give -1)."),
     _gone("open('nofile.txt')", "FileNotFoundError: [Errno 2] No such file or directory: 'nofile.txt'", "There is no such file to open."),
     _bad('"$w" + $a', 'TypeError: can only concatenate str (not "int") to str', "A string and a number cannot be joined: the number is the wrong kind."),
@@ -519,13 +520,18 @@ MESSAGE = [
     _bad('s = "$w"\ns[0] = "z"', "TypeError: 'str' object does not support item assignment", "Strings cannot be changed in place."),
     _bad("for i in $a:\n    pass", "TypeError: 'int' object is not iterable", "A number cannot be looped over."),
     _bad("max($a)", "TypeError: 'int' object is not iterable", "max wants a collection, not one number."),
-    _bad("{[$a]: $b}", "TypeError: unhashable type: 'list'", "A list is the wrong kind of thing for a dict key."),
+    # hash() itself, not {[..]: ..}: Python 3.14 reworded the dict-key message ("cannot use 'list' as a dict key ...").
+    _bad("hash([$a])", "TypeError: unhashable type: 'list'", "A list can change, so it has no hash (and cannot be a dict key)."),
     _bad('[$a, $b]["x"]', "TypeError: list indices must be integers or slices, not str", "A list is indexed with whole numbers."),
-    _bad("a, b = [$a, $b, $c]", "ValueError: too many values to unpack (expected 2)", "The number of values is wrong for the names."),
+    # Too FEW values, not too many: 3.14 added ", got 3" to the too-many message; this one is the same in every 3.x.
+    _bad("a, b, c = [$a, $b]", "ValueError: not enough values to unpack (expected 3, got 2)",
+         "The number of values is wrong for the names."),
     _bad('[$a, "$w"].sort()', "TypeError: '<' not supported between instances of 'str' and 'int'", "A number and a string cannot be compared."),
     _bad('print("$a" < $b)', "TypeError: '<' not supported between instances of 'str' and 'int'", "Text and a number cannot be ordered."),
     _bad("range(1.5)", "TypeError: 'float' object cannot be interpreted as an integer", "range wants whole numbers."),
-    _bad("import math\nmath.sqrt(-$a)", "ValueError: math domain error", "A negative number is the wrong value for a square root."),
+    # Not math.sqrt(-n): Python 3.14 changed its message from "math domain error", so the answer was version-bound.
+    _bad("import math\nmath.factorial(-$a)", "ValueError: factorial() not defined for negative values",
+         "A negative number has no factorial."),
     _bad('abs("$w")', "TypeError: bad operand type for abs(): 'str'", "abs works on numbers, not text."),
     _bad("int(None)", "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
          "None is not something int() can read."),
