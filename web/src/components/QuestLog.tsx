@@ -14,7 +14,10 @@ import {
   chapterState,
   countLine,
   goLabel,
+  isCustomOrder,
+  moveQuest,
   objectiveAt,
+  orderQuests,
   percent,
   pickQuest,
   whereLine,
@@ -25,6 +28,18 @@ import { QuestChecks, useQuestGo } from "./QuestChecks";
 import "../styles/quests.css";
 
 const PICKED_KEY = "code-coach:quest-picked";
+/** The player's own order of the quest list (ids, top first); missing = the server's order. */
+const ORDER_KEY = "code-coach:quest-order";
+
+function readOrder(): string[] | null {
+  try {
+    const raw = localStorage.getItem(ORDER_KEY);
+    const got: unknown = raw ? JSON.parse(raw) : null;
+    return Array.isArray(got) ? got.filter((x): x is string => typeof x === "string") : null;
+  } catch {
+    return null;
+  }
+}
 
 type Props = {
   log: Log | null;
@@ -44,8 +59,13 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
   });
   const [openChapter, setOpenChapter] = useState<number | null>(null);
   const { busy, start } = useQuestGo(go, log?.language, onLanguage);
+  const [order, setOrder] = useState<string[] | null>(readOrder);
+  /** The quest being dragged, and the place it would land (an index into the list as drawn). */
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [dropAt, setDropAt] = useState<number | null>(null);
 
-  const shown = log ? pickQuest(log.quests, picked) : null;
+  const quests = log ? orderQuests(log.quests, order) : [];
+  const shown = log ? pickQuest(quests, picked) : null;
   const quest = log?.quests.find((q) => q.id === shown) ?? null;
 
   // A new quest opens on its current chapter.
@@ -62,6 +82,22 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
     }
   };
 
+  const saveOrder = (ids: string[] | null) => {
+    setOrder(ids);
+    try {
+      if (ids) localStorage.setItem(ORDER_KEY, JSON.stringify(ids));
+      else localStorage.removeItem(ORDER_KEY);
+    } catch {
+      /* kept for this visit only */
+    }
+  };
+  /** Move the quest at `from` to `to` in the list as drawn. */
+  const move = (from: number, to: number) => saveOrder(moveQuest(quests.map((q) => q.id), from, to));
+  const endDrag = () => {
+    setDragging(null);
+    setDropAt(null);
+  };
+
   if (error) return <p className="ql-note bad">{error}</p>;
   if (!log) return <p className="ql-note">Opening the quest log…</p>;
   if (!quest) return <p className="ql-note">No quests yet.</p>;
@@ -70,14 +106,62 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
 
   return (
     <div className="ql">
-      <nav className="ql-list" aria-label="Quests">
-        {log.quests.map((q) => (
+      <nav
+        className="ql-list"
+        aria-label="Quests"
+        onDragOver={(e) => {
+          if (dragging) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          const from = quests.findIndex((q) => q.id === dragging);
+          if (from >= 0 && dropAt !== null) move(from, dropAt > from ? dropAt - 1 : dropAt);
+          endDrag();
+        }}
+      >
+        <p className="ql-order-hint">
+          Drag a quest to put your priorities first (or Alt+Up/Down).
+          {isCustomOrder(quests.map((q) => q.id), log.quests.map((q) => q.id)) ? (
+            <button type="button" className="ql-order-reset" onClick={() => saveOrder(null)}>
+              Reset order
+            </button>
+          ) : null}
+        </p>
+        {quests.map((q, i) => (
           <button
             key={q.id}
             type="button"
-            className={`ql-quest${q.id === quest.id ? " on" : ""}${q.next === null ? " complete" : ""}`}
+            draggable
+            className={`ql-quest${q.id === quest.id ? " on" : ""}${q.next === null ? " complete" : ""}${
+              q.id === dragging ? " dragging" : ""
+            }${dropAt === i && dragging && dragging !== q.id ? " drop-before" : ""}${
+              dropAt === quests.length && i === quests.length - 1 && dragging && dragging !== q.id ? " drop-after" : ""
+            }`}
             aria-current={q.id === quest.id ? "true" : undefined}
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             onClick={() => choose(q.id)}
+            onKeyDown={(e) => {
+              if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+              e.preventDefault();
+              const to = e.key === "ArrowUp" ? i - 1 : i + 1;
+              if (to < 0 || to >= quests.length) return;
+              move(i, to);
+              // The button keeps its key, so React moves the same element: keep the focus on it.
+              const el = e.currentTarget;
+              requestAnimationFrame(() => el.focus());
+            }}
+            onDragStart={(e) => {
+              setDragging(q.id);
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("text/plain", q.id);
+            }}
+            onDragOver={(e) => {
+              if (!dragging) return;
+              e.preventDefault();
+              const box = e.currentTarget.getBoundingClientRect();
+              setDropAt(e.clientY < box.top + box.height / 2 ? i : i + 1);
+            }}
+            onDragEnd={endDrag}
           >
             <span className="ql-quest-title">{q.title}</span>
             <span className="ql-bar" aria-hidden="true">

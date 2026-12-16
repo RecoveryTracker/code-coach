@@ -150,3 +150,37 @@ export function goLabel(o: QuestObjective, appLanguage: string): string {
 export function whereLine(o: QuestObjective): string {
   return o.language_name ? `${o.kind_name} · ${o.language_name}` : o.kind_name;
 }
+
+/**
+ * The quest list in the player's own order (the user, 2026-12-17: drag quests so your priorities sit at the top).
+ * `saved` is the ids in the order the player left them: those come first, in that order, skipping any quest that is
+ * gone; quests the player has never placed (new ones) follow in the server's order. Nothing is lost or repeated.
+ */
+export function orderQuests<Q extends { id: string }>(quests: readonly Q[], saved: readonly string[] | null): Q[] {
+  const byId = new Map(quests.map((q) => [q.id, q]));
+  const out: Q[] = [];
+  const used = new Set<string>();
+  for (const id of saved ?? []) {
+    const q = byId.get(id);
+    if (q && !used.has(id)) {
+      out.push(q);
+      used.add(id);
+    }
+  }
+  for (const q of quests) if (!used.has(q.id)) out.push(q);
+  return out;
+}
+
+/** The ids after moving the one at `from` to sit at `to` (both clamped); the list is otherwise unchanged. */
+export function moveQuest(ids: readonly string[], from: number, to: number): string[] {
+  const out = [...ids];
+  if (!out.length || from < 0 || from >= out.length) return out;
+  const [it] = out.splice(from, 1);
+  out.splice(Math.max(0, Math.min(to, out.length)), 0, it);
+  return out;
+}
+
+/** Whether `ids` differs from the server's order (so "Reset order" is worth showing). */
+export function isCustomOrder(ids: readonly string[], serverIds: readonly string[]): boolean {
+  return ids.length !== serverIds.length || ids.some((id, i) => id !== serverIds[i]);
+}

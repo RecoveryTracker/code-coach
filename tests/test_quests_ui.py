@@ -68,6 +68,23 @@ def quest(qid="q", chapters=((0, 2), (0, 3)), current=0, next_key="0.0"):
 
 @unittest.skipUnless(NODE and ESBUILD.exists(), "needs node and web/node_modules (npm install in web/)")
 class QuestRules(unittest.TestCase):
+    def test_the_players_own_order(self):
+        qs = [{"id": i} for i in ("a", "b", "c", "d")]
+        ids = lambda got: [q["id"] for q in got]  # noqa: E731
+        got = calls(("orderQuests", qs, None), ("orderQuests", qs, ["c", "a"]),
+                    ("orderQuests", qs, ["c", "gone", "c", "d", "b", "a"]), ("orderQuests", [], ["a"]))
+        self.assertEqual(ids(got[0]), ["a", "b", "c", "d"])            # nothing saved: the server's order
+        self.assertEqual(ids(got[1]), ["c", "a", "b", "d"])            # placed ones first, new ones after
+        self.assertEqual(ids(got[2]), ["c", "d", "b", "a"])            # a gone id and a repeat are skipped
+        self.assertEqual(got[3], [])
+        moved = calls(("moveQuest", ["a", "b", "c", "d"], 3, 0), ("moveQuest", ["a", "b", "c", "d"], 0, 2),
+                      ("moveQuest", ["a", "b", "c", "d"], 1, 99), ("moveQuest", ["a", "b"], 5, 0),
+                      ("moveQuest", ["a", "b", "c"], 2, -4))
+        self.assertEqual(moved, [["d", "a", "b", "c"], ["b", "c", "a", "d"], ["a", "c", "d", "b"], ["a", "b"],
+                                 ["c", "a", "b"]])
+        self.assertEqual(calls(("isCustomOrder", ["a", "b"], ["a", "b"]), ("isCustomOrder", ["b", "a"], ["a", "b"])),
+                         [False, True])
+
     def test_numbers(self):
         got = calls(("percent", 0, 0), ("percent", 1, 3), ("percent", 120, 120),
                     ("countLine", 3, 46), ("countLine", 46, 46), ("countLine", 0, 0))
