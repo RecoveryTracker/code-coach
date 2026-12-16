@@ -24,7 +24,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { checkCss, fetchCssQuizzes } from "../api";
 import { award } from "../lib/momentum";
 import Drills from "./Drills";
-import type { CssCheck, CssList, CssQuiz } from "../types";
+import type { CssCheck, CssExplainRow, CssList, CssQuiz } from "../types";
 import { CSS_HALF_KEY, LAST_KEYS } from "../lastKeys";
 import NextButton from "./NextButton";
 
@@ -148,6 +148,10 @@ function StyleQuizzes({ tabs }: { tabs: React.ReactNode }) {
   const [result, setResult] = useState<CssCheck | null>(null);
   const [checking, setChecking] = useState(false);
   const [showing, setShowing] = useState(false);
+  /* Both open before answering on purpose: they say what the code MEANS
+     and how to reason about it, never what the browser computes. */
+  const [hinting, setHinting] = useState(false);
+  const [explaining, setExplaining] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -190,6 +194,8 @@ function StyleQuizzes({ tabs }: { tabs: React.ReactNode }) {
     setPicked("");
     setResult(null);
     setShowing(false);
+    setHinting(false);
+    setExplaining(false);
     try {
       localStorage.setItem(LAST_KEY, chosen);
     } catch {
@@ -364,6 +370,26 @@ function StyleQuizzes({ tabs }: { tabs: React.ReactNode }) {
         </div>
 
         <div className="wb-actions">
+          {quiz.hint ? (
+            <button
+              type="button"
+              className={hinting ? "ws-btn primary" : "ws-btn"}
+              onClick={() => setHinting((open) => !open)}
+              aria-pressed={hinting}
+              title="What to look at, and the rule to apply - not the answer"
+            >
+              {hinting ? "Hide hint" : "Hint"}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={explaining ? "ws-btn primary" : "ws-btn"}
+            onClick={() => setExplaining((open) => !open)}
+            aria-pressed={explaining}
+            title="What each tag, selector and line of CSS means"
+          >
+            {explaining ? "Hide explanation" : "Explain the code"}
+          </button>
           <button
             type="button"
             className={showing ? "ws-btn on" : "ws-btn"}
@@ -403,6 +429,28 @@ function StyleQuizzes({ tabs }: { tabs: React.ReactNode }) {
 
         {error ? <p className="wb-verdict bad">{error}</p> : null}
 
+        {hinting && quiz.hint ? (
+          <p className="kata-bug">
+            <strong>Hint:</strong> {quiz.hint}
+          </p>
+        ) : null}
+
+        {explaining ? (
+          <div className="explain-panel css-explain">
+            <ExplainRows title="HTML" rows={quiz.explain.html} />
+            {quiz.explain.css.length ? (
+              <ExplainRows title="CSS" rows={quiz.explain.css} />
+            ) : null}
+            {isParserQuestion(quiz) ? (
+              <p className="explain-note">
+                The HTML is indented the way the tags are written. That is not
+                always the tree the browser builds, which is what this
+                question is about.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         {result ? (
           <div className="kata-result">
             <p className={result.passed ? "wb-verdict ok" : "wb-verdict bad"}>
@@ -434,6 +482,29 @@ function StyleQuizzes({ tabs }: { tabs: React.ReactNode }) {
           </div>
         ) : null}
       </article>
+      </div>
+    </div>
+  );
+}
+
+/** One half of the page (HTML or CSS), a row per tag, text run, rule or declaration. */
+function ExplainRows({ title, rows }: { title: string; rows: CssExplainRow[] }) {
+  return (
+    <div>
+      <div className="explain-output-title">{title}</div>
+      <div className="explain-lines">
+        {rows.map((row, i) => (
+          <div
+            key={i}
+            className="explain-row css-explain-row"
+            style={{ paddingLeft: 10 + row.depth * 18 }}
+          >
+            <code className="explain-code" title={row.source}>
+              {row.source}
+            </code>
+            <span className="explain-text">{row.text}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -1734,7 +1734,8 @@ def css_list() -> dict:
     the answer's position giving it away. Assembling them in a second
     place would be a second chance to lose that.
     """
-    from code_coach.css import css_families, quizzes
+    from code_coach.css import HINTS, css_families, quizzes
+    from code_coach.explain_web import explain_web
 
     saved = _store.load()
     counts, last = saved.css_counts(), saved.css_last()
@@ -1755,6 +1756,8 @@ def css_list() -> dict:
                         "done": counts.get(q.id, 0),
                         "last": last.get(q.id, ""),
                         "level": q.level,
+                        "hint": HINTS.get(q.family, ""),
+                        "explain": explain_web(q.html, q.css),
                     }
                     for q in quizzes(family)
                 ],

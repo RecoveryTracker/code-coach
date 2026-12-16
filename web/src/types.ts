@@ -774,7 +774,13 @@ export type CssQuiz = {
   done: number;
   last: string;
   level: number;
+  /** The family's hint: what to look at and the rule to apply, never the answer. */
+  hint: string;
+  /** The code read piece by piece: what each tag, selector and declaration means. */
+  explain: { html: CssExplainRow[]; css: CssExplainRow[] };
 };
+
+export type CssExplainRow = { source: string; depth: number; text: string };
 
 export type CssFamily = {
   name: string;

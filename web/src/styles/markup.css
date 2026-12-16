@@ -1134,3 +1134,21 @@
   font-size: 11px;
   white-space: nowrap;
 }
+
+/* Explain the code (Styles, Read it): the HTML and CSS read piece by piece. */
+.css-explain {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* Wider code column than the coach's panel: a tag with its attributes is the
+   thing being explained, and cutting it off would hide half of it. */
+.css-explain-row .explain-code {
+  max-width: 45%;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

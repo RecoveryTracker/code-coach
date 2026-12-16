@@ -101,6 +101,60 @@ class StyleQuiz:
         )
 
 
+#: A hint per family, shown before answering on request. Each says what to
+#: look at and the rule to apply, never the answer to a particular quiz.
+HINTS: dict[str, str] = {
+    "Which rule wins": (
+        "When two rules set the same property on the same element, the browser "
+        "settles it in this order. First, a declaration marked !important beats "
+        "one that is not. Next, CSS in a style=\"\" attribute beats the "
+        "stylesheet. Next, the more specific selector wins: count its ids, then "
+        "its classes, attributes and :states, then its tag names, and compare "
+        "those counts in that order, like a three-digit number (1-0-0 beats "
+        "0-3-0). Last, if all that ties, the rule written later wins. Work out "
+        "each rule's counts, and check whether a selector is wrapped in "
+        "something that changes them."
+    ),
+    "What is inherited": (
+        "Some properties pass down from a parent to the elements inside it, "
+        "mostly the ones about text (color, font-size, line-height); most box "
+        "properties (border, padding, width, background) do not. Ask two "
+        "things: does this property inherit at all? And if it does, is it "
+        "passed down as written, or already worked out into pixels first? "
+        "Units such as em are relative to a font size; find out which one."
+    ),
+    "What the parser built": (
+        "The browser never keeps your tags as typed: it reads them into a tree, "
+        "and the HTML rules tell it how to repair markup that breaks them - "
+        "close an element that cannot go on, move content that is not allowed "
+        "where it sits, or ignore what it does not understand. Ask, for each "
+        "tag: is it allowed inside the element it is written in? Is there a "
+        "closing tag, and does this element need one?"
+    ),
+    "What the browser already does": (
+        "Before any CSS of yours, every element gets the browser's own default "
+        "styles (the user-agent stylesheet): lists are indented, headings are "
+        "big, form controls have their own fonts. Ask what this element looks "
+        "like on a page with no CSS at all, and whether it takes its settings "
+        "from its parent or brings its own."
+    ),
+    "The box": (
+        "Every element is a box: the content, then padding around it, then the "
+        "border, then margin outside. By default width and height set only the "
+        "content, and padding and border are added on top; box-sizing can "
+        "change that. A percentage is always a percentage OF something - find "
+        "out what for this property, and whether that thing has a size."
+    ),
+    "Laying it out": (
+        "How big a box ends up depends on how it is laid out: a block, an "
+        "inline piece of text, a flex item, or a positioned box all follow "
+        "different rules, and some properties only work in some of them. Find "
+        "each element's display and position first, then ask what it is sized "
+        "and placed against."
+    ),
+}
+
+
 def _q(**kw) -> StyleQuiz:
     return StyleQuiz(**kw)
 

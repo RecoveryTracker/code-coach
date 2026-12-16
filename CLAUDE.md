@@ -860,6 +860,20 @@ tests/explain_corpus.py         the acceptance corpus + coverage / alignment / n
   column notes, widget/lifecycle descriptions (`initState`, `build`, `StatelessWidget`), the label / `goto` / enum-constant
   rows, and which operators the rows spell as words. The truth tests cover only the `FACTS` sentences.
 
+### HTML and CSS: Explain the code and Hint (Styles, "Read it")
+
+Added 2026-12-16 (the user found the first quiz unreadable without knowing HTML/CSS). `code_coach/explain_web.py`
+reads a quiz's markup and stylesheet into rows `{source, depth, text}`: one per tag, text run, rule (its selector in
+words) and declaration (`ELEMENTS`, `ATTRIBUTES`, `PROPERTIES`, value notes for units, colours and shorthands).
+`css.HINTS` holds one hint per family: what to look at and the rule to apply. Both ride on each quiz in `/api/css`
+(`explain`, `hint`) and open before answering (`Styles.tsx`: Hint, Explain the code; blue while open). **They must
+never answer the quiz**: no computed values, no claim about how the parser repairs markup (HTML rows are indented as
+WRITTEN, and the screen says so on parser questions), no weight for `:where()`, a capitalised tag described as written.
+`tests/test_explain_web.py` holds every piece of every quiz to a row, every tag and property used to a written meaning,
+and the rows and hints to not containing the expected value (it caught "Opens a div" answering "Tags shouted in
+capitals"). A new quiz using a new tag or property needs an entry in `ELEMENTS` / `PROPERTIES`. The meanings are prose,
+not oracle-checked.
+
 ## Gotchas (the "<Language> Quiz" feed: 19 languages)
 
 Built 2026-10-19 for Python, JavaScript and C; opened to every language the app can run on 2026-10-20 (mode id
