@@ -642,8 +642,17 @@ def _tidy(detail: str) -> str:
     # Windows the first colon is the drive letter — which is exactly
     # what the first attempt at this got wrong, leaving the whole path
     # on screen.
+    # gcc quotes names with typographic quotes in a UTF-8 locale; the other compilers use plain ones.
+    detail = detail.replace("\u2018", "'").replace("\u2019", "'")
     out: list[str] = []
     for line in detail.splitlines():
+        # gcc's header line naming the scratch file and the function: "<path>.c: In function 'sumOf':".
+        if re.search(r"\.(?:c|cpp|cc|h): (?:In (?:member )?function|At top level|In constructor|In instantiation)", line):
+            continue
+        # A compiler's source excerpt ("   30 |   code" and the "      |   ^~~" underline under it) quotes the
+        # wrapped program the harness built, not the box: its line is not the learner's line, so it misleads.
+        if re.match(r"\s*\d*\s*\|", line):
+            continue
         # Node's own frames, which are about Node and not about you.
         if line.lstrip().startswith("at "):
             continue

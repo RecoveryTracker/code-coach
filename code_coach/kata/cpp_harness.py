@@ -251,7 +251,8 @@ def missing(kata, stdout: str, stderr: str) -> bool:
     """The compiler saying there is no such function."""
     if CASE in stdout:
         return False
-    text = stderr or ""
+    # gcc quotes names with typographic quotes (‘sumOf’) in a UTF-8 locale; clang and MSVC use plain ones.
+    text = (stderr or "").replace("\u2018", "'").replace("\u2019", "'")
     name = kata.name
     return any(phrase in text for phrase in (
         f"'{name}' was not declared in this scope",
