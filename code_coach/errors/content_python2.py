@@ -47,27 +47,29 @@ PY_CRASHES_2: tuple[Crash, ...] = (
     _c(
         id="err-py-unpack-count",
         level=1,
-        name="Unpacking into too few names",
+        # 2026-12-17: was three values into two names, but Python 3.14 added ", got 3" to that message. Too FEW
+        # values reads the same on every Python 3.
+        name="Unpacking into too many names",
         family=PYTHON,
         language="python",
         code=(
-            "row = \"Ada,36,London\"\n"
-            "name, age = row.split(\",\")\n"
-            "print(name, age)"
+            "row = \"Ada,36\"\n"
+            "name, age, city = row.split(\",\")\n"
+            "print(name, age, city)"
         ),
-        message="ValueError: too many values to unpack (expected 2)",
+        message="ValueError: not enough values to unpack (expected 3, got 2)",
         line=2,
-        meaning="split gave three values and there are only two names to put them in",
+        meaning="split gave two values and there are three names to fill",
         decoys=(
             "split cannot split on a comma",
             "age has to be turned into a number with int() before it can be unpacked from the text",
-            "row is too long to be split in one go",
+            "row is too short to be split in one go",
         ),
         fix=(
-            "`a, b = something` needs something to hold exactly two values. "
-            "The row has three fields, so Python does not know where London "
-            "goes. Name all three - name, age, city = ... - or keep the rest "
-            "together with a star: name, *rest = row.split(\",\")."
+            "`a, b, c = something` needs something to hold exactly three "
+            "values. The row has only two fields, so Python has nothing to put "
+            "in city. Name only what is there - name, age = ... - or check the "
+            "data: a row with a missing field is often the real bug."
         ),
     ),
     _c(

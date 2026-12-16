@@ -473,7 +473,7 @@ PY_EXTRA_PUZZLES: tuple[Puzzle, ...] = (
             "        return self.x == other.x\n"
             "\n"
             "try:\n"
-            "    {P(1)}\n"
+            "    hash(P(1))\n"
             "except TypeError as e:\n"
             "    print(e)"
         ),

@@ -335,29 +335,35 @@ PY_CRASHES: tuple[Crash, ...] = (
     _c(
         id="err-py-unhashable",
         level=4,
-        name="A list as a dict key",
+        # 2026-12-17: was `visited[spot] = True`, but Python 3.14 reworded that message ("cannot use 'list' as a
+        # dict key (unhashable type: 'list')"). A cached function hashes its arguments itself, and says the same
+        # thing on every Python 3.
+        name="A list passed to a cached function",
         family=PYTHON,
         language="python",
         code=(
-            "visited = {}\n"
-            "spot = [2, 3]\n"
-            "visited[spot] = True\n"
-            "print(len(visited))"
+            "from functools import cache\n"
+            "\n"
+            "@cache\n"
+            "def area(size):\n"
+            "    return size[0] * size[1]\n"
+            "\n"
+            "print(area([2, 3]))"
         ),
         message="TypeError: unhashable type: 'list'",
-        line=3,
-        meaning="A dict key must be unchangeable, and a list can change",
+        line=7,
+        meaning="cache keeps its answers in a dict keyed by the arguments, and a list can change, so it cannot be a key",
         decoys=(
-            "visited has to be created with dict()",
-            "True cannot be stored as a value",
-            "A key cannot hold more than one number",
+            "size[0] cannot be used inside a function",
+            "@cache only works on functions with no arguments",
+            "area has to be called with two separate numbers",
         ),
         fix=(
-            "A dict finds keys by their hash, which has to stay the same for "
-            "as long as the key is in there - so keys must be immutable, and "
-            "a list is not. A tuple holds the same two numbers and cannot "
-            "change: visited[(2, 3)] = True, or spot = (2, 3). Sets have the "
-            "same rule."
+            "@cache remembers each answer in a dict whose keys are the "
+            "arguments, and a dict finds keys by their hash, which has to stay "
+            "the same - so the arguments must be immutable, and a list is not. "
+            "Pass a tuple, which holds the same two numbers and cannot change: "
+            "area((2, 3)). Dict keys and set members have the same rule."
         ),
     ),
     _c(
