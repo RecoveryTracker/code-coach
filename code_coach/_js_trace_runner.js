@@ -366,9 +366,11 @@ function isOurs(frame) {
   return scriptIds.has(frame.location.scriptId);
 }
 
-// The URL the inspector reports is a file:// URL with forward slashes, which
-// on Windows is not the path we were handed.
-const scriptUrl = "file:///" + scriptName.replace(/\\/g, "/");
+// The URL the inspector reports is a file:// URL, which is not the path we
+// were handed. pathToFileURL builds it on every system: "file:///C:/..." on
+// Windows, "file:///tmp/..." on Linux (prefixing "file:///" by hand gave
+// "file:////tmp/..." there, so no breakpoint bound and nothing was traced).
+const scriptUrl = require("node:url").pathToFileURL(scriptName).href;
 
 session.on("Debugger.scriptParsed", ({ params }) => {
   if (!params.url) return;
