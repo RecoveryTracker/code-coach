@@ -1,7 +1,8 @@
 """Workbook: Backspace in a line's leading spaces takes back a whole indent.
 
 web/src/lib/workbookIndent.ts (pure) is bundled with the esbuild in web/node_modules and run in node. The expected
-texts are written out by hand below: four spaces is one indent, so Backspace goes back to the previous multiple of four.
+texts are written out by hand below: four spaces is one indent, so Backspace in leading spaces goes back to the previous multiple of four, and after code
+it takes back up to four spaces (what one Tab put in).
 """
 
 from __future__ import annotations
@@ -34,6 +35,10 @@ CASES = [
     ("three spaces", "   ", 3, 3),
     ("one space", " ", 1, 1),
     ("text before caret", "if x:\n    print", 15, 15),
+    ("tab after code", 'console.log("Code Coach");    ', 30, 30),
+    ("two tabs after code", "print(1)        ", 16, 16),
+    ("one space after code", "a = 1 ", 6, 6),
+    ("three spaces after code", "x   ", 4, 4),
     ("caret mid-indent before text", "    print(1)", 4, 4),
     ("selection", "        ", 2, 8),
     ("start of text", "    ", 0, 0),
@@ -47,6 +52,10 @@ EXPECTED = {
     "three spaces": {"text": "", "caret": 0},
     "one space": None,  # an ordinary one-character delete does it
     "text before caret": None,
+    "tab after code": {"text": 'console.log("Code Coach");', "caret": 26},
+    "two tabs after code": {"text": "print(1)    ", "caret": 12},
+    "one space after code": None,
+    "three spaces after code": {"text": "x", "caret": 1},
     "caret mid-indent before text": {"text": "print(1)", "caret": 0},
     "selection": None,
     "start of text": None,

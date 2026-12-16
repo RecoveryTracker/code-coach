@@ -783,7 +783,7 @@ export default function Workbook({ language }: Props) {
           <div className="wb-actions">
             <button
               type="button"
-              className={`ws-btn primary${result ? " on" : ""}`}
+              className={`ws-btn${result ? " primary on" : ""}`}
               onClick={() => (result ? setResult(null) : void check())}
               disabled={checking || !code.trim()}
               aria-pressed={!!result}
@@ -896,14 +896,14 @@ export default function Workbook({ language }: Props) {
             ) : null}
             <button
               type="button"
-              className="ws-btn"
+              className={`ws-btn${revealed ? " primary" : ""}`}
               onClick={() => setRevealed((r) => !r)}
             >
               {revealed ? "Hide answer" : "Show answer"}
             </button>
             <button
               type="button"
-              className={`ws-btn${tabIndents ? " primary" : ""}`}
+              className={`ws-btn${tabIndents ? "" : " primary"}`}
               onClick={toggleTab}
               aria-pressed={tabIndents}
               title={
@@ -914,21 +914,25 @@ export default function Workbook({ language }: Props) {
             >
               {tabIndents ? "Tab: indents" : "Tab: moves on"}
             </button>
-            {tabIndents ? (
-              <button
-                type="button"
-                className="ws-btn"
-                onClick={toggleBackspace}
-                aria-pressed={backspaceIndents}
-                title={
-                  backspaceIndents
-                    ? "Backspace in the spaces at the start of a line takes back a whole indent, like most code editors. Click for one space a press."
+            {/* Always on screen, so the row does not jump when Tab is
+                switched; greyed out while Tab moves on, because then Tab
+                puts no spaces in for Backspace to take back. */}
+            <button
+              type="button"
+              className={`ws-btn${backspaceIndents ? "" : " primary"}`}
+              onClick={toggleBackspace}
+              disabled={!tabIndents}
+              aria-pressed={backspaceIndents}
+              title={
+                !tabIndents
+                  ? "Only matters while Tab indents: switch Tab to indents to use it."
+                  : backspaceIndents
+                    ? "Backspace takes back a whole Tab's worth of spaces, like most code editors. Click for one space a press."
                     : "Backspace takes back one space a press, like Vim or nano. Click to take back a whole indent."
-                }
-              >
-                {backspaceIndents ? "Backspace: whole indent" : "Backspace: one space"}
-              </button>
-            ) : null}
+              }
+            >
+              {backspaceIndents ? "Backspace: whole indent" : "Backspace: one space"}
+            </button>
           </div>
 
           {costOpen && page.cost ? (
