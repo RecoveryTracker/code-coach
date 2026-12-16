@@ -495,7 +495,7 @@ negative is true
         detect=(r"[\w)\]][ \t]*(?:==|!=|<=|>=)[ \t]*[\w(\-'\"]",),
         rules=(
             r"= stores a value, == compares: if (x = 5) assigns 5 and is always true.",
-            r"Chains do not work as in maths: 20 < x < 30 means (20 < x) < 30, a 0 or 1 compared with 30, which is always true. clang refuses to compile it; write x > 20 && x < 30.",
+            r"Chains do not work as in maths: 20 < x < 30 means (20 < x) < 30, a 0 or 1 compared with 30, which is always true. clang refuses to compile it and gcc warns; write x > 20 && x < 30.",
             r"Comparing two strings (char pointers) with == compares ADDRESSES, not text: use strcmp(a, b) == 0.",
             r"Comparing floating-point numbers with == is fragile; mixing signed and unsigned converts the signed one.",
         ),

@@ -3595,10 +3595,11 @@ C_RULE_CHECKS: list[tuple[str, str, str]] = [
         if (!0.0) t += 8;
         printf("%d\n", t);
      """, "15"),
-    ("comparison: a chain like 20 < x < 30 is refused by clang", r"""
+    # Compiler-bound on purpose (the card names both): clang refuses it, gcc builds it - (20 < 50) < 30 is 1 < 30.
+    ("comparison: a chain like 20 < x < 30 is refused by clang and built by gcc", r"""
         int x = 50;
         printf("%d\n", 20 < x < 30);
-     """, "CE"),
+     """, "clang:CE gcc:1"),
     ("comparison: (20 < x) < 30 is always true", r"""
         int x = 50;
         printf("%d %d\n", (20 < x) < 30, x > 20 && x < 30);
@@ -4492,6 +4493,10 @@ C_WARNING_CHECKS: list[tuple[str, str, str]] = [
     ("compiler-warning: a printf format that does not match the argument warns", r"""
         printf("%d\n", 1.5);
      """, "format"),
+    ("comparison: gcc warns about a chain like 20 < x < 30", r"""
+        int x = 50;
+        printf("%d\n", 20 < x < 30);
+     """, "gcc:parentheses"),
 ]
 
 #: Programs that do something undefined, held to clang's undefined-behaviour sanitizer (name, program, what it says).
@@ -5129,7 +5134,18 @@ def _dedented(programs) -> list[str]:
     return [textwrap.dedent(p).strip("\n") for p in programs]
 
 
+def _for_this_compiler(expected: str) -> str | None:
+    """`clang:A gcc:B` picks the half for the compiler the oracle builds with (clang when it is installed, else gcc);
+    None when the check has no half for it. Anything else is the same everywhere."""
+    if not expected.startswith(("clang:", "gcc:")):
+        return expected
+    mine = "clang" if c_oracle.CLANG else "gcc"
+    halves = dict(part.split(":", 1) for part in expected.split())
+    return halves.get(mine)
+
+
 def _c_matches(expected: str, got: str) -> bool:
+    expected = _for_this_compiler(expected) or ""
     if expected == "CE":
         return "COMPILE ERROR" in got  # clang refuses; MSVC may accept, which shows as BUILDS DIFFER holding one
     if expected == "DIFFER":
@@ -5178,7 +5194,12 @@ def test_the_c_rules_hold_in_real_c(index):
 @pytest.mark.parametrize("index", range(len(C_WARNING_CHECKS)), ids=[c[0][:60] for c in C_WARNING_CHECKS])
 def test_the_c_warnings_the_rules_promise_really_happen(index):
     name, _program, flag = C_WARNING_CHECKS[index]
-    assert flag in c_warning_results()[index].warnings, (name, c_warning_results()[index])
+    flag = _for_this_compiler(flag)
+    if flag is None:
+        pytest.skip(f"{name}: not this compiler's warning")
+    # gcc spells some flags with a level marker ("-Wformat=" where clang says "-Wformat"): the same warning.
+    seen = {w.rstrip("=") for w in c_warning_results()[index].warnings}
+    assert flag in seen, (name, c_warning_results()[index])
 
 
 @pytest.mark.skipif(not c_oracle.sanitizer_available(), reason="needs clang's sanitizers")
