@@ -14,7 +14,15 @@ export interface QuestObjective {
   name: string;
   /** The tab it is played on. */
   mode: string;
+  /** 0-3: a check per third of a Workbook page or Concepts topic, per good Brain Drills round (no misses, or misses fixed; the third needs a perfect one) or pass, all three for a flag. */
+  checks: number;
+  /** All three checks. */
   done: boolean;
+  /** Workbook only: exercises solved on the page, and how many it has. */
+  solved?: number;
+  of?: number;
+  /** History only: the day it was last played ("" when the mode keeps no date). */
+  last?: string;
 }
 
 export interface QuestChapter {
@@ -23,6 +31,8 @@ export interface QuestChapter {
   objectives: QuestObjective[];
   done: number;
   total: number;
+  checks: number;
+  max_checks: number;
 }
 
 export interface Quest {
@@ -35,14 +45,69 @@ export interface Quest {
   done: number;
   total: number;
   current_chapter: number;
-  /** The first objective not done yet, or null when the quest is complete. */
+  /** The first objective with no check yet (then the first short of three), or null when the quest is complete. */
   next: string | null;
+  checks: number;
+  max_checks: number;
 }
 
 export interface QuestLog {
   quests: Quest[];
   /** The app's language now, so Go knows when it has to switch first. */
   language: string;
+}
+
+/** What has been played, grouped like the quest log (GET /api/quests/history). */
+export interface HistoryGroup {
+  /** The quest's id; "" for Elsewhere. */
+  id: string;
+  title: string;
+  chapters: { name: string; objectives: QuestObjective[] }[];
+}
+
+export interface QuestHistory {
+  groups: HistoryGroup[];
+  max_checks: number;
+  language: string;
+}
+
+export const MAX_CHECKS = 3;
+
+/** The three marks, earned first: [true, true, false] for two checks. */
+export function checkMarks(checks: number, max = MAX_CHECKS): boolean[] {
+  return Array.from({ length: max }, (_, i) => i < checks);
+}
+
+/** The thirds a page or topic of n things checks at: ceil(n/3), ceil(2n/3), n (the server's rule). */
+export function thresholds(n: number, max = MAX_CHECKS): number[] {
+  if (n <= 0) return [];
+  return Array.from({ length: max }, (_, i) => Math.ceil((n * (i + 1)) / max));
+}
+
+/** Said for screen readers and on hover: "2 of 3 checks", with the Workbook's next step when there is one. */
+export function checksLine(o: QuestObjective): string {
+  const base = `${o.checks} of ${MAX_CHECKS} checks`;
+  if (o.kind !== "workbook" || o.of === undefined || o.solved === undefined) return base;
+  const nextAt = thresholds(o.of).find((t) => t > (o.solved ?? 0));
+  const solved = `${o.solved} of ${o.of} exercises solved`;
+  return nextAt === undefined ? `${base} - ${solved}` : `${base} - ${solved}, next check at ${nextAt}`;
+}
+
+/** "today", "yesterday", "3 days ago", or the date; "" when the mode keeps no date. Days are YYYY-MM-DD. */
+export function lastLine(day: string | undefined, today: string): string {
+  if (!day) return "";
+  const ms = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`);
+  if (Number.isNaN(ms)) return day;
+  const days = Math.round(ms / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 30) return `${days} days ago`;
+  return day;
+}
+
+/** How many items a history group lists. */
+export function groupCount(g: HistoryGroup): number {
+  return g.chapters.reduce((n, c) => n + c.objectives.length, 0);
 }
 
 export function percent(done: number, total: number): number {

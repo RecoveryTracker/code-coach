@@ -15,6 +15,7 @@ export const GROUP_ORDER = [
   "Memory",
   "Web",
   "Systems",
+  "Machine learning",
   "Versions & history",
   "Culture",
 ];

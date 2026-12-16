@@ -599,6 +599,7 @@ def solution(language: str, shape: str, args: dict) -> str | None:
         emit_pyscript,
         emit_pyweb,
         emit_pydata,
+        emit_pyml,
     )
 
     if emit_pg.handles(shape):
@@ -646,6 +647,8 @@ def solution(language: str, shape: str, args: dict) -> str | None:
         return emit_pyweb.solution(language, shape, args)
     if emit_pydata.handles(shape):
         return emit_pydata.solution(language, shape, args)
+    if emit_pyml.handles(shape):
+        return emit_pyml.solution(language, shape, args)
     if emit_rust3.handles(shape):
         return emit_rust3.solution(language, shape, args)
     if emit_topup.handles(shape):
@@ -865,6 +868,7 @@ def all_shape_ids() -> tuple[str, ...]:
         emit_pyscript,
         emit_pyweb,
         emit_pydata,
+        emit_pyml,
     )
 
     return (
@@ -940,4 +944,5 @@ def all_shape_ids() -> tuple[str, ...]:
         + emit_pyscript.SHAPE_IDS
         + emit_pyweb.SHAPE_IDS
         + emit_pydata.SHAPE_IDS
+        + emit_pyml.SHAPE_IDS
     )

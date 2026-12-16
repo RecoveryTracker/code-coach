@@ -193,7 +193,7 @@
 
 .ql-objectives li {
   display: grid;
-  grid-template-columns: 1.4em 1fr auto auto;
+  grid-template-columns: 3.6em 1fr auto auto;
   gap: 10px;
   align-items: center;
   padding: 4px 6px;
@@ -209,13 +209,65 @@
   color: var(--text-muted);
 }
 
-.ql-tick {
+/* Three checkmarks per objective (QuestChecks.tsx): earned ones lit, the rest a quiet dot. */
+.ql-checks {
+  display: inline-flex;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.ql-check {
+  display: inline-block;
+  width: 1.05em;
   text-align: center;
   color: var(--text-muted);
 }
 
-.ql-objectives li.done .ql-tick {
+.ql-check.on {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ql-objectives li.done .ql-check.on {
   color: var(--success);
+}
+
+/* History (QuestHistory.tsx). */
+.qh-group {
+  margin: 0 0 18px;
+}
+
+.qh-group h3 {
+  margin: 0 0 6px;
+}
+
+.qh-chapter {
+  margin: 8px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.qh-last {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.qh-list li {
+  grid-template-columns: 3.6em 1fr auto auto auto;
+}
+
+@media (max-width: 520px) {
+  .qh-list li {
+    grid-template-columns: 3.6em 1fr auto;
+  }
+
+  .qh-list li .ql-where,
+  .qh-list li .qh-last {
+    display: none;
+  }
 }
 
 .ql-where {
@@ -256,7 +308,7 @@
 
 @media (max-width: 520px) {
   .ql-objectives li {
-    grid-template-columns: 1.4em 1fr auto;
+    grid-template-columns: 3.6em 1fr auto;
   }
 
   .ql-objectives li .ql-where {

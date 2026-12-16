@@ -812,6 +812,8 @@ export type MarkupDrill = {
   done: number;
   last: string;
   level: number;
+  /** The drill read piece by piece: what each tag, rule and line of CSS does. */
+  explain: { kind: "HTML" | "CSS"; rows: CssExplainRow[] };
 };
 
 export type MarkupFamily = {

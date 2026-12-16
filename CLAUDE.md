@@ -114,8 +114,12 @@ Most modes take content as a new module plus a one-line registration:
   order: 168-177 regex, 178-187 data, 188-197 game math, 198-207 building a
   game, 208-217 async, 218-227 planets, 228-237 bodybuilding, 238-247 Node, 248-257 music, 258-267 cooking. The Python book is numbered
   on its own: its scripting pages (pathlib, argparse, files, JSON, csv, logging,
-  exit codes, http.server, asyncio) are 342-351, then web servers and HTTP (352-361) and data practice
-  (362-371) - the last base pages; Review pages are numbered after them.
+  exit codes, http.server, asyncio) are 342-351, then web servers and HTTP (352-361), data practice
+  (362-371) and machine learning from scratch (372-381: features, distance, k-NN, train/test, confusion matrix,
+  linear model, least squares, gradient descent, perceptron, k-means; plain Python, no numpy; `content_pyml.py`
+  deals each page's 20 rows from a fixed seed and keeps only rows `emit_pyml`'s exact-fraction oracle accepts, so
+  never change a seed once answers are saved; `tests/test_workbook_pyml.py`) - the last base pages; Review pages are
+  numbered after them. Concepts has the matching "Machine learning" heading (`bank_ml.py`).
 - **Magnets clues** (2026-12-05; the user said the puzzles gave too few clues, then shaped the hints): each stage shows
   "· N lines" and N empty slots; **Show the output** (button or O) reveals "It should print", hidden by default on
   every puzzle (the user found it distracting up front); **Hint** (button or H) marks ONE wrongly placed magnet per
@@ -873,6 +877,9 @@ WRITTEN, and the screen says so on parser questions), no weight for `:where()`, 
 and the rows and hints to not containing the expected value (it caught "Opens a div" answering "Tags shouted in
 capitals"). A new quiz using a new tag or property needs an entry in `ELEMENTS` / `PROPERTIES`. The meanings are prose,
 not oracle-checked.
+**Type it** has "Explain the code" too (`explain_drill`, `explain` on each `/api/drills` drill, rows shown by
+`WebExplainRows.tsx`, shared with Read it). Not a quiz, so its rows may say what the code does (`@media`, custom
+properties, `repeat(auto-fit, minmax())`); the test holds every drill's tags and declarations to a written meaning.
 
 ## Gotchas (the "<Language> Quiz" feed: 19 languages)
 
@@ -1260,7 +1267,7 @@ tests/test_concepts_progress.py   banks, headings, keys, the store, routes, ques
 - **Adding a topic**: a new `bank_<theme>.py` with `TOPICS = (Topic(..., group="..."),)`, an `order` no other topic
   uses, then `pytest tests/test_concepts.py tests/test_concepts_progress.py`.
 
-## Quests (Session's first tab)
+## Quests (the first tab: "Quests", mode id still `session`)
 
 Built 2026-12-06. The user never got on with the Session queue and pictured "the game Legend of Zelda when you're
 looking through the quests": goals made of PARTS of the existing material ("a beginner might have the first 25
@@ -1278,9 +1285,20 @@ tests/test_quests.py            every objective exists in its mode (and language
   so Go never switches the app for it; done when every question in the topic was revealed); `weblab`; and every Session source key (forms, predict,
   styles, drills, magnets, errors, trace, bughunt, regex, puzzles, cases, flutter, tickets). `MODES` maps a kind to its
   tab (a test holds every tab to `ModeBar.tsx`).
-- **Done is READ, never stored**: a Workbook page when EVERY exercise on it is solved; a Brain Drills activity when a
-  round of it was played in that language (`brain_drills.json` results); a Web Lab challenge when its flag was found;
-  a session kind when its count is >= 1. So playing an item anywhere ticks it here.
+- **Three checks, READ, never stored** (2026-12-16/17, the user's design; an objective is done with all three):
+  a Workbook page earns one per third of its exercises solved, rounded up (20: at 7, 14, 20); a Concepts topic one
+  per third of its questions revealed; a Web Lab flag all three; a session kind one per pass (its count). A Brain
+  Drills activity (`brain_checks`): one per GOOD round in that language - no misses, or misses fixed: every result
+  carries a `round` id and the browser posts `POST /api/brain/cleared {round}` when a retry ends with nothing missed,
+  which stamps `cleared` on that result - and the THIRD check also needs one round with no misses on the first try
+  ("you're allowed to have misses, but you have to have gone back and fixed them"; rounds saved before the ids have
+  none and stay unfixed). "Next" is the first objective with no check.
+- **The tab** (2026-12-17): the mode bar says "Quests"; the screen has ONE heading, "Quests", with a History toggle
+  button on the same line (blue while on) that swaps the quest log for `QuestHistory.tsx` (`/api/quests/history`:
+  only what you have played, grouped like the log, with checks, last day and Go; anything in no quest under
+  "Elsewhere"). The Session queue is HIDDEN, not deleted (no button leads to it; the user stopped using it, and it would
+  need reworking to come back). 34 quests: the original 8, 15 languages and 11 tracks (ML uses Workbook 372-381;
+  company-inspired tracks have descriptive names, e.g. "Aerospace and flight software").
 - **Go** (`lastKeys.aimQuest`): session kinds go through `aimAt` (the "last" keys); workbook / brain / weblab write a
   ONE-SHOT aim (`QUEST_AIM_KEYS`, read and removed by `takeAim` in `Workbook.tsx`, `BrainDrills.tsx` - starts the
   activity ahead of a saved round - and `WebLab.tsx`). An objective in another language switches the app first

@@ -538,7 +538,7 @@ _CLASSES = (
     (2, 7, 2, ((_E, "rocket", 40), (_P, "pilot", 3), (_N, "cloud", 11))),
     (10, 5, 1, ((_P, "dash", 0), (_E, "slow", 5))),
     (1, 2, 7, ((_N, "wall", 0), (_P, "ant", 2), (_E, "beetle", 30))),
-    (4, 1, 6, ((_P, "mario", 0), (_E, "goomba", 20), (_E, "koopa", 35), (_N, "pipe", 12))),
+    (4, 1, 6, ((_P, "jumper", 0), (_E, "walker", 20), (_E, "shell", 35), (_N, "pipe", 12))),
     (2, 2, 8, ((_P, "fox", 5), (_E, "hound", 40), (_N, "fence", 20))),
     (3, 6, 2, ((_E, "arrow", 18), (_P, "archer", 0), (_N, "target", 30))),
     (8, 3, 3, ((_P, "jet", 0), (_E, "drone", 60), (_N, "tower", 25))),

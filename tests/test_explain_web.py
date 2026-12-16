@@ -87,3 +87,30 @@ class Hints(unittest.TestCase):
         for q in css.quizzes():
             with self.subTest(q.id):
                 self.assertNotIn(q.expect, css.HINTS[q.family])
+
+
+class TypeItDrills(unittest.TestCase):
+    """Type it is not a quiz, so its rows may say what the code does; they must still cover all of it."""
+
+    def test_every_drill_gets_a_row_for_every_tag_rule_and_declaration(self):
+        from code_coach.explain_web import explain_drill
+        from code_coach.markup import drills
+
+        for d in drills():
+            with self.subTest(d.id):
+                e = explain_drill(d.code)
+                sources = " ".join(r["source"] for r in e["rows"])
+                if e["kind"] == "HTML":
+                    for tag in re.findall(r"<[!/]?[A-Za-z][^>]*>", d.code):
+                        self.assertIn(" ".join(tag.split()), " ".join(sources.split()))
+                else:
+                    for prop in re.findall(r"^\s*([-a-z]+)\s*:", d.code, re.M):
+                        self.assertIn(prop + ":", sources)
+                for r in e["rows"]:
+                    self.assertNotIn("an attribute of the element", r["text"], r)
+                    self.assertNotRegex(r["text"], r"^Sets the [-a-z]+ property", r)
+
+    def test_nested_media_rules_are_read(self):
+        rows = css_rows("@media (min-width: 600px) { .g { gap: 1px; } }")
+        self.assertEqual([r["depth"] for r in rows], [0, 1, 2])
+        self.assertIn("600px", rows[0]["text"])

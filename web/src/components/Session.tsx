@@ -22,6 +22,11 @@
  * Quests (the first tab, 2026-12-06): the user never got on with the queue and pictured a quest log instead - a goal
  * such as "Bug bounty hunter" cut into chapters of hand-picked objectives from every mode (QuestLog.tsx,
  * code_coach/quests). Queue and History are still one click away.
+ *
+ * 2026-12-16: the user said Quests had taken over the queue ("a better version of what queue was"), so the Session
+ * tab shows only Quests and History. History is now QuestHistory.tsx: what you played, grouped like the quest log.
+ * The queue below is HIDDEN, not deleted (no tab leads to it; a saved "queue" view opens Quests) - bring it back by
+ * adding "queue" to SHOWN, but it would need reworking first. SessionHistory.tsx (the old counts view) is unused.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -29,7 +34,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchQuests, fetchSession } from "../api";
 import QuestLog from "./QuestLog";
 import type { QuestLog as QuestLogData } from "../lib/quests";
-import SessionHistory from "./SessionHistory";
+import QuestHistory from "./QuestHistory";
 import { aimAt } from "../lastKeys";
 import type { Practice } from "../lastKeys";
 import type { Mode } from "./ModeBar";
@@ -42,8 +47,8 @@ const SIZES = [10, 20, 30];
 /** Which tab was showing: quests, queue or history. (A new key, so everyone meets the quest log first once.) */
 const VIEW_KEY = "code-coach:session-tab";
 type View = "quests" | "queue" | "history";
-const VIEWS: readonly View[] = ["quests", "queue", "history"];
-const VIEW_NAMES: Record<View, string> = { quests: "Quests", queue: "Queue", history: "History" };
+/** The tabs on screen. The queue is hidden for now (see the note at the top). */
+const SHOWN: readonly View[] = ["quests", "history"];
 
 /** Which ones have been opened this visit. */
 const VISITED_KEY = "code-coach:session-visited";
@@ -86,7 +91,7 @@ export default function Session({ go, onLanguage }: Props) {
   const [view, setView] = useState<View>(() => {
     try {
       const saved = localStorage.getItem(VIEW_KEY) as View | null;
-      return saved && VIEWS.includes(saved) ? saved : "quests";
+      return saved && SHOWN.includes(saved) ? saved : "quests";
     } catch {
       return "quests";
     }
@@ -107,6 +112,7 @@ export default function Session({ go, onLanguage }: Props) {
   }, [view]);
 
   useEffect(() => {
+    if (view !== "queue") return;
     let alive = true;
     fetchSession(size)
       .then((data) => alive && setQueue(data))
@@ -116,7 +122,7 @@ export default function Session({ go, onLanguage }: Props) {
     return () => {
       alive = false;
     };
-  }, [size]);
+  }, [size, view]);
 
   const open = useCallback(
     (item: SessionItem) => {
@@ -157,55 +163,41 @@ export default function Session({ go, onLanguage }: Props) {
     }
   };
 
-  const tabs = (
-    <div className="session-sizes session-tabs" role="tablist">
-      {VIEWS.map((v) => (
-        <button
-          key={v}
-          type="button"
-          role="tab"
-          aria-selected={view === v}
-          className={`ws-btn${view === v ? " on" : ""}`}
-          onClick={() => pickView(v)}
-        >
-          {VIEW_NAMES[v]}
-        </button>
-      ))}
-    </div>
-  );
-
-  if (view === "quests") {
+  /* One heading, "Quests", with a History switch on the same line (the user's design, 2026-12-17): on shows what
+     you have played, off goes back to the quest log. The queue has no way in for now (see the note at the top). */
+  if (view !== "queue") {
+    const history = view === "history";
     return (
       <div className="session-wrap">
         <header className="session-head">
           <div>
-            <h2>Quests</h2>
+            <div className="quests-title">
+              <h2>Quests</h2>
+              <button
+                type="button"
+                className={`ws-btn${history ? " primary on" : ""}`}
+                aria-pressed={history}
+                title={history ? "Back to the quest log" : "Everything you have played"}
+                onClick={() => pickView(history ? "quests" : "history")}
+              >
+                History
+              </button>
+            </div>
             <p className="lessons-intro">
-              Goals made of pieces from every mode. Pick a quest, then follow its next objective; the ticks come from
-              what each mode records, so playing an item anywhere counts here too.
+              {history
+                ? "Everything you have played, grouped like the quest log, with its checks and when you last played " +
+                  "it. Go opens it again."
+                : "Goals made of pieces from every mode. Pick a quest, then follow its next objective. Each objective " +
+                  "has three checks: a third of a page solved, a quiz passed, or a Brain Drills round with its misses " +
+                  "fixed earns one. Playing an item anywhere counts here too."}
             </p>
           </div>
-          <div className="session-controls">{tabs}</div>
         </header>
-        <QuestLog log={quests} error={questError} go={go} onLanguage={onLanguage} />
-      </div>
-    );
-  }
-
-  if (view === "history") {
-    return (
-      <div className="session-wrap">
-        <header className="session-head">
-          <div>
-            <h2>Session</h2>
-            <p className="lessons-intro">
-              How much of each practice you have touched, what is due for a
-              refresh, and what you did recently.
-            </p>
-          </div>
-          <div className="session-controls">{tabs}</div>
-        </header>
-        <SessionHistory go={go} />
+        {history ? (
+          <QuestHistory go={go} onLanguage={onLanguage} />
+        ) : (
+          <QuestLog log={quests} error={questError} go={go} onLanguage={onLanguage} />
+        )}
       </div>
     );
   }
@@ -233,7 +225,9 @@ export default function Session({ go, onLanguage }: Props) {
           </p>
         </div>
         <div className="session-controls">
-          {tabs}
+          <button type="button" className="ws-btn" onClick={() => pickView("quests")}>
+            Quests
+          </button>
           <span className="session-count">
             {done} of {queue.items.length} opened
           </span>

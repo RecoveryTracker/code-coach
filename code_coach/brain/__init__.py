@@ -32,6 +32,7 @@ import json
 import math
 import pkgutil
 import random
+import secrets
 from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
@@ -546,6 +547,10 @@ class Result:
     #: have no such field in the file and count as JavaScript; a "dart", "c" or "sql" round appears the first time one
     #: is played.
     language: str = "javascript"
+    #: An id for the round, so its misses can be marked fixed later (rounds saved before 2026-12-17 have none).
+    round: str = ""
+    #: The day every miss of this round was retried until right ("" = not yet, or nothing to fix).
+    cleared: str = ""
 
 
 def record(activity_id: str, seconds: float, errors: int, total: int, check_id: str = "",
@@ -558,12 +563,28 @@ def record(activity_id: str, seconds: float, errors: int, total: int, check_id: 
     errors = max(0, int(errors))
     total = max(1, int(total))
     result = Result((today or date.today()).isoformat(), activity_id, round(seconds, 2), errors, total,
-                    code_age(activity_id, seconds, errors, total, language), check_id, language)
+                    code_age(activity_id, seconds, errors, total, language), check_id, language,
+                    round=secrets.token_hex(8))
     state = _load()
     state["results"].append(asdict(result))
     state["results"] = state["results"][-2000:]
     _save(state)
     return result
+
+
+def clear_round(round_id: str, today: date | None = None) -> bool:
+    """Mark a round's misses as fixed (the player retried them until every one was right). Answers whether a round
+    with that id was found; clearing twice keeps the first day."""
+    if not round_id:
+        return False
+    state = _load()
+    for r in state["results"]:
+        if r.get("round") == round_id:
+            if not r.get("cleared"):
+                r["cleared"] = (today or date.today()).isoformat()
+                _save(state)
+            return True
+    return False
 
 
 def _groups(language: str) -> list[str]:
@@ -729,7 +750,8 @@ def record_shuffle(seconds: float, errors: int, total: int, activity_ids: list[s
     errors = max(0, int(errors))
     total = max(1, int(total))
     result = Result((today or date.today()).isoformat(), SHUFFLE_ID, round(seconds, 2), errors, total,
-                    shuffle_age(seconds, errors, total, list(activity_ids), language), "", language)
+                    shuffle_age(seconds, errors, total, list(activity_ids), language), "", language,
+                    round=secrets.token_hex(8))
     state = _load()
     state["results"].append(asdict(result))
     state["results"] = state["results"][-2000:]

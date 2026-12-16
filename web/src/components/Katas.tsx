@@ -491,7 +491,7 @@ print(${asCall(kata.name, pick.args)})
             <h4 className="wb-section-head">
               {family.name}
               <span className="wb-section-count">
-                {family.katas.length} katas
+                {family.katas.length} {family.katas.length === 1 ? "exercise" : "exercises"}
               </span>
             </h4>
             {family.katas.map((k) => (

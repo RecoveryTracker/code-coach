@@ -173,6 +173,7 @@ def expected_output(shape: str, args: dict) -> str:
         emit_pyscript,
         emit_pyweb,
         emit_pydata,
+        emit_pyml,
     )
 
     if emit_pg.handles(shape):
@@ -207,6 +208,8 @@ def expected_output(shape: str, args: dict) -> str:
         return emit_pyweb.expected_output(shape, args, _value)
     if emit_pydata.handles(shape):
         return emit_pydata.expected_output(shape, args, _value)
+    if emit_pyml.handles(shape):
+        return emit_pyml.expected_output(shape, args, _value)
     if emit_rust3.handles(shape):
         return emit_rust3.expected_output(shape, args, _value)
     if emit_topup.handles(shape):

@@ -24,7 +24,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { checkCss, fetchCssQuizzes } from "../api";
 import { award } from "../lib/momentum";
 import Drills from "./Drills";
-import type { CssCheck, CssExplainRow, CssList, CssQuiz } from "../types";
+import type { CssCheck, CssList, CssQuiz } from "../types";
+import ExplainRows from "./WebExplainRows";
 import { CSS_HALF_KEY, LAST_KEYS } from "../lastKeys";
 import NextButton from "./NextButton";
 
@@ -482,29 +483,6 @@ function StyleQuizzes({ tabs }: { tabs: React.ReactNode }) {
           </div>
         ) : null}
       </article>
-      </div>
-    </div>
-  );
-}
-
-/** One half of the page (HTML or CSS), a row per tag, text run, rule or declaration. */
-function ExplainRows({ title, rows }: { title: string; rows: CssExplainRow[] }) {
-  return (
-    <div>
-      <div className="explain-output-title">{title}</div>
-      <div className="explain-lines">
-        {rows.map((row, i) => (
-          <div
-            key={i}
-            className="explain-row css-explain-row"
-            style={{ paddingLeft: 10 + row.depth * 18 }}
-          >
-            <code className="explain-code" title={row.source}>
-              {row.source}
-            </code>
-            <span className="explain-text">{row.text}</span>
-          </div>
-        ))}
       </div>
     </div>
   );

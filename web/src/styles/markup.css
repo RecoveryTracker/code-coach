@@ -1152,3 +1152,15 @@
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+/* Quests: the heading with its History switch on the same line. */
+.quests-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quests-title h2 {
+  margin: 0;
+}

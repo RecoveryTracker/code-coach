@@ -29,6 +29,7 @@ import { award } from "../lib/momentum";
 import type { MarkupCheck, MarkupDrill, MarkupList } from "../types";
 import { LAST_KEYS } from "../lastKeys";
 import NextButton from "./NextButton";
+import ExplainRows from "./WebExplainRows";
 
 /** What you had typed, per drill, so leaving and coming back keeps it. */
 const DRAFT_KEY = "code-coach:drill-drafts";
@@ -83,6 +84,7 @@ export default function Drills() {
   const [result, setResult] = useState<MarkupCheck | null>(null);
   const [checking, setChecking] = useState(false);
   const [peeking, setPeeking] = useState(false);
+  const [explaining, setExplaining] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -255,6 +257,14 @@ export default function Drills() {
         <p className="wb-walkthrough-note">Type this</p>
         <pre className="predict-code drill-reference">{drill.code}</pre>
 
+        {/* Under the code it explains, so you can read the two side by
+            side before typing; it stays open from drill to drill. */}
+        {explaining ? (
+          <div className="explain-panel css-explain">
+            <ExplainRows title={drill.explain.kind} rows={drill.explain.rows} />
+          </div>
+        ) : null}
+
         {drill.wrapper ? (
           <details className="drill-wrapper">
             <summary>What it sits inside</summary>
@@ -352,6 +362,15 @@ export default function Drills() {
             title="Clear the box and go again — the next go is the point"
           >
             Again
+          </button>
+          <button
+            type="button"
+            className={explaining ? "ws-btn primary" : "ws-btn"}
+            onClick={() => setExplaining((open) => !open)}
+            aria-pressed={explaining}
+            title="What each tag, rule and line of CSS does"
+          >
+            {explaining ? "Hide explanation" : "Explain the code"}
           </button>
           <button
             type="button"

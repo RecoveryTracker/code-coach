@@ -9,13 +9,17 @@ drills instead of everything at once.
 Quests are FOUND BY FILE NAME: every `code_coach/quests/quest_*.py` with a `QUEST` (and an `ORDER`, lower first). A
 module that fails to import is skipped and named in `LOAD_ERRORS` (a test holds it empty).
 
-Progress is READ from what each mode already records - nothing is stored for quests themselves:
-- workbook   a page is done when every exercise on it is solved (progress.workbook_for(language))
-- brain      an activity is done when a round of it has been played in that language (brain_drills.json)
-- weblab     a challenge is done when its flag was found (weblab.json)
-- concepts   a topic is done when every question in it was revealed (concepts.json)
+Progress is READ from what each mode already records - nothing is stored for quests themselves. Every objective
+earns up to THREE checks (the user's design, 2026-12-16), and is done with all three:
+- workbook   a check per third of the page's exercises solved, rounded up (20 exercises: 7, 14, 20)
+- brain      a check per GOOD round of that activity in that language (brain_drills.json): one with no misses, or
+             one whose misses were then retried until right ("cleared"); the THIRD check also needs at least one
+             round with no misses on the first try (the user's rule, 2026-12-17)
+- weblab     a flag is found once, so it earns all three (weblab.json)
+- concepts   a check per third of the topic's questions revealed (concepts.json)
 - any Session source key (forms, predict, magnets, styles, drills, errors, trace, bughunt, regex, puzzles, cases,
-  flutter, tickets): done when its count is at least one.
+  flutter, tickets): a check per successful pass (its count), up to three.
+"Next" is the first objective with no check yet. `history()` lists everything played, grouped like the log.
 """
 
 from __future__ import annotations
@@ -79,9 +83,10 @@ def wb(language: str, *pages: str) -> list[Objective]:
     out: list[Objective] = []
     for p in pages:
         if "-" in p and p.replace("-", "").isdigit():
+            # By the page's own NUMBER, not its place in the list: some books skip numbers (C has no p.49-56).
             lo, hi = (int(x) for x in p.split("-"))
-            ids = _page_ids(language)
-            out += [Objective("workbook", ids[n - 1], language) for n in range(lo, hi + 1) if n - 1 < len(ids)]
+            out += [Objective("workbook", pid, language) for pid, page in _workbook_pages(language).items()
+                    if lo <= page["number"] <= hi]
         else:
             out.append(Objective("workbook", p, language))
     return out
@@ -180,12 +185,6 @@ def _brain_titles() -> dict[str, tuple[str, tuple[str, ...]]]:
     return {a.id: (a.title, tuple(a.languages)) for a in acts}
 
 
-def _brain_played() -> set[tuple[str, str]]:
-    from code_coach import brain as b
-
-    return {(r.get("activity", ""), r.get("language", "javascript")) for r in b._load()["results"]}
-
-
 def name_of(o: Objective) -> str | None:
     """The objective's name as its mode shows it; None when it does not exist (a test holds that for every quest).
 
@@ -207,35 +206,148 @@ def name_of(o: Objective) -> str | None:
     return names.get((o.kind, o.id, ""))
 
 
-def _done_checker(progress) -> Any:
-    from code_coach.session import SOURCES
-    from code_coach import weblab
+#: How many checkmarks an objective can earn.
+MAX_CHECKS = 3
 
-    counts = {s.key: getattr(progress, s.counts_attr)() for s in SOURCES}
-    solved = set(weblab.load()["solved"])
-    played = _brain_played()
-    from code_coach import concepts as c
-    from code_coach.concepts import store as concept_store
 
-    seen = set(concept_store.load()["seen"])
-    wb_done: dict[str, set[str]] = {}
+def thresholds(n: int) -> tuple[int, ...]:
+    """How many of n things earn the 1st, 2nd and 3rd check: each third, rounded up (20 -> 7, 14, 20; 6 -> 2, 4, 6;
+    1 -> 1, 1, 1). Nothing to do earns nothing."""
+    if n <= 0:
+        return ()
+    return tuple(-(-n * k // MAX_CHECKS) for k in range(1, MAX_CHECKS + 1))
 
-    def done(o: Objective) -> bool:
+
+def checks_for(done: int, n: int) -> int:
+    """Checks for `done` of `n`: one per third reached."""
+    return sum(1 for t in thresholds(n) if done >= t)
+
+
+def brain_checks(perfect: int, fixed: int) -> int:
+    """Checks for a Brain Drills activity: one per round with no misses (`perfect`) or whose misses were all retried
+    until right (`fixed`), up to three - but the third only once some round was perfect on the first try."""
+    return min(perfect + fixed, MAX_CHECKS if perfect else MAX_CHECKS - 1)
+
+
+class _Reader:
+    """What each mode has recorded, read once, answering for any objective: how many checks (0-3), whether it has
+    been touched at all, and when it was last played ("" when the mode keeps no date).
+
+    - workbook  a check per third of the page's exercises solved; no dates are kept for exercises
+    - brain     `brain_checks`: good rounds (perfect, or misses fixed); the third needs a perfect one
+    - concepts  a check per third of the topic's questions revealed
+    - weblab    a flag is captured once, so it earns all three
+    - every Session source (forms, predict, magnets...): a check per successful pass (its count), up to three
+    """
+
+    def __init__(self, progress) -> None:
+        from code_coach import concepts as c, weblab
+        from code_coach import brain as b
+        from code_coach.concepts import store as concept_store
+        from code_coach.session import SOURCES
+
+        self.progress = progress
+        self.counts = {s.key: getattr(progress, s.counts_attr)() for s in SOURCES}
+        self.lasts = {s.key: getattr(progress, s.last_attr)() for s in SOURCES}
+        self.solved: dict[str, str] = dict(weblab.load()["solved"])
+        self.rounds: dict[tuple[str, str], int] = {}
+        self.perfect: dict[tuple[str, str], int] = {}
+        self.fixed: dict[tuple[str, str], int] = {}
+        self.brain_last: dict[tuple[str, str], str] = {}
+        for r in b._load()["results"]:
+            key = (str(r.get("activity", "")), str(r.get("language", "javascript")))
+            self.rounds[key] = self.rounds.get(key, 0) + 1
+            if int(r.get("errors", 0) or 0) == 0:
+                self.perfect[key] = self.perfect.get(key, 0) + 1
+            elif r.get("cleared"):
+                self.fixed[key] = self.fixed.get(key, 0) + 1
+            self.brain_last[key] = max(self.brain_last.get(key, ""), str(r.get("day", "")))
+        self.seen: dict[str, str] = concept_store.load()["seen"]
+        self._c = c
+        self._wb: dict[str, set[str]] = {}
+
+    def _workbook(self, language: str) -> set[str]:
+        if language not in self._wb:
+            self._wb[language] = set(self.progress.workbook_for(language))
+        return self._wb[language]
+
+    def _concept_seen(self, topic_id: str) -> tuple[int, int, str]:
+        t = self._c.topic(topic_id)
+        if not t:
+            return 0, 0, ""
+        days = [self.seen[k] for k in (self._c.question_key(t.id, q.ask) for q in t.questions) if k in self.seen]
+        return len(days), len(t.questions), max(days, default="")
+
+    def solved_on(self, o: Objective) -> tuple[int, int]:
+        """(exercises solved, exercises on the page) for a Workbook objective."""
+        page = _workbook_pages(o.language).get(o.id)
+        if not page:
+            return 0, 0
+        mine = self._workbook(o.language)
+        return sum(1 for e in page["exercises"] if e in mine), len(page["exercises"])
+
+    def checks(self, o: Objective) -> int:
         if o.kind == "workbook":
-            if o.language not in wb_done:
-                wb_done[o.language] = set(progress.workbook_for(o.language))
-            page = _workbook_pages(o.language).get(o.id)
-            return bool(page) and all(e in wb_done[o.language] for e in page["exercises"])
+            return checks_for(*self.solved_on(o))
         if o.kind == "brain":
-            return (o.id, o.language) in played
+            return brain_checks(self.perfect.get((o.id, o.language), 0), self.fixed.get((o.id, o.language), 0))
         if o.kind == "weblab":
-            return o.id in solved
+            return MAX_CHECKS if o.id in self.solved else 0
         if o.kind == "concepts":
-            t = c.topic(o.id)
-            return bool(t) and all(c.question_key(t.id, q.ask) in seen for q in t.questions)
-        return counts.get(o.kind, {}).get(o.id, 0) > 0
+            seen, total, _ = self._concept_seen(o.id)
+            return checks_for(seen, total)
+        return min(self.counts.get(o.kind, {}).get(o.id, 0), MAX_CHECKS)
 
-    return done
+    def touched(self, o: Objective) -> bool:
+        """Played at all - even a page with one exercise solved, or a round with misses."""
+        if o.kind == "workbook":
+            return self.solved_on(o)[0] > 0
+        if o.kind == "brain":
+            return self.rounds.get((o.id, o.language), 0) > 0
+        if o.kind == "concepts":
+            return self._concept_seen(o.id)[0] > 0
+        return self.checks(o) > 0
+
+    def last(self, o: Objective) -> str:
+        if o.kind == "brain":
+            return self.brain_last.get((o.id, o.language), "")
+        if o.kind == "weblab":
+            return self.solved.get(o.id, "")
+        if o.kind == "concepts":
+            return self._concept_seen(o.id)[2]
+        if o.kind == "workbook":
+            return ""
+        return str(self.lasts.get(o.kind, {}).get(o.id, "") or "")
+
+    def everything_touched(self) -> list[Objective]:
+        """Every item played anywhere in the app, as objectives (for History's "Elsewhere")."""
+        out: list[Objective] = []
+        for language in sorted(getattr(self.progress, "workbook_done", {}) or {}):
+            mine = self._workbook(language)
+            if not mine:
+                continue
+            try:
+                pages = _workbook_pages(language)
+            except Exception:  # noqa: BLE001 - a language whose book is gone has nothing to list
+                continue
+            out += [Objective("workbook", pid, language) for pid, p in pages.items()
+                    if any(e in mine for e in p["exercises"])]
+        titles = _brain_titles()
+        out += [Objective("brain", a, lang) for (a, lang) in sorted(self.rounds)
+                if a in titles and lang in titles[a][1]]
+        for t in self._c.topics():
+            if self._concept_seen(t.id)[0]:
+                out.append(Objective("concepts", t.id, t.languages[0] if t.languages else ""))
+        out += [Objective("weblab", i) for i in sorted(self.solved)]
+        for kind, counts in self.counts.items():
+            out += [Objective(kind, i) for i, n in sorted(counts.items()) if n > 0]
+        return out
+
+
+def _done_checker(progress) -> Any:
+    """True when an objective has all its checks (kept for callers that only need yes or no)."""
+    reader = _Reader(progress)
+    return lambda o: reader.checks(o) >= MAX_CHECKS
 
 
 def _shown_language(o: Objective) -> str:
@@ -250,11 +362,39 @@ def _shown_language(o: Objective) -> str:
     return o.language
 
 
-def log(progress) -> dict[str, Any]:
-    """The whole quest log: every quest, its chapters and objectives with names, done marks and the next one."""
+def _item(o: Objective, reader: _Reader, key: str) -> dict[str, Any]:
     from code_coach.languages import get_language
 
-    done = _done_checker(progress)
+    lang = _shown_language(o)
+    checks = reader.checks(o)
+    item = {
+        "key": key, "kind": o.kind, "kind_name": KIND_NAMES[o.kind], "id": o.id,
+        "language": lang,
+        "language_name": get_language(lang).name if lang else "",
+        "name": _display_name(o) or o.id, "mode": MODES[o.kind],
+        "checks": checks, "done": checks >= MAX_CHECKS,
+    }
+    if o.kind == "workbook":
+        item["solved"], item["of"] = reader.solved_on(o)
+    return item
+
+
+def _display_name(o: Objective) -> str | None:
+    if o.kind == "concepts" and not o.language:
+        from code_coach import concepts as c
+
+        t = c.topic(o.id)
+        return t.name if t else None
+    return name_of(o)
+
+
+def log(progress) -> dict[str, Any]:
+    """The whole quest log: every quest, its chapters and objectives with names, checks and the next one.
+
+    An objective earns up to three checks; it is DONE with all three. "Next" is the first objective with no check
+    yet (you move on after a first pass, and come back for the rest). A quest is complete when everything is done.
+    """
+    reader = _Reader(progress)
     out = []
     for q in quests():
         chapters = []
@@ -262,26 +402,59 @@ def log(progress) -> dict[str, Any]:
         for ci, ch in enumerate(q.chapters):
             objectives = []
             for oi, o in enumerate(ch.objectives):
-                d = done(o)
-                lang = _shown_language(o)
-                item = {
-                    "key": f"{ci}.{oi}", "kind": o.kind, "kind_name": KIND_NAMES[o.kind], "id": o.id,
-                    "language": lang,
-                    "language_name": get_language(lang).name if lang else "",
-                    "name": name_of(o) or o.id, "mode": MODES[o.kind], "done": d,
-                }
-                if not d and next_up is None:
+                item = _item(o, reader, f"{ci}.{oi}")
+                if item["checks"] == 0 and next_up is None:
                     next_up = item["key"]
                 objectives.append(item)
             chapters.append({
                 "name": ch.name, "blurb": ch.blurb, "objectives": objectives,
                 "done": sum(1 for x in objectives if x["done"]), "total": len(objectives),
+                "checks": sum(x["checks"] for x in objectives), "max_checks": MAX_CHECKS * len(objectives),
             })
         total = sum(c["total"] for c in chapters)
         finished = sum(c["done"] for c in chapters)
-        current = next((i for i, c in enumerate(chapters) if c["done"] < c["total"]), len(chapters) - 1)
+        if next_up is None:  # every objective started: point at the first one still short of three checks
+            next_up = next((o["key"] for c in chapters for o in c["objectives"] if not o["done"]), None)
+        current = int(next_up.split(".")[0]) if next_up else len(chapters) - 1
         out.append({
             "id": q.id, "title": q.title, "goal": q.goal, "blurb": q.blurb, "after": q.after,
             "chapters": chapters, "done": finished, "total": total, "current_chapter": current, "next": next_up,
+            "checks": sum(c["checks"] for c in chapters), "max_checks": sum(c["max_checks"] for c in chapters),
         })
-    return {"quests": out}
+    return {"quests": out, "max_checks": MAX_CHECKS}
+
+
+def history(progress) -> dict[str, Any]:
+    """What has been played, grouped like the quest log: each quest's chapters with only the objectives you have
+    touched, then "Elsewhere" for everything played that no quest names. Each item carries its checks and the day it
+    was last played ("" when the mode keeps no date), newest first within a group."""
+    reader = _Reader(progress)
+    in_quests: set[tuple[str, str, str]] = set()
+    groups = []
+
+    def newest_first(items: list[dict]) -> list[dict]:
+        return sorted(items, key=lambda x: x["last"], reverse=True)  # stable: undated keep their order
+
+    for q in quests():
+        chapters = []
+        for ci, ch in enumerate(q.chapters):
+            items = []
+            for oi, o in enumerate(ch.objectives):
+                in_quests.add((o.kind, o.id, _shown_language(o)))  # a shared topic matches in any language
+                if reader.touched(o):
+                    items.append({**_item(o, reader, f"{ci}.{oi}"), "last": reader.last(o)})
+            if items:
+                chapters.append({"name": ch.name, "objectives": newest_first(items)})
+        if chapters:
+            groups.append({"id": q.id, "title": q.title, "chapters": chapters})
+
+    elsewhere: dict[str, list[dict]] = {}
+    for i, o in enumerate(reader.everything_touched()):
+        if (o.kind, o.id, _shown_language(o)) in in_quests:
+            continue
+        item = {**_item(o, reader, f"e.{i}"), "last": reader.last(o)}
+        elsewhere.setdefault(KIND_NAMES[o.kind], []).append(item)
+    if elsewhere:
+        groups.append({"id": "", "title": "Elsewhere", "chapters": [
+            {"name": name, "objectives": newest_first(items)} for name, items in sorted(elsewhere.items())]})
+    return {"groups": groups, "max_checks": MAX_CHECKS}

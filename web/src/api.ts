@@ -73,7 +73,7 @@ import type {
   WorkbookCheck,
   WorkbookData,
 } from "./types";
-import type { QuestLog } from "./lib/quests";
+import type { QuestHistory, QuestLog } from "./lib/quests";
 import type { ConceptMarks } from "./lib/concepts";
 
 /** The API restarts itself whenever a source file changes, which takes a second
@@ -267,6 +267,11 @@ export function fetchQuests(): Promise<QuestLog> {
   return request("/api/quests");
 }
 
+/** What has been played, grouped like the quest log, plus Elsewhere. */
+export function fetchQuestHistory(): Promise<QuestHistory> {
+  return request("/api/quests/history");
+}
+
 /** Brain Drills' home: activities, bests, stamps and code ages. */
 export function fetchBrain(language = "javascript"): Promise<BrainSummary> {
   return request(`/api/brain?language=${encodeURIComponent(language)}`);
@@ -302,8 +307,13 @@ export function postBrainResult(body: {
   language: string;
   /** A Shuffle round: each question's activity, in order. */
   activities?: string[];
-}): Promise<{ age: number; best: boolean }> {
+}): Promise<{ age: number; best: boolean; round?: string }> {
   return request("/api/brain/result", { method: "POST", body: JSON.stringify(body) });
+}
+
+/** Every miss of a saved round was retried until right: it now counts toward a quest's checks. */
+export function clearBrainRound(round: string): Promise<{ ok: boolean }> {
+  return request("/api/brain/cleared", { method: "POST", body: JSON.stringify({ round }) });
 }
 
 /** "Run it" for a Dart, C or SQL drill: the snippet is run for real by the server (Dart and C have no tracer, so they

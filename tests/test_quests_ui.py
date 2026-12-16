@@ -99,6 +99,27 @@ class QuestRules(unittest.TestCase):
                     ("whereLine", js), ("whereLine", lab))
         self.assertEqual(got, ["Go (switches to JavaScript)", "Go", "Go", "Workbook · JavaScript", "Web Lab"])
 
+    def test_three_checks(self):
+        # By hand: earned marks first; thirds rounded up, the same rule as the server's quests.thresholds.
+        got = calls(("checkMarks", 0), ("checkMarks", 2), ("checkMarks", 3),
+                    ("thresholds", 20), ("thresholds", 10), ("thresholds", 2), ("thresholds", 1), ("thresholds", 0))
+        self.assertEqual(got, [[False, False, False], [True, True, False], [True, True, True],
+                               [7, 14, 20], [4, 7, 10], [1, 2, 2], [1, 1, 1], []])
+
+    def test_checks_line_says_when_the_next_check_comes(self):
+        page = {**obj("0.0"), "checks": 1, "solved": 9, "of": 20}
+        full = {**obj("0.1"), "checks": 3, "solved": 20, "of": 20}
+        quiz = {**obj("0.2", kind="predict", kind_name="Predict"), "checks": 2}
+        got = calls(("checksLine", page), ("checksLine", full), ("checksLine", quiz))
+        self.assertEqual(got, ["1 of 3 checks - 9 of 20 exercises solved, next check at 14",
+                               "3 of 3 checks - 20 of 20 exercises solved", "2 of 3 checks"])
+
+    def test_last_line(self):
+        got = calls(("lastLine", "2026-12-16", "2026-12-16"), ("lastLine", "2026-12-15", "2026-12-16"),
+                    ("lastLine", "2026-12-01", "2026-12-16"), ("lastLine", "2026-10-01", "2026-12-16"),
+                    ("lastLine", "", "2026-12-16"), ("lastLine", None, "2026-12-16"))
+        self.assertEqual(got, ["today", "yesterday", "15 days ago", "2026-10-01", "", ""])
+
 
 if __name__ == "__main__":
     unittest.main()

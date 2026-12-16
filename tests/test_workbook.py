@@ -300,6 +300,7 @@ class ReferenceRunTests(unittest.TestCase):
         from code_coach.workbook.emit_pyscript import SHAPE_IDS as PYSCRIPT_SHAPES
         from code_coach.workbook.emit_pyweb import SHAPE_IDS as PYWEB_SHAPES
         from code_coach.workbook.emit_pydata import SHAPE_IDS as PYDATA_SHAPES
+        from code_coach.workbook.emit_pyml import SHAPE_IDS as PYML_SHAPES
         from code_coach.workbook.emit_python21 import SHAPE_IDS as PY21
 
         python_only = (
@@ -376,6 +377,7 @@ class ReferenceRunTests(unittest.TestCase):
             | set(PYSCRIPT_SHAPES)
             | set(PYWEB_SHAPES)
             | set(PYDATA_SHAPES)
+            | set(PYML_SHAPES)
         )
         shapes = {e.shape for _, e in _one_per_shape("dart")}
         self.assertEqual(shapes, set(all_shape_ids()) - python_only)

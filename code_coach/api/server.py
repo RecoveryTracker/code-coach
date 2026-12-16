@@ -49,6 +49,7 @@ from code_coach.api.schemas import (
     PyWebRequestRequest,
     PyWebStartRequest,
     PyWebStopRequest,
+    BrainClearedRequest,
     BrainResultRequest,
     BrainRunRequest,
     GotchaAnswerRequest,
@@ -1807,6 +1808,7 @@ def drill_list() -> dict:
     copying the thing in front of you, and hiding it would leave
     nothing to copy.
     """
+    from code_coach.explain_web import explain_drill
     from code_coach.markup import drill_families, drills
 
     saved = _store.load()
@@ -1826,6 +1828,7 @@ def drill_list() -> dict:
                         "done": counts.get(d.id, 0),
                         "last": last.get(d.id, ""),
                         "level": d.level,
+                        "explain": explain_drill(d.code),
                     }
                     for d in drills(family)
                 ],
@@ -2415,6 +2418,15 @@ def quest_log() -> dict:
     return {**quests.log(progress), "language": progress.language}
 
 
+@app.get("/api/quests/history")
+def quest_history() -> dict:
+    """What you have played, grouped like the quest log (plus "Elsewhere"), each with its checks and last day."""
+    from code_coach import quests
+
+    progress = _store.load()
+    return {**quests.history(progress), "language": progress.language}
+
+
 # ── Web Lab (code_coach/weblab) ──────────────────────────────
 
 
@@ -2666,7 +2678,7 @@ def brain_result(body: BrainResultRequest) -> dict:
         before = brain.summary(language=body.language)["shuffle"]["best"]
         result = brain.record_shuffle(body.seconds, body.errors, body.total, body.activities, body.language)
         best = before is None or (result.age, result.seconds) < (before["age"], before["seconds"])
-        return {"age": result.age, "best": best}
+        return {"age": result.age, "best": best, "round": result.round}
 
     if body.activity not in brain.ACTIVITIES_BY_ID:
         raise HTTPException(status_code=404, detail=f"Unknown activity {body.activity}")
@@ -2678,7 +2690,17 @@ def brain_result(body: BrainResultRequest) -> dict:
     result = brain.record(body.activity, body.seconds, body.errors, body.total, body.checkId,
                           language=body.language)
     best = before is None or (result.age, result.seconds) < (before["age"], before["seconds"])
-    return {"age": result.age, "best": best}
+    return {"age": result.age, "best": best, "round": result.round}
+
+
+@app.post("/api/brain/cleared")
+def brain_cleared(body: BrainClearedRequest) -> dict:
+    """Every miss of a round was retried until right: the round now counts toward a quest check."""
+    from code_coach import brain
+
+    if not brain.clear_round(body.round):
+        raise HTTPException(status_code=404, detail="No such round")
+    return {"ok": True}
 
 
 #: The longest snippet "Run it" will start (the drills' own programs are a few hundred characters).

@@ -2,7 +2,7 @@
  * The quest log: goal-shaped paths through the app's existing material (code_coach/quests).
  *
  * Quests down the left with a bar each; the chosen quest on the right - its goal, its chapters, and every objective
- * with a tick when done. The next objective is lit, with Go: Go points that mode at the item (lastKeys.aimQuest: a
+ * with its three checkmarks (QuestChecks.tsx: a check per third of a page, per good round or pass). The next objective is lit, with Go: Go points that mode at the item (lastKeys.aimQuest: a
  * session kind through aimAt, the same way Session's queue does) and opens its tab, switching the app's language first when the objective is in
  * another one. Done marks are read from what each mode records, so nothing here can drift from the real progress.
  * Rules in lib/quests.ts.
@@ -10,7 +10,6 @@
 
 import { useEffect, useState } from "react";
 
-import { aimQuest } from "../lastKeys";
 import {
   chapterState,
   countLine,
@@ -20,9 +19,9 @@ import {
   pickQuest,
   whereLine,
   type QuestLog as Log,
-  type QuestObjective,
 } from "../lib/quests";
 import type { Mode } from "./ModeBar";
+import { QuestChecks, useQuestGo } from "./QuestChecks";
 import "../styles/quests.css";
 
 const PICKED_KEY = "code-coach:quest-picked";
@@ -44,7 +43,7 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
     }
   });
   const [openChapter, setOpenChapter] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, start } = useQuestGo(go, log?.language, onLanguage);
 
   const shown = log ? pickQuest(log.quests, picked) : null;
   const quest = log?.quests.find((q) => q.id === shown) ?? null;
@@ -60,18 +59,6 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
       localStorage.setItem(PICKED_KEY, id);
     } catch {
       /* remembered for this visit only */
-    }
-  };
-
-  const start = async (o: QuestObjective) => {
-    if (busy || !log) return;
-    setBusy(true);
-    try {
-      if (o.language && o.language !== log.language && onLanguage) await onLanguage(o.language);
-      const mode = aimQuest(o.kind, o.id);
-      if (mode) go(mode);
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -94,7 +81,7 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
           >
             <span className="ql-quest-title">{q.title}</span>
             <span className="ql-bar" aria-hidden="true">
-              <span style={{ width: `${percent(q.done, q.total)}%` }} />
+              <span style={{ width: `${percent(q.checks, q.max_checks)}%` }} />
             </span>
             <span className="ql-quest-count">{countLine(q.done, q.total)}</span>
           </button>
@@ -148,11 +135,8 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
                         key={o.key}
                         className={`${o.done ? "done" : ""}${o.key === quest.next ? " next" : ""}`}
                       >
-                        <span className="ql-tick" aria-hidden="true">{o.done ? "✓" : "·"}</span>
-                        <span className="ql-obj-name">
-                          {o.name}
-                          <span className="ql-sr">{o.done ? " (done)" : ""}</span>
-                        </span>
+                        <QuestChecks o={o} />
+                        <span className="ql-obj-name">{o.name}</span>
                         <span className="ql-where">{whereLine(o)}</span>
                         <button
                           type="button"

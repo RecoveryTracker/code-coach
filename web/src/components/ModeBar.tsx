@@ -26,8 +26,8 @@ export const MODES = [
     /* First, because it answers the question you have when you sit
        down. Everything after it is for when you know what you want. */
     id: "session",
-    label: "Session",
-    title: "One queue across every practice — whatever you have done least",
+    label: "Quests",
+    title: "Goals made of pieces from every mode, and the history of what you have played",
   },
   {
     id: "typing",

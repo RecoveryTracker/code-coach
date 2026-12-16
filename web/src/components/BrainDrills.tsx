@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { fetchBrain, fetchBrainRound, fetchBrainShuffle, postBrainResult } from "../api";
+import { clearBrainRound, fetchBrain, fetchBrainRound, fetchBrainShuffle, postBrainResult } from "../api";
 import { takeAim } from "../lastKeys";
 import { award } from "../lib/momentum";
 import {
@@ -176,9 +176,11 @@ type Screen =
       checkId: string;
       checkLeft: string[];
       checkAges: number[];
+      /** The saved round's id ("" if the server gave none), so fixing its misses can be reported. */
+      round: string;
     }
   // Retry the ones you missed: PRACTICE (posts nothing, pays nothing, saves nothing), `tries` counts this one.
-  | { name: "retry"; activity: ActivityInfo; language: BrainLanguage; items: BrainItem[]; tries: number }
+  | { name: "retry"; activity: ActivityInfo; language: BrainLanguage; items: BrainItem[]; tries: number; round: string }
   | {
       name: "retryDone";
       activity: ActivityInfo;
@@ -187,6 +189,7 @@ type Screen =
       misses: Miss[];
       review: Reviewed[];
       tries: number;
+      round: string;
     };
 
 /** The home screen's sections: the server's heading order, then any other group, "More" last. */
@@ -340,7 +343,7 @@ export default function BrainDrills({
         if (s.checkId && s.checkLeft.length === 0) award("check_age", s.checkId);
         setScreen({
           name: "done", activity, seconds, misses, review, total, age: got.age, best: got.best,
-          checkId: s.checkId, checkLeft: s.checkLeft, checkAges: [...s.checkAges, got.age],
+          checkId: s.checkId, checkLeft: s.checkLeft, checkAges: [...s.checkAges, got.age], round: got.round ?? "",
         });
         load();
       } catch (e: unknown) {
@@ -426,11 +429,14 @@ export default function BrainDrills({
         activities={byId}
         shuffleGroups={pickedGroups}
         onQuit={() => setScreen({ name: "home" })}
-        onDone={(seconds, misses, _total, _final, review) =>
+        onDone={(seconds, misses, _total, _final, review) => {
+          // Every miss of the round is now right: it counts toward the quest's checks (a quest needs misses fixed).
+          if (misses.length === 0 && screen.round) void clearBrainRound(screen.round).catch(() => undefined);
           setScreen({
             name: "retryDone", activity: screen.activity, items: screen.items, seconds, misses, review, tries: screen.tries,
-          })
-        }
+            round: screen.round,
+          });
+        }}
       />
     );
   }
@@ -443,7 +449,7 @@ export default function BrainDrills({
         onRetry={() =>
           setScreen({
             name: "retry", activity: screen.activity, language, items: screen.misses.map((m) => m.item),
-            tries: screen.tries + 1,
+            tries: screen.tries + 1, round: screen.round,
           })
         }
         onAgain={() => start(screen.activity)}
@@ -475,6 +481,7 @@ export default function BrainDrills({
         onRetry={() =>
           setScreen({
             name: "retry", activity: screen.activity, language, items: screen.misses.map((m) => m.item), tries: 1,
+            round: screen.round,
           })
         }
         onHome={() => setScreen({ name: "home" })}

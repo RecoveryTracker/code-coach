@@ -813,6 +813,12 @@ class ErrorCheckResponse(BaseModel):
     fix: str = ""
 
 
+class BrainClearedRequest(BaseModel):
+    """A round whose misses were all retried until right (the id /api/brain/result answered)."""
+
+    round: str = ""
+
+
 class BrainResultRequest(BaseModel):
     """One finished round of a Brain Drills activity."""
 
