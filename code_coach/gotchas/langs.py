@@ -473,7 +473,10 @@ LANGS: tuple[Lang, ...] = (
         notes="Lua 5.4: print(a, b) separates with a TAB, so join values with .. or table.concat(t, \" \") to "
               "print one space-separated line; never use pairs()/next() over string keys (random order) nor "
               "print a table or function (addresses); integers vs floats (1 vs 1.0, 3 // 2 vs 3 / 2) is "
-              "trap material; os.* is off limits.",
+              "trap material; os.* is off limits. Cards must hold in Lua 5.4 AND 5.5: 5.5 prints a float with every "
+              "digit (0.1 + 0.2 is 0.30000000000000004, 5.4 said 0.3), so show non-exact floats with "
+              "string.format; a numeric for's variable is constant in 5.5 (assigning to it does not compile); "
+              "error(nil) raises \"<no error object>\" in 5.5; and # of a table with a nil hole is undefined.",
         reads_input=r"\bio\.(read|lines|stdin)\b",
     ),
     Lang(

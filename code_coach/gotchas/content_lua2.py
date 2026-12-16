@@ -31,18 +31,19 @@ ITEMS: tuple[Item, ...] = (
       float too and prints with a `.0`: `3.0 // 2` is 1.0. The exponent operator and exponent notation always
       produce floats."""),
 
-    q("math-type-and-conversion", r'''
+    q("math-type-and-conversion", r\'\'\'
         local t = { math.type(1), math.type(1.0), math.type("1"), math.type(2 ^ 31),
                     math.type(1 // 1), math.type(1 / 1), math.type(3 | 0) }
-        for i = 1, #t do t[i] = tostring(t[i]) end
+        for i = 1, 7 do t[i] = tostring(t[i]) end
         print(table.concat(t, " "))
-    ''', "integer float nil float integer float integer",
+    \'\'\', "integer float nil float integer float integer",
       ["integer integer nil integer integer integer integer", "integer float float float integer float integer",
        "integer float nil integer float float integer"],
       "^ and / always give floats; math.type of a string is nil because it is not a number",
-      """Lua 5.4 has two number subtypes. `2 ^ 31` and `1 / 1` are floats even though their values are whole,
+      """Lua has two number subtypes. `2 ^ 31` and `1 / 1` are floats even though their values are whole,
       while `//` and the bitwise operators keep integers. `math.type("1")` returns nil: only real numbers
-      have a subtype, and a numeric string is still a string."""),
+      have a subtype, and a numeric string is still a string. (The loop counts to 7, not `#t`: a table with
+      a nil inside has no reliable length.)"""),
 
     q("string-length-is-bytes", r'''
         local s = "h\u{e9}llo"
@@ -174,18 +175,17 @@ ITEMS: tuple[Item, ...] = (
       maximum gives -2. `1 << 63` sets only the sign bit. Shifting by 64 or more gives 0, and `>>` shifts in
       zeros, so -1 >> 1 is the maximum integer."""),
 
-    q("float-to-string", r'''
-        local v = { 1e15, 2 ^ 53, 0.1 + 0.2, 3.0, -0.0, 1e14, 10 / 2, 1e2, math.pi }
+    q("whole-floats-keep-their-point", r\'\'\'
+        local v = { 3 / 1, 7 // 2, 7.0 // 2, 2 ^ 2, 10 // 3 * 1.0, -7 // 2, 7 % -3, 1e2 }
         for i = 1, #v do v[i] = tostring(v[i]) end
         print(table.concat(v, " "))
-    ''', "1e+15 9.007199254741e+15 0.3 3.0 -0.0 1e+14 5.0 100.0 3.1415926535898",
-      ["1000000000000000 9007199254740992 0.30000000000000004 3 0 100000000000000 5 100 3.1415926535898",
-       "1e+15 9.007199254741e+15 0.3 3 0.0 1e+14 5 100 3.1415926535898",
-       "1e+15 9007199254740992.0 0.30000000000000004 3.0 -0.0 1e+14 5.0 100.0 3.141592653589793"],
-      "Floats print with 14 significant digits (%.14g) and get \".0\" only when they look like integers",
-      """Lua formats floats with `%.14g`, so 0.1 + 0.2 shows as 0.3 and 2^53 loses its last digits.
-      Anything from 1e14 up needs exponent notation at 14 digits. When the text would look like an integer,
-      Lua adds `.0`, which is why 3.0, 5.0 and 100.0 are not shown as plain integers."""),
+    \'\'\', "3.0 3 3.0 4.0 3.0 -4 -2 100.0",
+      ["3 3 3 4 3 -3 1 100", "3.0 3 3 4.0 3 -3 1 100.0", "3.0 3.5 3.5 4 3.0 -4 -2 100"],
+      "A float prints with .0 even when it is whole; // floors, and % takes the sign of the divisor",
+      """`/` and `^` always give floats, so 3 / 1 is 3.0 and 2 ^ 2 is 4.0, and a float keeps its `.0` when
+      printed so it is never mistaken for an integer. `//` floors: on integers it gives an integer (7 // 2
+      is 3, -7 // 2 is -4, rounding down), and a float on either side makes it a float. `%` follows the
+      divisor's sign, so 7 % -3 is -2. A literal written with an exponent, 1e2, is a float."""),
 
     q("float-keys-normalised", r'''
         local t = {}
@@ -262,20 +262,20 @@ ITEMS: tuple[Item, ...] = (
       second starts at 1.0 so every value is a float. A loop whose start is already past the limit does not
       run at all."""),
 
-    q("loop-variable-is-a-copy", r'''
-        local out = {}
+    q("loop-variable-is-fresh-each-pass", r\'\'\'
+        local fs = {}
         for i = 1, 3 do
-          i = i * 2
-          out[#out + 1] = i
+          fs[#fs + 1] = function() return i * 10 end
         end
         local n = 0
         repeat local done = n >= 2; n = n + 1 until done
-        print(table.concat(out, ",") .. " " .. n)
-    ''', "2,4,6 3", ["2,6 3", "2,4,6 2", "2,4 3"],
-      "Changing the loop variable does not change the iteration; locals in repeat are visible in until",
-      """The counter of a numeric `for` is a fresh local copy each time, so assigning to it only affects that
-      pass. In `repeat ... until` the condition can see the locals of the body, so the loop stops once `done`
-      is true, after `n` has reached 3."""),
+        print(fs[1]() .. "," .. fs[3]() .. " " .. n)
+    \'\'\', "10,30 3", ["30,30 3", "10,30 2", "30,30 2"],
+      "Each pass of a numeric for gets its own i, so closures keep their own value; until sees the body's locals",
+      """The counter of a numeric `for` is a fresh local in each pass, so the function made in the first pass
+      keeps i = 1 and the last keeps i = 3 - not the value the loop ended on. In `repeat ... until` the
+      condition can see the locals of the body, so the loop stops once `done` is true, after `n` has reached
+      3."""),
 
     # ── Medium: tables, patterns, metatables, errors ───────────────────────
     q("sort-default-orders", r'''
@@ -532,17 +532,18 @@ ITEMS: tuple[Item, ...] = (
       Integers and floats are both "number" (use `math.type` to tell them apart). Coroutines are "thread" and
       open files are "userdata"."""),
 
-    q("float-accumulation", r'''
+    q("float-accumulation", r\'\'\'
         local x = 0
         for i = 1, 10 do x = x + 0.1 end
-        print(tostring(x) .. " " .. tostring(x == 1) .. " " .. tostring(x < 1) ..
+        print(string.format("%.14g", x) .. " " .. tostring(x == 1) .. " " .. tostring(x < 1) ..
               " " .. string.format("%.17g", x))
-    ''', "1.0 false true 0.99999999999999989", ["1.0 true false 1", "0.9999999999999999 false true 0.99999999999999989",
-                                                "1.0 false true 1.0"],
-      "tostring shows 14 digits, so a value just below 1 prints as 1.0 but still differs from 1",
-      """Ten additions of 0.1 give 0.99999999999999989. `tostring` rounds to 14 significant digits and shows
-      1.0, but the comparisons use the exact value, so it is not equal to 1. `%.17g` reveals all the
-      digits."""),
+    \'\'\', "1 false true 0.99999999999999989", ["1 true false 1", "0.99999999999999989 false true 1",
+                                              "1 false false 0.99999999999999989"],
+      "Shown to 14 digits the sum looks like 1, but it is just below 1, so == 1 is false",
+      """Ten additions of 0.1 give 0.99999999999999989, because 0.1 has no exact binary form. Rounded to 14
+      significant digits (`%.14g`) that shows as 1, but comparisons use the exact value, so it is not equal
+      to 1 and is less than 1. `%.17g` reveals every digit. Compare floats with a tolerance, such as
+      math.abs(x - 1) < 1e-9."""),
 
     q("for-loop-near-maxinteger", r'''
         local n = 0

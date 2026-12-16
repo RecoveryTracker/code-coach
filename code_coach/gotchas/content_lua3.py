@@ -200,17 +200,18 @@ ITEMS: tuple[Item, ...] = (
       wrapping the call in a table constructor collects them all. `string.char()` with no arguments is the empty
       string, and `byte` past the end returns no value at all, which compares equal to nil."""),
 
-    q("integer-literal-overflow", r'''
+    q("integer-literal-overflow", r\'\'\'
+        local big = 9223372036854775808
         local r = { 0xffffffffffffffff, 9223372036854775807,
-                    9223372036854775808, math.type(9223372036854775808),
-                    tonumber("9223372036854775808"), 0x7fffffffffffffff + 1,
-                    0xA.8p0 }
+                    string.format("%.0f", big), math.type(big),
+                    math.type(tonumber("9223372036854775808")),
+                    0x7fffffffffffffff + 1, 0xA.8p0 }
         for i = 1, #r do r[i] = tostring(r[i]) end
         print(table.concat(r, " "))
-    ''', "-1 9223372036854775807 9.2233720368548e+18 float 9.2233720368548e+18 -9223372036854775808 10.5",
-      ["18446744073709551615 9223372036854775807 9.2233720368548e+18 float 9.2233720368548e+18 -9223372036854775808 10.5",
-       "-1 9223372036854775807 9223372036854775808 integer 9223372036854775808 9223372036854775808 10.5",
-       "-1 9223372036854775807 9.2233720368548e+18 float 9.2233720368548e+18 9.2233720368548e+18 10.5"],
+    \'\'\', "-1 9223372036854775807 9223372036854775808 float float -9223372036854775808 10.5",
+      ["18446744073709551615 9223372036854775807 9223372036854775808 float float -9223372036854775808 10.5",
+       "-1 9223372036854775807 9223372036854775808 integer integer 9223372036854775808 10.5",
+       "-1 9223372036854775807 9223372036854775808 float float 9223372036854775808 10.5"],
       "A decimal literal too big for 64 bits becomes a float, but a hex literal wraps around",
       """Decimal numerals that do not fit in an integer silently turn into floats, and `tonumber` follows the same
       rule. Hexadecimal integers wrap modulo 2^64, so `0xffffffffffffffff` is -1. Arithmetic on integers wraps
@@ -460,18 +461,20 @@ ITEMS: tuple[Item, ...] = (
       When it fails, the handler receives the error value and its return value ("Hxy") replaces it in the results.
       Counting the arguments of the second call shows that a trailing nil is passed on: 2."""),
 
-    q("pcall-of-error-without-a-message", r'''
-        local a = select("#", pcall(error))
-        local ok, e = pcall(error, nil)
-        local ok2, e2 = pcall(error, false)
-        print(a .. " " .. tostring(ok) .. tostring(e) .. " " .. tostring(e2) ..
-              " " .. type(select(2, pcall(error, 5))))
-    ''', "2 falsenil false number", ["1 falsenil false number", "2 falsenil nil string",
-                                     "2 truenil false number"],
-      "error accepts any value, even nil or false, and pcall still reports a failure",
-      """`error()` with no argument raises nil, so `pcall` returns two results: `false` and nil. `false` and a number
-      are raised unchanged too: only string messages get a position prefix, and only when the level says so. The
-      first result tells you that the call failed, never the type of the error value."""),
+    q("error-can-raise-any-value", r\'\'\'
+        local ok, e = pcall(error, { code = 2 })
+        local _, e2 = pcall(error, false)
+        local _, e3 = pcall(error, "boom", 0)
+        local kind = type(select(2, pcall(error, 5)))
+        print(tostring(ok) .. " " .. e.code .. " " .. tostring(e2) .. " " ..
+              e3 .. " " .. kind)
+    \'\'\', "false 2 false boom number", ["false 2 nil boom number", "true 2 false boom number",
+                                       "false 2 false boom string"],
+      "error accepts any value - a table, false, a number - and pcall hands it back unchanged",
+      """`error` can raise any value, and `pcall` returns `false` followed by that value as it was: a table keeps
+      its fields (e.code is 2), `false` stays false and 5 stays a number. Only a string message gets a position
+      prefix, and a level of 0 asks for none, so "boom" comes back bare. The first result says the call failed,
+      never what kind of error it was."""),
 
     q("utf8-codepoints-and-offsets", r'''
         local s = "h\u{e9}llo"

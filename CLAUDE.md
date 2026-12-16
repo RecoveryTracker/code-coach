@@ -1112,7 +1112,10 @@ Each deck was written against the real toolchain and the oracle caught these; th
   temp path, so a card that triggers one fails (`"a"++`, a multi-character string-offset write, `null` as an array offset,
   `${var}`, fractional float keys, `%` on floats, a bool-returning `usort` callback); skip version-dependent behaviour
   (`round()` changed in 8.4, `range("1","3")`, negative array keys); `echo` uses `precision=14`, `json_encode` the shortest
-  round trip; no `mbstring`. **Lua 5.4:** a string operand in a bitwise op is an error; print a comparison instead of
+  round trip; no `mbstring`. **Lua 5.4 and 5.5** (a card must hold in both; this Linux machine has 5.5): 5.5 prints floats with every digit
+  (`0.30000000000000004`, `9007199254740992.0`), so show a non-exact float with `string.format`; a `for` variable is
+  constant in 5.5; `error(nil)` gives `<no error object>`; `#t` of a table with a nil inside is undefined (a card that
+  relied on it printed 7 values in 5.4 and 2 in 5.5); a string operand in a bitwise op is an error; print a comparison instead of
   `inf`/`nan`; runtime errors carry the script path. **Dart:** `e.runtimeType` of a `TypeError` is the private
   `_TypeError` (use `e is TypeError`); `Future.catchError` throws if the handler's type does not match (use `.then<int>`).
 - **Zig:** literal-only arithmetic is folded at compile time (overflow, division, `if` on constants become compile errors),
