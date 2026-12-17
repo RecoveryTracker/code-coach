@@ -27,14 +27,16 @@ ITEMS: tuple[Item, ...] = (
       Multiplying a single by a double produces a double, and a ratio plus a float is a float, 0.75."""),
 
     q("float-printing-ranges", r'''
-        (format t "~a ~a ~a ~a~%"
-                1234567.0 12345678.0 0.001 0.0001)
+        (princ (string-upcase
+                (format nil "~a ~a ~a ~a"
+                        1234567.0 12345678.0 0.001 0.0001)))
+        (terpri)
     ''', "1234567.0 1.2345678E7 0.001 1.0E-4", ["1234567.0 12345678.0 0.001 0.0001",
       "1234567.0 1.2345678E7 1.0E-3 1.0E-4", "1.234567E6 1.2345678E7 0.001 0.0001"],
       "Floats switch to scientific notation at 10 million and below one thousandth",
       """The printer uses plain digits for values from 10^-3 up to but not including 10^7, so 1234567.0 and
       0.001 print as written. 12345678.0 is above the range and becomes 1.2345678E7, and 0.0001 is below it and
-      becomes 1.0E-4."""),
+      becomes 1.0E-4. (Whether the exponent letter is E or e is up to the Lisp, so the line is upcased.)"""),
 
     q("round-half-even", r'''
         (format t "~a~%"

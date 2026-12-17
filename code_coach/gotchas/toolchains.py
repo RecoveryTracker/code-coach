@@ -201,14 +201,12 @@ def _kotlin_plan(folder: Path, src: Path) -> Plan:
 
 
 def _swift_plan(folder: Path, src: Path) -> Plan:
-    home = engine._swift_home()
-    env = engine._swift_env(home) if home else None
-    if home is None or env is None:
+    found = engine.swift_toolchain()
+    if found is None:
         raise RunnerUnavailable("Swift is not installed, so it cannot be run here.")
-    swiftc = sorted((home / "Toolchains").glob("*/usr/bin/swiftc.exe"), reverse=True)[0]
+    swiftc, env, run_extra = found
     exe = _exe(folder)
-    run_env = _bare()
-    run_env["PATH"] = env["PATH"]  # the Swift runtime's DLLs sit beside the compiler
+    run_env = {**_bare(), **run_extra}  # Windows: the runtime's DLLs on PATH; Linux: LD_LIBRARY_PATH
     return Plan([str(exe)], run_env, build=_tool_build([str(swiftc), str(src), "-o", str(exe)], folder, exe, env))
 
 
@@ -389,8 +387,7 @@ def available(language: str) -> bool:
     if language == "kotlin":
         return engine._kotlin_parts() is not None
     if language == "swift":
-        home = engine._swift_home()
-        return home is not None and engine._swift_env(home) is not None
+        return engine.swift_toolchain() is not None
     if language == "dart":
         return engine.dart_available()
     if language == "csharp":

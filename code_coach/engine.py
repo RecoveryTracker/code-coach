@@ -277,6 +277,13 @@ def _interpreter_for(path: Path) -> list[str] | None:
                 "--load", str(path),
                 "--eval", "(quit)",
             ]
+        # Linux: SBCL is the packaged Common Lisp (pacman -S sbcl). --script runs the file with no REPL and no
+        # debugger: an error prints to stderr and the exit code is not 0. --dynamic-space-size because SBCL
+        # reserves over 1 GB of address space at start by default, more than the MEM_BYTES cap on a program, and
+        # dies before running a line ("Can't allocate 0x40000000 bytes for space 1"); 256 MB fits under the cap.
+        sbcl = _which("sbcl")
+        if sbcl:
+            return [sbcl, "--dynamic-space-size", "256MB", "--script", str(path)]
         return None
     if suffix == ".rb":
         ruby = _tool(
@@ -565,10 +572,25 @@ def _kotlin_parts() -> tuple[Path, Path, Path] | None:
     """The compiler, the standard library, and a JVM to run the result."""
     kotlinc = _tool("kotlinc", "kotlinc/bin/kotlinc.bat", "kotlinc/bin/kotlinc")
     java = _tool("java", "jdk-21.0.12.1+1/bin/java.exe", "jdk/bin/java.exe")
-    stdlib = _LOCAL_TOOLCHAINS / "kotlinc" / "lib" / "kotlin-stdlib.jar"
-    if not kotlinc or not java or not stdlib.exists():
+    stdlib = _kotlin_stdlib(kotlinc) if kotlinc else None
+    if not kotlinc or not java or stdlib is None:
         return None
     return Path(kotlinc), stdlib, Path(java)
+
+
+#: Where a distribution's Kotlin package keeps its jars (Arch: the `kotlin` package).
+_KOTLIN_SYSTEM_LIBS = (Path("/usr/share/kotlin/lib"),)
+
+
+def _kotlin_stdlib(kotlinc: str) -> Path | None:
+    """kotlin-stdlib.jar: in the lib folder of the compiler's own install (followed through a link, as Arch's
+    /usr/bin/kotlinc -> /usr/share/kotlin/bin/kotlinc is), else Arch's or our own toolchains folder."""
+    home = Path(kotlinc).resolve().parent.parent
+    for lib in (home / "lib", *_KOTLIN_SYSTEM_LIBS, _LOCAL_TOOLCHAINS / "kotlinc" / "lib"):
+        jar = lib / "kotlin-stdlib.jar"
+        if jar.is_file():
+            return jar
+    return None
 
 
 def _run_kotlin(path: Path, timeout: float) -> tuple[str, str, int]:
@@ -672,6 +694,34 @@ def _swift_env(home: Path) -> dict[str, str] | None:
     return env
 
 
+def swift_toolchain() -> tuple[Path, dict[str, str], dict[str, str]] | None:
+    """(swiftc, the environment to build in, what a built program's environment needs added), or None.
+
+    Windows: the installer's home (above). Linux and macOS: swiftc on PATH (the AUR's swift-bin puts it in
+    /usr/bin) or a toolchain unpacked into /opt/swift or ~/toolchains/swift; a program built there finds the Swift
+    runtime through LD_LIBRARY_PATH, which the bare environment programs run in would otherwise not have.
+    """
+    if not _IS_POSIX:
+        home = _swift_home()
+        env = _swift_env(home) if home else None
+        if home is None or env is None:
+            return None
+        swiftc = sorted((home / "Toolchains").glob("*/usr/bin/swiftc.exe"), reverse=True)[0]
+        return swiftc, env, {"PATH": env["PATH"]}  # the runtime's DLLs sit beside the compiler
+    found = _which("swiftc")
+    if not found:
+        for root in (Path("/opt/swift"), _LOCAL_TOOLCHAINS / "swift"):
+            if (root / "usr" / "bin" / "swiftc").is_file():
+                found = str(root / "usr" / "bin" / "swiftc")
+                break
+    if not found:
+        return None
+    swiftc = Path(found)
+    runtime = swiftc.resolve().parent.parent / "lib" / "swift" / "linux"
+    run_extra = {"LD_LIBRARY_PATH": str(runtime)} if runtime.is_dir() else {}
+    return swiftc, dict(os.environ), run_extra
+
+
 def _run_swift(path: Path, timeout: float) -> tuple[str, str, int]:
     """Build with swiftc and run what came out.
 
@@ -681,17 +731,15 @@ def _run_swift(path: Path, timeout: float) -> tuple[str, str, int]:
     its total fails there and builds fine. Building costs about half a
     second, which is cheaper than the interpreter was anyway.
     """
-    home = _swift_home()
-    env = _swift_env(home) if home else None
-    if home is None or env is None:
+    found = swift_toolchain()
+    if found is None:
         return (
             "",
             "Swift isn't installed, so this can't be compiled. The "
             "type-along drills still work — only Run needs the toolchain.",
             127,
         )
-    swiftc = sorted(
-        (home / "Toolchains").glob("*/usr/bin/swiftc.exe"), reverse=True)[0]
+    swiftc, env, run_extra = found
     exe = path.with_suffix(".exe")
     try:
         built = subprocess.run(
@@ -707,7 +755,7 @@ def _run_swift(path: Path, timeout: float) -> tuple[str, str, int]:
     try:
         ran = subprocess.run(
             [str(exe)], capture_output=True, timeout=timeout, **_TEXT_OUT,
-            stdin=subprocess.DEVNULL, env=env,
+            stdin=subprocess.DEVNULL, env={**env, **run_extra},
         )
         return _cap_output(ran.stdout), _cap_output(ran.stderr), ran.returncode
     except subprocess.TimeoutExpired:

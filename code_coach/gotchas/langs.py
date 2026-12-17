@@ -540,9 +540,10 @@ LANGS: tuple[Lang, ...] = (
             (r"get-universal-time|get-internal-(real|run)-time|get-decoded-time|\bsleep\b", "reads the clock"),
             (r"\bgetenv\b|\(read\b|\(read-line\b|\(read-char\b|\*standard-input\*|posix-argv", "reads the environment / input"),
             (r"\bsxhash\b|\bmaphash\b|being the hash-(keys|values)", "hash iteration order is implementation defined"),
-            (r"\bsb-|\bext:|\bsys:|\bjava:|\bjcall\b|\bjnew\b", "implementation specific (ABCL here)"),
+            (r"\bsb-|\bext:|\bsys:|\bjava:|\bjcall\b|\bjnew\b", "implementation specific (ABCL on Windows, SBCL on Linux)"),
         ),
-        notes="Runs on ABCL (JVM) with --batch: print with (format t \"~a~%\" ...) or (princ ...)/(terpri), "
+        notes="Runs on ABCL (JVM) with --batch on Windows and SBCL with --script on Linux, so a card must "
+              "print the same on both: print with (format t \"~a~%\" ...) or (princ ...)/(terpri), "
               "one line; floats are single-float by default (0.33333334 for (/ 1.0 3)) - the same on SBCL; "
               "hash-table iteration and SORT stability are implementation-defined (use stable-sort); no "
               "implementation extensions.",
