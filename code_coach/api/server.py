@@ -1370,12 +1370,12 @@ def _explain_with(body: ExplainRequest, lang, asked: str) -> ExplainResponse:
         )
 
     if lang.id in ("javascript", "typescript") and _is_react_code(body.code):
-        # JavaScript's reader does not know JSX: it read `<p>` as "is less than p is greater than". Saying so is
-        # better than a wrong walkthrough; the glossary's words still come (the handler adds them).
-        return ExplainResponse(
-            ok=False,
-            summary="This is React: Explain my code does not read JSX yet. The words below still apply.",
-        )
+        # JavaScript's reader does not know JSX (it read `<p>` as "is less than p is greater than"), so React code
+        # has a reader of its own: components, hooks and JSX, and a real run in headless Chrome for the output note
+        # (code_coach/explain_jsx.py).
+        from code_coach.explain_jsx import explain_jsx
+
+        return ExplainResponse(**explain_jsx(body.code or ""))
 
     if lang.id in ("dart", "c", "sql", "rust"):
         # Dart (and Flutter widget code), C, SQLite's SQL and Rust: read statement by statement, and run for real

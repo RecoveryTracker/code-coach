@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { answerGotcha, fetchGotchaNext, fetchGotchas, runGotcha } from "../api";
 import type { Syntax } from "../lib/codeColors";
+import { loadResumable, makeSnapshot, saveSnapshot, type QuizSnapshot } from "../lib/gotchaResume";
 import {
   CONFIDENCE_CHOICES,
   DEFAULT_CONFIDENCE,
@@ -246,12 +247,64 @@ export default function Gotchas({ language: picked }: { language?: string } = {}
       setLanguage(usable); // a remembered language this machine cannot run
       return;
     }
-    recent.current = [];
-    setDailyMode(false);
     const want = wantCard.current; // "Try again" on a card of another language: switch, then serve that card
     wantCard.current = "";
+    // Back from another tab (or a reload): the card you were on, as you left it (lib/gotchaResume.ts).
+    const saved = want ? null : loadResumable(language, Date.now());
+    if (saved) {
+      resume(saved);
+      return;
+    }
+    recent.current = [];
+    setDailyMode(false);
     void load(language, false, true, want);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language, offered, load]);
+
+  /** Put a saved place back on screen, then ask the server for today's numbers (and that the card still exists). */
+  const resume = (saved: QuizSnapshot) => {
+    const mine = ++requestId.current; // any card still on its way is not wanted now
+    recent.current = [...saved.recent];
+    setCard(saved.card);
+    setSummary(saved.result?.summary ?? saved.card.summary);
+    setChosen(saved.chosen);
+    setResult(saved.result);
+    setNote(saved.note);
+    setNoteOpen(saved.noteOpen);
+    setDailyMode(saved.daily);
+    setError("");
+    setLoading(false);
+    const lang = saved.language;
+    if (saved.result) {
+      fetchGotchas(lang)
+        .then((s) => {
+          if (!alive.current || mine !== requestId.current) return;
+          setSummary(s);
+          setStreak(s.streak);
+        })
+        .catch(() => undefined);
+      return;
+    }
+    // Not answered yet: fetch the same card by id (one of your own may have been deleted meanwhile).
+    fetchGotchaNext(lang, "", false, saved.card.id)
+      .then((c) => {
+        if (!alive.current || mine !== requestId.current) return;
+        setCard({ ...c, why_picked: saved.card.why_picked });
+        setSummary(c.summary);
+        setStreak(c.summary.streak);
+      })
+      .catch(() => {
+        if (alive.current && mine === requestId.current) void load(lang, false, true);
+      });
+  };
+
+  // Keep this language's place, so leaving the tab and coming back lands on the same card.
+  useEffect(() => {
+    if (!card || loading) return;
+    saveSnapshot(
+      makeSnapshot({ card, chosen, result, note, noteOpen, daily: dailyMode, recent: recent.current, now: Date.now() }),
+    );
+  }, [card, chosen, result, note, noteOpen, dailyMode, loading]);
 
   const pickLanguage = (next: GotchaLang) => {
     if (next === language) return;

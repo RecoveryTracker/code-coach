@@ -1061,6 +1061,16 @@ Added 2026-10-21 to strengthen the think-hard-then-read-why loop. None of it tou
   ever lists cards that have a record (already answered), never carries the answer key, includes your own cards on the same terms,
   and skips a record whose card no longer exists.
 
+### Picking up where you left off
+
+`web/src/lib/gotchaResume.ts` (2026-12-17; the user lost their place leaving the quiz to paste a line into Free mode):
+one snapshot per language of the card on screen, the answer and its reveal (only once the reveal came back), the
+reasoning being typed, Daily 5 mode and the last 10 cards shown. A module Map covers tab switches, localStorage
+(`code-coach:gotchas-place:<language>`) a reload or a new window; 12 hours, then dropped. On return the card is
+asked for again by id (a deleted card of your own falls back to a new deal); an answered one only refreshes the
+counts. Nothing is paid or counted twice: answers are already on the server. Rules tested in node by
+`tests/test_gotcha_resume.py`.
+
 ### The picker and the look
 
 - **The picker** (`GotchaLangMenu.tsx`; the rules are pure functions in `lib/gotchas.ts`, tested in node): up to 4 quick
@@ -1302,10 +1312,14 @@ tests/test_quests.py            every objective exists in its mode (and language
   button on the same line (blue while on) that swaps the quest log for `QuestHistory.tsx` (`/api/quests/history`:
   only what you have played, grouped like the log, with checks, last day and Go; anything in no quest under
   "Elsewhere"). The Session queue is HIDDEN, not deleted (no button leads to it; the user stopped using it, and it would
-  need reworking to come back). 40 quests: the original 8, 15 languages, 11 tracks (ML uses Workbook 372-381;
+  need reworking to come back). 46 quests: the original 8, 15 languages, 11 tracks (ML uses Workbook 372-381;
   company-inspired tracks have descriptive names, e.g. "Aerospace and flight software") and, 2026-12-17, six built from
   material no quest used (Debugging by eye, Logic and flow, Objects and identity, JavaScript under the hood, Python deep
-  dive, Strings and text). `wb()` takes a range "57-80" or one page number "69".
+  dive, Strings and text), then five more the same day (JavaScript projects: training, music and cooking; Regular
+  expressions from zero; The ticket queue; When game code breaks; Second looks), after which every Workbook page and
+  every Brain Drills activity is in a quest (Forms, part of Predict and Bug Hunt are not). `wb()` takes a range
+  "57-80" or one page number "69". A test that needs something in no quest takes it out of `quests()` itself
+  (`mock.patch.object`): there are no leftovers to rely on.
 - **Go** (`lastKeys.aimQuest`): session kinds go through `aimAt` (the "last" keys); workbook / brain / weblab write a
   ONE-SHOT aim (`QUEST_AIM_KEYS`, read and removed by `takeAim` in `Workbook.tsx`, `BrainDrills.tsx` - starts the
   activity ahead of a saved round - and `WebLab.tsx`). An objective in another language switches the app first
@@ -1365,8 +1379,16 @@ come from `web/node_modules`, and every React program runs in headless Chrome (`
   Slides (3 decks, ORDER 90-92, run by `tests/react_oracle.py` from `slide_runners.py`); Concepts (`bank_react.py`:
   React and React Native); Brain Drills JavaScript (`pack_reactcore.py`: What Shows, Log Order, Render Again?, Will It
   Render?; ids `rx_*`, `oracle="react"`, "Run it" posts language `react` to `/api/brain/run`); the React quest; and
-  the Canvas **React track** (below). Explain my code answers "does not read JSX yet" for React code but still gives
-  the Words used.
+  the Canvas **React track** (below).
+- **Explain my code for React** (`code_coach/explain_jsx.py`, 2026-12-17; `/api/explain` sends JavaScript or TypeScript
+  that `_is_react_code` to it). Line by line like `explain_js` (which it falls back to for plain JavaScript lines):
+  imports, components, every hook (an effect's list is read from the line that CLOSES it), setters and dispatch,
+  `ref.current`, JSX elements and attributes (a multi-line tag is tracked; `onClick={hello()}` is called out: it runs
+  while drawing), components and props, fragments, text, `{list.map}`, `{a && b}` (the 0 warning only when the left
+  side counts something), `{a ? b : c}`, nested tags. The sentences about React's behaviour are `FACTS`, each said once
+  per explanation, and `tests/test_explain_jsx.py` runs a program per fact in real React (a fact with no check fails).
+  Coverage: every line of every piece of React code in the app (`tests/jsx_corpus.py`) gets a specific row. The
+  output note is a real run (`NOTE_PROBE`: what it logged and what is on the page).
 - **Canvas React track** (`canvas/content_react.py`, 12 steps, a shopping list: JSX, props, lists and keys, state, a
   controlled input, add, update, remove, derived values, an effect + localStorage, undo, a sorted view). Steps have
   `surface="react"` and reuse the To-do page machinery: `dom.page` bundles App.jsx (`react/canvas.py`, cached) and

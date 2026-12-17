@@ -219,12 +219,22 @@ class ProgressTests(unittest.TestCase):
                     self.assertIn(o["mode"], MODES.values())
 
     def test_history_puts_what_no_quest_names_under_elsewhere(self):
-        named = {(o.kind, o.id, o.language) for q in quests.quests() for c in q.chapters for o in c.objectives}
-        loose = next(p for p in quests._workbook_pages("python") if ("workbook", p, "python") not in named)
+        # Quests grow until every page is in one, so the test takes a page out of them itself rather than hoping
+        # one is left over.
+        import dataclasses
+        from unittest import mock
+
+        loose = next(iter(quests._workbook_pages("python")))
+        gone = Objective("workbook", loose, "python")
+        without = tuple(
+            dataclasses.replace(q, chapters=tuple(
+                dataclasses.replace(c, objectives=tuple(o for o in c.objectives if o != gone)) for c in q.chapters))
+            for q in quests.quests())
         progress = active_store().load()
         progress.mark_workbook("python", quests._workbook_pages("python")[loose]["exercises"][0])
         active_store().save(progress)
-        hist = quests.history(active_store().load())
+        with mock.patch.object(quests, "quests", lambda: without):
+            hist = quests.history(active_store().load())
         self.assertEqual(hist["groups"][-1]["title"], "Elsewhere")
         items = [o for c in hist["groups"][-1]["chapters"] for o in c["objectives"]]
         self.assertEqual([(o["kind"], o["id"], o["language"]) for o in items], [("workbook", loose, "python")])

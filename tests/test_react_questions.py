@@ -83,16 +83,18 @@ class ReactTests(unittest.TestCase):
 class RouteTests(unittest.TestCase):
     """The routes, called directly the way the other route tests do."""
 
-    def test_explain_says_it_does_not_read_jsx_and_still_gives_the_words(self) -> None:
+    def test_explain_reads_jsx_and_still_gives_the_words(self) -> None:
         from code_coach.api import server
         from code_coach.api.schemas import ExplainRequest
 
         react = server.explain(ExplainRequest(
             code='export default function App() {\n  const n = 0;\n  return <p>{n && "new"}</p>;\n}',
             language="javascript")).model_dump()
-        self.assertFalse(react["ok"])
-        self.assertIn("does not read JSX", react["summary"])
-        self.assertEqual(react["lines"], [])
+        self.assertTrue(react["ok"])
+        self.assertIn("defines the component App", react["summary"])
+        self.assertEqual([r["line"] for r in react["lines"]], [1, 2, 3])
+        self.assertNotRegex(" ".join(r["text"] for r in react["lines"]), "less than|greater than")
+        self.assertIn("On the page it shows: <p>0</p>", react["output_notes"])
         self.assertIn("Falsy", [w["term"] for w in react["words"]])
         plain = server.explain(ExplainRequest(code="const n = 0;\nconsole.log(n < 1);", language="javascript"))
         self.assertTrue(plain.ok)
