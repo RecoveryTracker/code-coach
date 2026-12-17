@@ -31,12 +31,12 @@ ITEMS: tuple[Item, ...] = (
       float too and prints with a `.0`: `3.0 // 2` is 1.0. The exponent operator and exponent notation always
       produce floats."""),
 
-    q("math-type-and-conversion", r\'\'\'
+    q("math-type-and-conversion", r'''
         local t = { math.type(1), math.type(1.0), math.type("1"), math.type(2 ^ 31),
                     math.type(1 // 1), math.type(1 / 1), math.type(3 | 0) }
         for i = 1, 7 do t[i] = tostring(t[i]) end
         print(table.concat(t, " "))
-    \'\'\', "integer float nil float integer float integer",
+    ''', "integer float nil float integer float integer",
       ["integer integer nil integer integer integer integer", "integer float float float integer float integer",
        "integer float nil integer float float integer"],
       "^ and / always give floats; math.type of a string is nil because it is not a number",
@@ -175,11 +175,12 @@ ITEMS: tuple[Item, ...] = (
       maximum gives -2. `1 << 63` sets only the sign bit. Shifting by 64 or more gives 0, and `>>` shifts in
       zeros, so -1 >> 1 is the maximum integer."""),
 
-    q("whole-floats-keep-their-point", r\'\'\'
-        local v = { 3 / 1, 7 // 2, 7.0 // 2, 2 ^ 2, 10 // 3 * 1.0, -7 // 2, 7 % -3, 1e2 }
+    q("whole-floats-keep-their-point", r'''
+        local v = { 3 / 1, 7 // 2, 7.0 // 2, 2 ^ 2, 10 // 3 * 1.0,
+                    -7 // 2, 7 % -3, 1e2 }
         for i = 1, #v do v[i] = tostring(v[i]) end
         print(table.concat(v, " "))
-    \'\'\', "3.0 3 3.0 4.0 3.0 -4 -2 100.0",
+    ''', "3.0 3 3.0 4.0 3.0 -4 -2 100.0",
       ["3 3 3 4 3 -3 1 100", "3.0 3 3 4.0 3 -3 1 100.0", "3.0 3.5 3.5 4 3.0 -4 -2 100"],
       "A float prints with .0 even when it is whole; // floors, and % takes the sign of the divisor",
       """`/` and `^` always give floats, so 3 / 1 is 3.0 and 2 ^ 2 is 4.0, and a float keeps its `.0` when
@@ -262,7 +263,7 @@ ITEMS: tuple[Item, ...] = (
       second starts at 1.0 so every value is a float. A loop whose start is already past the limit does not
       run at all."""),
 
-    q("loop-variable-is-fresh-each-pass", r\'\'\'
+    q("loop-variable-is-fresh-each-pass", r'''
         local fs = {}
         for i = 1, 3 do
           fs[#fs + 1] = function() return i * 10 end
@@ -270,8 +271,8 @@ ITEMS: tuple[Item, ...] = (
         local n = 0
         repeat local done = n >= 2; n = n + 1 until done
         print(fs[1]() .. "," .. fs[3]() .. " " .. n)
-    \'\'\', "10,30 3", ["30,30 3", "10,30 2", "30,30 2"],
-      "Each pass of a numeric for gets its own i, so closures keep their own value; until sees the body's locals",
+    ''', "10,30 3", ["30,30 3", "10,30 2", "30,30 2"],
+      "Each pass of a for loop gets its own i, kept by its closure; until sees the body's locals",
       """The counter of a numeric `for` is a fresh local in each pass, so the function made in the first pass
       keeps i = 1 and the last keeps i = 3 - not the value the loop ended on. In `repeat ... until` the
       condition can see the locals of the body, so the loop stops once `done` is true, after `n` has reached
@@ -532,12 +533,13 @@ ITEMS: tuple[Item, ...] = (
       Integers and floats are both "number" (use `math.type` to tell them apart). Coroutines are "thread" and
       open files are "userdata"."""),
 
-    q("float-accumulation", r\'\'\'
+    q("float-accumulation", r'''
         local x = 0
         for i = 1, 10 do x = x + 0.1 end
-        print(string.format("%.14g", x) .. " " .. tostring(x == 1) .. " " .. tostring(x < 1) ..
+        local shown = string.format("%.14g", x)
+        print(shown .. " " .. tostring(x == 1) .. " " .. tostring(x < 1) ..
               " " .. string.format("%.17g", x))
-    \'\'\', "1 false true 0.99999999999999989", ["1 true false 1", "0.99999999999999989 false true 1",
+    ''', "1 false true 0.99999999999999989", ["1 true false 1", "0.99999999999999989 false true 1",
                                               "1 false false 0.99999999999999989"],
       "Shown to 14 digits the sum looks like 1, but it is just below 1, so == 1 is false",
       """Ten additions of 0.1 give 0.99999999999999989, because 0.1 has no exact binary form. Rounded to 14

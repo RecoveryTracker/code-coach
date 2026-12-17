@@ -200,7 +200,7 @@ ITEMS: tuple[Item, ...] = (
       wrapping the call in a table constructor collects them all. `string.char()` with no arguments is the empty
       string, and `byte` past the end returns no value at all, which compares equal to nil."""),
 
-    q("integer-literal-overflow", r\'\'\'
+    q("integer-literal-overflow", r'''
         local big = 9223372036854775808
         local r = { 0xffffffffffffffff, 9223372036854775807,
                     string.format("%.0f", big), math.type(big),
@@ -208,7 +208,7 @@ ITEMS: tuple[Item, ...] = (
                     0x7fffffffffffffff + 1, 0xA.8p0 }
         for i = 1, #r do r[i] = tostring(r[i]) end
         print(table.concat(r, " "))
-    \'\'\', "-1 9223372036854775807 9223372036854775808 float float -9223372036854775808 10.5",
+    ''', "-1 9223372036854775807 9223372036854775808 float float -9223372036854775808 10.5",
       ["18446744073709551615 9223372036854775807 9223372036854775808 float float -9223372036854775808 10.5",
        "-1 9223372036854775807 9223372036854775808 integer integer 9223372036854775808 10.5",
        "-1 9223372036854775807 9223372036854775808 float float 9223372036854775808 10.5"],
@@ -461,14 +461,14 @@ ITEMS: tuple[Item, ...] = (
       When it fails, the handler receives the error value and its return value ("Hxy") replaces it in the results.
       Counting the arguments of the second call shows that a trailing nil is passed on: 2."""),
 
-    q("error-can-raise-any-value", r\'\'\'
+    q("error-can-raise-any-value", r'''
         local ok, e = pcall(error, { code = 2 })
         local _, e2 = pcall(error, false)
         local _, e3 = pcall(error, "boom", 0)
         local kind = type(select(2, pcall(error, 5)))
         print(tostring(ok) .. " " .. e.code .. " " .. tostring(e2) .. " " ..
               e3 .. " " .. kind)
-    \'\'\', "false 2 false boom number", ["false 2 nil boom number", "true 2 false boom number",
+    ''', "false 2 false boom number", ["false 2 nil boom number", "true 2 false boom number",
                                        "false 2 false boom string"],
       "error accepts any value - a table, false, a number - and pcall hands it back unchanged",
       """`error` can raise any value, and `pcall` returns `false` followed by that value as it was: a table keeps
