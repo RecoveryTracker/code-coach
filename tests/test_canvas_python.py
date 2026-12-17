@@ -36,14 +36,7 @@ def passes(code: str, check: str) -> None:
     assert got.passed, got.message
 
 
-def pid_alive(pid: int) -> bool:
-    try:
-        import psutil
-
-        return psutil.pid_exists(pid)
-    except ImportError:  # pragma: no cover - psutil is not a dependency
-        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True).stdout
-        return str(pid) in out
+from tests.proc_util import pid_alive  # noqa: E402 - Windows and Linux alike
 
 
 def gone(pid: int, within: float = 5.0) -> bool:
@@ -574,7 +567,11 @@ def test_the_check_runs_in_an_empty_folder_with_a_bare_environment() -> None:
 import os
 expect(os.listdir('.') == [], os.listdir('.'))
 expect('CC_TEST_SECRET' not in os.environ, 'the server environment leaked in')
-expect(set(k.upper() for k in os.environ) <= {'SYSTEMROOT', 'PYTHONIOENCODING', 'TEMP', 'TMP'}, sorted(os.environ))
+expect(set(k.upper() for k in os.environ) <= {'SYSTEMROOT', 'PYTHONIOENCODING', 'TEMP', 'TMP', 'LC_CTYPE'},
+       sorted(os.environ))
+# LC_CTYPE is Python's own doing, not a leak: on Linux a Python started with no locale coerces it to UTF-8 and
+# sets LC_CTYPE (PEP 538). Only that coerced value is allowed.
+expect(os.environ.get('LC_CTYPE', 'C.UTF-8') in ('C.UTF-8', 'C.utf8', 'UTF-8'), os.environ.get('LC_CTYPE'))
 """
         passes("x = 1\n", check)
     finally:

@@ -155,6 +155,7 @@ class RouteTests(unittest.TestCase):
         return server.trace_check(
             TraceCheckRequest(trace_id=trace_id, answer=answer))
 
+    @unittest.skipUnless(dart_available(), "without Dart the Dart family is not served")
     def test_they_are_listed_in_the_dart_family(self) -> None:
         from code_coach.api import server
 

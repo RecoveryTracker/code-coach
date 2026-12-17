@@ -22,7 +22,9 @@ SETS = (("rust", "Rust", RUST_CRASHES), ("typescript", "TypeScript", TS_CRASHES)
 
 
 def _usable(language: str) -> bool:
-    return typescript_available() if language == "typescript" else shutil.which("rustc") is not None
+    from tests.toolchain import usable
+
+    return usable(language)
 
 
 class ShapeTests(unittest.TestCase):
@@ -36,7 +38,8 @@ class ShapeTests(unittest.TestCase):
             for c in items:
                 with self.subTest(crash=c.id):
                     self.assertEqual((c.language, c.family), (language, family))
-                    self.assertIs(crash(c.id), c)
+                    # Served where its toolchain is installed, hidden where it is not.
+                    self.assertIs(crash(c.id), c if _usable(language) else None)
                     self.assertLessEqual(len(c.numbered), 10)
                     self.assertGreaterEqual(c.line, 1)
                     self.assertLessEqual(c.line, len(c.numbered))
@@ -95,6 +98,9 @@ class RouteTests(unittest.TestCase):
 
         served = {f["name"]: f for f in server.error_list()["families"]}
         for language, family, items in SETS:
+            if not _usable(language):
+                self.assertNotIn(family, served)
+                continue
             with self.subTest(family=family):
                 rows = served[family]["crashes"]
                 self.assertEqual({r["id"] for r in rows}, {c.id for c in items})

@@ -476,9 +476,10 @@ def test_a_one_step_tool_leaves_no_process_or_folder_behind():
     _installed("csharp")
     import subprocess
 
+    from tests.proc_util import command_lines
+
     def servers() -> set[str]:
-        out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True).stdout
-        return {line for line in out.splitlines() if "VBCSCompiler" in line}
+        return {line for line in command_lines() if "VBCSCompiler" in line}
 
     temp = Path(tempfile.gettempdir())
     before_dirs, before_procs = {p.name for p in temp.glob("gotcha_run_*")}, servers()

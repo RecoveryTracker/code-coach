@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import unittest
 
+from tests.toolchain import usable
+
 from code_coach.engine import run_code
 from code_coach.kata.predict import PUZZLES, predict_families, puzzles
 
@@ -29,15 +31,9 @@ from code_coach.kata.predict import PUZZLES, predict_families, puzzles
 class PuzzleTests(unittest.TestCase):
     def test_the_language_agrees_with_every_written_answer(self) -> None:
         """Each snippet in its own language, which is now two of them."""
-        from code_coach.engine import c_available, dart_available, ruby_available
-
         for p in PUZZLES:
-            if p.language == "dart" and not dart_available():
-                continue  # Dart comes with Flutter; skipped, not failed
-            if p.language == "c" and not c_available():
-                continue
-            if p.language == "ruby" and not ruby_available():
-                continue
+            if not usable(p.language):
+                continue  # a toolchain that is not installed here is skipped, not failed
             with self.subTest(puzzle=p.id, language=p.language):
                 stdout, stderr, code = run_code(p.code, language=p.language)
                 self.assertEqual(code, 0, (stderr or stdout)[:300])
@@ -59,7 +55,8 @@ class PuzzleTests(unittest.TestCase):
             with self.subTest(puzzle=p.id):
                 self.assertTrue(p.name.strip())
                 self.assertTrue(p.why.strip())
-                self.assertIn(p.family, predict_families())
+                if usable(p.language):  # a family whose toolchain is missing is not offered
+                    self.assertIn(p.family, predict_families())
                 self.assertIn(
                     {"python": "print", "javascript": "console.log",
                      "dart": "print(", "c": "printf(",
@@ -88,7 +85,7 @@ class PuzzleTests(unittest.TestCase):
 
     def test_the_families_hold_every_puzzle_between_them(self) -> None:
         counted = sum(len(puzzles(f)) for f in predict_families())
-        self.assertEqual(counted, len(PUZZLES))
+        self.assertEqual(counted, len([p for p in PUZZLES if usable(p.language)]))
 
 
 class RouteTests(unittest.TestCase):
@@ -219,6 +216,6 @@ class LevelTests(unittest.TestCase):
         """
         in_file: list[str] = []
         for p in PUZZLES:
-            if p.family not in in_file:
+            if usable(p.language) and p.family not in in_file:
                 in_file.append(p.family)
         self.assertEqual(list(predict_families()), in_file)

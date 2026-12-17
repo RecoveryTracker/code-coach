@@ -36,11 +36,9 @@ def _run(code: str, language: str) -> str:
 
 
 def _usable(language: str) -> bool:
-    if language == "c":
-        return c_available()
-    if language == "cpp":
-        return cpp_available()
-    return language != "typescript" or typescript_available()
+    from tests.toolchain import usable
+
+    return usable(language)
 
 
 class ShapeTests(unittest.TestCase):
@@ -49,7 +47,8 @@ class ShapeTests(unittest.TestCase):
             for m in items:
                 with self.subTest(magnet=m.id):
                     self.assertEqual((m.language, m.family), (language, family))
-                    self.assertIs(magnet(m.id), m)
+                    # Served where its toolchain is installed, hidden where it is not.
+                    self.assertIs(magnet(m.id), m if _usable(language) else None)
         ids = [m.id for m in magnets()]
         self.assertEqual(len(ids), len(set(ids)))
 
@@ -115,6 +114,7 @@ class RouteTests(unittest.TestCase):
         served = {f["name"]: f for f in server.magnet_list()["families"]}
         for language, family, items in SETS:
             if not _usable(language):
+                self.assertNotIn(family, served)
                 continue
             with self.subTest(family=family):
                 rows = {r["id"]: r for r in served[family]["magnets"]}

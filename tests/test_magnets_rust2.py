@@ -12,6 +12,9 @@ from code_coach.engine import run_code
 from code_coach.magnets import magnet, same_pieces
 from code_coach.magnets.content_rust import RUST_MAGNETS
 from code_coach.magnets.content_rust2 import RUST_MAGNETS_2
+from tests.toolchain import usable
+
+RUST = usable("rust")
 
 
 def _run(code: str) -> str:
@@ -53,7 +56,7 @@ class ShapeTests(unittest.TestCase):
             self.assertTrue(m.id.startswith("magnet-rust2-"))
             self.assertNotIn(m.id, old)
             self.assertEqual((m.language, m.family), ("rust", "Rust"))
-            self.assertIs(magnet(m.id), m)
+            self.assertIs(magnet(m.id), m if RUST else None)  # hidden where rustc is not installed
         levels = [m.level for m in RUST_MAGNETS_2]
         self.assertEqual(levels, sorted(levels))
         self.assertEqual(set(levels), {1, 2, 3, 4, 5})
@@ -74,6 +77,7 @@ class ShapeTests(unittest.TestCase):
             self.assertNotIn("HashSet", m.code)
 
 
+@unittest.skipUnless(RUST, "needs rustc")
 class OutputTests(unittest.TestCase):
     def test_every_intended_order_prints_expect(self) -> None:
         for m in RUST_MAGNETS_2:
@@ -144,6 +148,7 @@ class OutputTests(unittest.TestCase):
                 self.assertEqual(_run(_order(m, idx)), m.expect)
 
 
+@unittest.skipUnless(RUST, "needs rustc: without it the Rust family is not served")
 class RegisteredTests(unittest.TestCase):
     def test_served_with_the_first_set(self) -> None:
         from code_coach.api import server

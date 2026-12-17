@@ -315,9 +315,7 @@ def heads(got, name):
     return [v for k, v in got["headers"] if k.lower() == name.lower()]
 
 
-def pid_alive(pid: int) -> bool:
-    out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True).stdout
-    return str(pid) in out
+from tests.proc_util import pid_alive  # noqa: E402 - Windows and Linux alike
 
 
 def gone(pid: int, within: float = 5.0) -> bool:

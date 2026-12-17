@@ -210,13 +210,13 @@ class CatalogueTests(unittest.TestCase):
                     else:
                         self.assertIsNone(problem["worked"])
 
-    def test_the_practice_list_links_to_the_real_questions(self) -> None:
+    def test_the_practice_list_carries_its_own_statements_and_no_outside_links(self) -> None:
+        # The commercial cleanup (29f9f16) removed the links to the outside problem site: every problem is
+        # described in the app itself.
         for entry in lessons_catalogue("python"):
             for problem in entry["problems"]:
                 with self.subTest(problem=problem["number"]):
-                    self.assertTrue(
-                        problem["url"].startswith("https://leetcode.com/")
-                    )
+                    self.assertEqual(problem["url"], "")
                     self.assertTrue(problem["statement"])
 
     def test_it_follows_the_language(self) -> None:

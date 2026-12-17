@@ -227,7 +227,11 @@ class ReferenceRunTests(unittest.TestCase):
     def test_every_shape_compiles_and_runs_in_every_language(self) -> None:
         """One per shape rather than all of them: within a shape only the
         numbers change, and each of these is another compile."""
+        from tests.toolchain import usable
+
         for language in OTHERS:
+            if not usable(language):
+                continue  # its toolchain is not installed here: skipped, not failed
             for p, e in _one_per_shape(language):
                 with self.subTest(language=language, shape=e.shape):
                     self._run(language, e)

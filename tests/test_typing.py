@@ -1107,7 +1107,11 @@ class NewLanguageBlockTests(unittest.TestCase):
         from code_coach.engine import run_code
         from code_coach.typing import blocks_new
 
+        from tests.toolchain import usable
+
         for language, pool in blocks_new.BY_LANGUAGE.items():
+            if not usable(language):
+                continue  # its toolchain is not installed here: skipped, not failed
             for block in pool:
                 with self.subTest(language=language, block=block.source):
                     if language == "zig" and 'test "' in block.text:

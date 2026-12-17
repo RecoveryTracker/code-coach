@@ -155,6 +155,7 @@ def test_a_flutter_drill_item_explains_and_says_widgets_cannot_run():
     assert r.ok and r.lines and any("cannot run" in n for n in r.output_notes)
 
 
+@needs_dart
 def test_a_program_that_never_ends_is_skipped_with_a_note_not_an_exception():
     r = explain("while (true) {}", run=True)
     assert any("stopped" in n for n in r["output_notes"]) or r["error_note"], r
