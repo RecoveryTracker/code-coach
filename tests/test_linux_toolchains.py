@@ -98,8 +98,28 @@ class LinuxLookupTests(unittest.TestCase):
         self.assertIsNone(engine._interpreter_for(Path("x.lisp")))
         self.assertFalse(toolchains.available("lisp"))
         sbcl = _exe(self.bin / "sbcl")
-        self.assertEqual(engine._interpreter_for(Path("x.lisp")), [str(sbcl), "--dynamic-space-size", "256MB", "--script", "x.lisp"])
+        self.assertEqual(engine._interpreter_for(Path("x.lisp")), [str(sbcl), "--dynamic-space-size", "256MB", "--noinform", "--eval", engine._SBCL_PACKAGE,
+                          "--script", "x.lisp"])
         self.assertTrue(toolchains.available("lisp"))
+
+
+@unittest.skipUnless(shutil.which("sbcl"), "SBCL is not installed")
+class RealSbclTests(unittest.TestCase):
+    """The real SBCL: a program may use any name standard Common Lisp leaves free, and an error is still an error."""
+
+    def test_a_name_sbcl_exports_is_free_for_the_program(self):
+        out, err, code = engine.run_code('(defvar word "hello")\n(format t "~a ~a~%" word (length word))\n',
+                                         language="lisp")
+        self.assertEqual((out, code), ("hello 5\n", 0), err)
+        self.assertEqual(err, "")
+
+    def test_compiler_notes_stay_quiet_and_errors_still_fail(self):
+        out, err, code = engine.run_code('(defun f () (g))\n(defun g () 1)\n(format t "~a~%" (f))\n',
+                                         language="lisp")
+        self.assertEqual((out, err, code), ("1\n", "", 0))
+        out, err, code = engine.run_code("(no-such-function)\n", language="lisp")
+        self.assertNotEqual(code, 0)
+        self.assertIn("NO-SUCH-FUNCTION", err)
 
 
 if __name__ == "__main__":

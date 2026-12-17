@@ -283,7 +283,12 @@ def _interpreter_for(path: Path) -> list[str] | None:
         # dies before running a line ("Can't allocate 0x40000000 bytes for space 1"); 256 MB fits under the cap.
         sbcl = _which("sbcl")
         if sbcl:
-            return [sbcl, "--dynamic-space-size", "256MB", "--script", str(path)]
+            # The program runs in a package that uses standard Common Lisp only. SBCL's own CL-USER also uses
+            # SB-EXT, which owns names a program may want (`(defvar word ...)` was refused: "Lock on package
+            # SB-EXT violated"); ABCL's CL-USER has no such clash. --eval comes before --script, which still
+            # keeps compiler notes off stderr and quits with 1 on an error.
+            return [sbcl, "--dynamic-space-size", "256MB", "--noinform", "--eval", _SBCL_PACKAGE, "--script",
+                    str(path)]
         return None
     if suffix == ".rb":
         ruby = _tool(
@@ -577,6 +582,9 @@ def _kotlin_parts() -> tuple[Path, Path, Path] | None:
         return None
     return Path(kotlinc), stdlib, Path(java)
 
+
+#: Read by SBCL before a Lisp program: a package of plain Common Lisp to run it in (see _interpreter_for).
+_SBCL_PACKAGE = "(progn (defpackage :code-coach-user (:use :common-lisp)) (in-package :code-coach-user))"
 
 #: Where a distribution's Kotlin package keeps its jars (Arch: the `kotlin` package).
 _KOTLIN_SYSTEM_LIBS = (Path("/usr/share/kotlin/lib"),)
