@@ -180,6 +180,40 @@ export function moveQuest(ids: readonly string[], from: number, to: number): str
   return out;
 }
 
+/** How close to the scrolling area's top or bottom edge a drag starts scrolling it (pixels). */
+export const EDGE_ZONE = 90;
+/** Within this many pixels of the edge (or past it) is "all the way": top speed, which grows the longer you hold. */
+export const EDGE_HARD = 12;
+/** Pixels a frame: a crawl as the drag enters the zone, then `EDGE_TOP` at the edge, up to 3x that when held. */
+export const EDGE_SLOW = 3;
+export const EDGE_TOP = 45;
+
+/**
+ * How far to scroll the quest list this frame while a quest is dragged: negative is up, 0 is not at all.
+ *
+ * `y` is the pointer, `top`/`bottom` the visible edges of the scrolling area, `heldMs` how long the pointer has been
+ * at the very edge. The browser's own drag scrolling is slow and stops getting faster, so a long list took ages to
+ * cross: this ramps from a crawl to fast as you near the edge, and keeps speeding up (to triple, over 1.5 s) while
+ * you hold it right at the edge or beyond it (over the bar above the list, say).
+ */
+export function edgeScrollStep(y: number, top: number, bottom: number, heldMs = 0): number {
+  if (!(bottom > top)) return 0;
+  const zone = Math.min(EDGE_ZONE, (bottom - top) / 3);
+  const fromTop = y - top;
+  const fromBottom = bottom - y;
+  const dist = Math.min(fromTop, fromBottom);
+  if (dist >= zone) return 0;
+  const dir = fromTop < fromBottom ? -1 : 1;
+  let speed: number;
+  if (dist <= EDGE_HARD) {
+    speed = EDGE_TOP * (1 + 2 * Math.min(Math.max(heldMs, 0), 1500) / 1500);
+  } else {
+    const t = 1 - (dist - EDGE_HARD) / (zone - EDGE_HARD); // 0 entering the zone, 1 at the hard edge
+    speed = EDGE_SLOW + (EDGE_TOP - EDGE_SLOW) * t * t;
+  }
+  return dir * Math.round(speed);
+}
+
 /** Whether `ids` differs from the server's order (so "Reset order" is worth showing). */
 export function isCustomOrder(ids: readonly string[], serverIds: readonly string[]): boolean {
   return ids.length !== serverIds.length || ids.some((id, i) => id !== serverIds[i]);

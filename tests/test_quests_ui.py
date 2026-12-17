@@ -85,6 +85,20 @@ class QuestRules(unittest.TestCase):
         self.assertEqual(calls(("isCustomOrder", ["a", "b"], ["a", "b"]), ("isCustomOrder", ["b", "a"], ["a", "b"])),
                          [False, True])
 
+    def test_dragging_near_an_edge_scrolls_faster_the_closer_and_the_longer(self):
+        # A 600 px area: the zone is 90 px, the hard edge 12 px. Speeds worked out by hand from the rule:
+        # 3 px a frame entering the zone, 3 + 42 t^2 inside it, 45 at the edge, up to 3x after 1.5 s held there.
+        got = calls(("edgeScrollStep", 300, 0, 600), ("edgeScrollStep", 90, 0, 600), ("edgeScrollStep", 89, 0, 600),
+                    ("edgeScrollStep", 51, 0, 600), ("edgeScrollStep", 13, 0, 600), ("edgeScrollStep", 12, 0, 600),
+                    ("edgeScrollStep", 5, 0, 600, 750), ("edgeScrollStep", 5, 0, 600, 1500),
+                    ("edgeScrollStep", 5, 0, 600, 9000), ("edgeScrollStep", -40, 0, 600),
+                    ("edgeScrollStep", 595, 0, 600), ("edgeScrollStep", 700, 0, 600, 1500),
+                    ("edgeScrollStep", 549, 0, 600))
+        self.assertEqual(got, [0, 0, -3, -14, -44, -45, -90, -135, -135, -45, 45, 135, 14])
+        # A short area keeps a third of its height as the zone; an empty one never scrolls.
+        self.assertEqual(calls(("edgeScrollStep", 30, 0, 60), ("edgeScrollStep", 55, 0, 60),
+                               ("edgeScrollStep", 5, 100, 100)), [0, 45, 0])
+
     def test_numbers(self):
         got = calls(("percent", 0, 0), ("percent", 1, 3), ("percent", 120, 120),
                     ("countLine", 3, 46), ("countLine", 46, 46), ("countLine", 0, 0))

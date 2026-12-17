@@ -8,12 +8,14 @@
  * Rules in lib/quests.ts.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   chapterState,
   countLine,
   goLabel,
+  EDGE_TOP,
+  edgeScrollStep,
   isCustomOrder,
   moveQuest,
   objectiveAt,
@@ -98,6 +100,38 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
     setDropAt(null);
   };
 
+  // While a quest is dragged, scroll the list when the pointer nears its top or bottom edge - fast at the edge, and
+  // faster the longer it is held there (edgeScrollStep). The browser's own drag scrolling was too slow for a long list.
+  const listRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!dragging) return;
+    const scroller = scrollParent(listRef.current);
+    let y: number | null = null;
+    let edgeSince: number | null = null;
+    let frame = 0;
+    const onOver = (e: DragEvent) => {
+      if (e.clientY || e.clientX) y = e.clientY; // the last dragover can report 0,0 as the drag ends
+    };
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      if (y === null) return;
+      const box = scroller === document.scrollingElement
+        ? { top: 0, bottom: window.innerHeight }
+        : scroller.getBoundingClientRect();
+      const atEdge = Math.abs(edgeScrollStep(y, box.top, box.bottom)) >= EDGE_TOP;
+      if (!atEdge) edgeSince = null;
+      else if (edgeSince === null) edgeSince = now;
+      const step = edgeScrollStep(y, box.top, box.bottom, atEdge && edgeSince !== null ? now - edgeSince : 0);
+      if (step) scroller.scrollTop += step;
+    };
+    document.addEventListener("dragover", onOver, true);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      document.removeEventListener("dragover", onOver, true);
+      cancelAnimationFrame(frame);
+    };
+  }, [dragging]);
+
   if (error) return <p className="ql-note bad">{error}</p>;
   if (!log) return <p className="ql-note">Opening the quest log…</p>;
   if (!quest) return <p className="ql-note">No quests yet.</p>;
@@ -107,6 +141,7 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
   return (
     <div className="ql">
       <nav
+        ref={listRef}
         className="ql-list"
         aria-label="Quests"
         onDragOver={(e) => {
@@ -245,4 +280,13 @@ export default function QuestLog({ log, error, go, onLanguage }: Props) {
       </section>
     </div>
   );
+}
+
+/** The nearest ancestor that scrolls (the page itself when none does). */
+function scrollParent(el: HTMLElement | null): HTMLElement {
+  for (let node = el?.parentElement ?? null; node; node = node.parentElement) {
+    const o = getComputedStyle(node).overflowY;
+    if ((o === "auto" || o === "scroll") && node.scrollHeight > node.clientHeight) return node;
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
