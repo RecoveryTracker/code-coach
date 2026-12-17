@@ -73,7 +73,14 @@ class CPuzzleTests(unittest.TestCase):
                 finally:
                     os.unlink(path)
                 self.assertEqual(built.returncode, 0, built.stderr[:300])
-                self.assertEqual(built.stderr.strip(), "", built.stderr[:300])
+                # A warning that IS the puzzle's trap is allowed (gcc warns on `-1 < 1u` where clang stays quiet);
+                # any other warning fails, named.
+                from tests.test_gotchas_c import BENIGN_WARNINGS
+                import re
+                kinds = set(re.findall(r"warning: .*\[-W([a-z0-9-]+)=?\]", built.stderr))
+                self.assertLessEqual(kinds, BENIGN_WARNINGS, built.stderr[:300])
+                if not kinds:
+                    self.assertEqual(built.stderr.strip(), "", built.stderr[:300])
 
     def test_every_snippet_prints_something(self) -> None:
         """A puzzle whose answer is the empty string asks nothing."""

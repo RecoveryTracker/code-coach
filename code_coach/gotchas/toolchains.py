@@ -14,7 +14,9 @@ PATH lookups, so it is cheap and notices an install within a minute).
 
 from __future__ import annotations
 
+import functools
 import os
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -358,6 +360,16 @@ def plan(language: str, folder: Path, code: str, *, hashseed: int = 0) -> Plan:
     raise RunnerUnavailable(f"There is no way to run {language} here.")
 
 
+@functools.lru_cache(maxsize=4)
+def _has_dotnet_sdk(dotnet: str) -> bool:
+    """Whether `dotnet --list-sdks` names at least one SDK (asked once per dotnet path)."""
+    try:
+        out = subprocess.run([dotnet, "--list-sdks"], capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return bool(out.strip())
+
+
 def available(language: str) -> bool:
     """Whether this language's toolchain is installed on this machine."""
     if language == "python":
@@ -381,6 +393,11 @@ def available(language: str) -> bool:
         return home is not None and engine._swift_env(home) is not None
     if language == "dart":
         return engine.dart_available()
+    if language == "csharp":
+        # The dotnet command alone is only the runtime host: `dotnet run` needs an SDK to build (2026-12-17: an
+        # Arch machine had dotnet and no SDK, and the C# quiz was offered and could not run a card).
+        dotnet = engine._interpreter_for(Path("probe.cs"))
+        return dotnet is not None and _has_dotnet_sdk(str(dotnet[0] if isinstance(dotnet, (list, tuple)) else dotnet))
     from . import langs
 
     if language in langs.BY_ID:

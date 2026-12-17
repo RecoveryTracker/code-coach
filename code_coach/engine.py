@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
+import math
 import os
 import signal
 import shutil
@@ -108,11 +109,21 @@ _NO_ADDRESS_CAP = (".js", ".mjs", ".dart", ".go", ".java")
 NODE_HEAP_MB = 512
 
 
-def _apply_limits(cap_memory: bool = True) -> None:
+def _cpu_cap(timeout: float) -> int:
+    """The CPU-seconds backstop for a run with this wall-clock limit.
+
+    A program cannot use more CPU time than wall time, so a cap above the timeout lets the clock fire first and the
+    learner gets "timed out" (exit 124). A fixed 5 s cap killed a loop with a bare signal (-9) whenever the time
+    limit was raised past it (CODE_COACH_RUN_TIMEOUT, the test suite's 15 s) - 2026-12-17, found on Linux.
+    """
+    return max(CPU_SECONDS, math.ceil(timeout) + 2)
+
+
+def _apply_limits(cap_memory: bool = True, cpu_seconds: int = CPU_SECONDS) -> None:
     """Run in the child before exec (POSIX). Best-effort; never blocks a start."""
     if _resource is None:
         return
-    limits = [(_resource.RLIMIT_CPU, CPU_SECONDS)]
+    limits = [(_resource.RLIMIT_CPU, cpu_seconds)]
     if cap_memory:
         limits.append((_resource.RLIMIT_AS, MEM_BYTES))
     for res, cap in limits:
@@ -938,7 +949,8 @@ def run_file(
     )
     if _IS_POSIX:
         cap_memory = path.suffix.lower() not in _NO_ADDRESS_CAP
-        popen_kwargs["preexec_fn"] = lambda: _apply_limits(cap_memory)
+        cpu_seconds = _cpu_cap(timeout)
+        popen_kwargs["preexec_fn"] = lambda: _apply_limits(cap_memory, cpu_seconds)
         popen_kwargs["start_new_session"] = True
 
     argv = _interpreter_for(path)

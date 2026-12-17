@@ -64,6 +64,7 @@ BENIGN_WARNINGS = {
     "literal-range",            # a float compared with 0.1: that is the card
     "missing-field-initializers",  # `struct Q q = {1};`: that is the card
     "format-truncation",        # snprintf cutting its text: that is the card
+    "multistatement-macros",    # gcc's name for the two-statement macro under an if: that is the card
     "type-limits",              # unsigned char == -1: that is the card (gcc's name for it)
     "address",                  # gcc's name for comparing two arrays
     "deprecated-declarations",  # Microsoft's "strcat/strtok may be unsafe" note

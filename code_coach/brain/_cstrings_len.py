@@ -199,7 +199,7 @@ COPIES: list[Maker] = [
        "The safe-copy idiom: at most sizeof - 1 letters, so the last byte stays 0."),
     CS(T(r'char b[20] = "$z";', r'strncat(b, "$w", $k);', PF("%s", "b")), lambda p: p["z"] + p["w"][:p["k"]],
        "strncat appends at most k letters of the source."),
-    CS(T(r'char b[20] = "$z";', r'strncat(b, "$w", 20);', PF("%s", "b")), lambda p: p["z"] + p["w"],
+    CS(T(r'char b[20] = "$z";', r'strncat(b, "$w", 8);', PF("%s", "b")), lambda p: p["z"] + p["w"],
        "The limit is only a maximum; a shorter source is appended whole."),
     CS(T(r'char b[20] = "$z";', r'strncat(b, "$w", 0);', PF("%s", "b")), lambda p: p["z"], "Zero letters are appended: nothing changes."),
     CS(T(r"char b[16] = {0};", r'strncpy(b, "$w", 3);', r'strncat(b, "$z", 2);', PF("%s", "b")), _strncat_after_strncpy,

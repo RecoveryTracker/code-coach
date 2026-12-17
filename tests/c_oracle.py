@@ -508,6 +508,10 @@ BRAIN_BENIGN = {
     "missing-braces",    # `int m[2][2] = {1, 2, 3, 4};` fills the rows one after another: an Array Reach question
     "logical-not-parentheses",  # `!a == b` is (!a) == b: an Operator Order question
     "bool-operation",    # `~!a`: an Operator Order question
+    "stringop-truncation",  # gcc: strncpy copying only part of a string - what the strncpy questions ask about
+    "switch-unreachable",   # gcc: a statement before the first case never runs - the Switch question
+    "bool-compare",         # gcc: `!x >= 2 && ...` from a macro without brackets - the Macro question
+    "memset-elt-size",      # gcc: memset of one element's bytes on purpose - the Fill question
 }
 
 
