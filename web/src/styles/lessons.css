@@ -433,6 +433,52 @@
   .lessons-wrap > .lessons-open {
     padding: 16px 14px 48px;
   }
+
+  /* The Workbook puts a divider between the two (StackSplit): the list takes the height it was dragged to
+     (--list-h), never less than a sliver and never so much that the exercise below loses its last 180px. */
+  .lessons-wrap.has-split {
+    grid-template-rows: max(72px, min(var(--list-h, 32vh), calc(100% - 180px))) auto minmax(0, 1fr);
+  }
+
+  .lessons-wrap.has-split > .lessons-list {
+    max-height: none;
+    min-height: 0;
+    border-bottom: none;
+  }
+
+  .lessons-wrap > .stack-split {
+    display: flex;
+  }
+}
+
+/* The divider itself: only shown once the layout has stacked (above). */
+.stack-split {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 12px;
+  cursor: row-resize;
+  touch-action: none;
+  border-top: 1px solid var(--border, #232c38);
+  border-bottom: 1px solid var(--border, #232c38);
+  background: var(--panel, #11161d);
+}
+
+.stack-split > span {
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--muted, #6b7785);
+}
+
+.stack-split:hover > span,
+.stack-split:focus-visible > span {
+  background: var(--accent, #4aa3ff);
+}
+
+.stack-split:focus-visible {
+  outline: 2px solid var(--accent, #4aa3ff);
+  outline-offset: -2px;
 }
 
 .lessons-wrap > .lessons-list {

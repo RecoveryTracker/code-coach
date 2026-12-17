@@ -41,6 +41,8 @@ import {
   type Range,
 } from "../lib/workbookShuffle";
 import { VizPanel } from "./VizPanel";
+import StackSplit from "./StackSplit";
+import { parseHeight } from "../lib/stackSplit";
 import { WordsUsed } from "./WordsUsed";
 import type {
   ExplainResult,
@@ -127,6 +129,9 @@ type Shuffle = {
   scored: boolean;
 };
 
+/** Where the stacked page list's height is kept. */
+const LIST_HEIGHT_KEY = "code-coach:workbook-list-height";
+
 export default function Workbook({ language }: Props) {
   const [data, setData] = useState<WorkbookData | null>(null);
   const [shuffle, setShuffle] = useState<Shuffle | null>(null);
@@ -171,6 +176,24 @@ export default function Workbook({ language }: Props) {
   /** True: Backspace in leading spaces takes a whole indent. False: one space. */
   const [backspaceIndents, setBackspaceIndents] = useState(readBackspaceMode);
   const box = useRef<HTMLTextAreaElement | null>(null);
+  // The page list's height when the window is narrow and it sits above the exercise (the divider sets it).
+  const listRef = useRef<HTMLElement | null>(null);
+  const [listHeight, setListHeight] = useState<number | null>(() => {
+    try {
+      return parseHeight(localStorage.getItem(LIST_HEIGHT_KEY));
+    } catch {
+      return null;
+    }
+  });
+  const changeListHeight = (h: number | null) => {
+    setListHeight(h);
+    try {
+      if (h === null) localStorage.removeItem(LIST_HEIGHT_KEY);
+      else localStorage.setItem(LIST_HEIGHT_KEY, String(h));
+    } catch {
+      /* kept for this visit only */
+    }
+  };
   const nextButton = useRef<HTMLButtonElement | null>(null);
   /** Where to put the caret after an edit React has yet to apply. */
   const caret = useRef<[number, number] | null>(null);
@@ -635,8 +658,11 @@ export default function Workbook({ language }: Props) {
   const allDone = page ? pageDone === page.exercises.length : false;
 
   return (
-    <div className="lessons-wrap">
-      <nav className="lessons-list">
+    <div
+      className="lessons-wrap has-split"
+      style={listHeight === null ? undefined : ({ "--list-h": `${listHeight}px` } as React.CSSProperties)}
+    >
+      <nav className="lessons-list" ref={listRef}>
         <h2>Workbook</h2>
         <p className="lessons-intro">
           A sentence, an empty box, and you write it. {data.pages.length} pages,
@@ -702,6 +728,7 @@ export default function Workbook({ language }: Props) {
           </div>
         ))}
       </nav>
+      <StackSplit height={listHeight} onHeight={changeListHeight} listRef={listRef} label="Resize the page list" />
 
       {page && exercise ? (
         <article className="lessons-open wb">
