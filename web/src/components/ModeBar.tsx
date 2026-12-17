@@ -73,6 +73,11 @@ export const MODES = [
     title: "Read Flutter widget code and say what it builds, lays out or rebuilds",
   },
   {
+    id: "react",
+    label: "React",
+    title: "Read React components and say what they render, log or render again",
+  },
+  {
     id: "trace",
     label: "Trace",
     title: "Stop the program part way and say what a variable holds",

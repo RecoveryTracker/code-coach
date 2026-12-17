@@ -41,7 +41,7 @@ ONE_STEP_LIMIT = LIMIT + 4.0
 #: These three have their own exhaustive oracles; the generic path only samples them.
 LEGACY = {"python", "javascript", "c"}
 ALL_IDS = list(langs.ORDER)
-EXPECTED_ORDER = ["python", "javascript", "typescript", "c", "cpp", "java", "csharp", "go", "rust", "dart",
+EXPECTED_ORDER = ["python", "javascript", "typescript", "react", "c", "cpp", "java", "csharp", "go", "rust", "dart",
                   "kotlin", "swift", "ruby", "php", "lua", "zig", "odin", "lisp", "sql"]
 
 
@@ -137,7 +137,7 @@ def test_the_banned_patterns_catch_what_they_are_for(lang_id):
         "kotlin": "hashMapOf(1 to 2)", "swift": 'let d = ["a": 1]', "ruby": "puts rand(5)",
         "php": "echo rand(1, 5);", "lua": "for k, v in pairs(t) do end",
         "zig": "std.time.timestamp()", "odin": 'import "core:time"', "lisp": "(random 5)",
-        "sql": "SELECT random();",
+        "sql": "SELECT random();", "react": "const x = Math.random();",
     }
     assert langs.get(lang_id).problems(probes[lang_id]), f"{lang_id}: its own banned example slipped through"
     assert langs.get(lang_id).problems("") == []

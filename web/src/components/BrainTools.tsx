@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { explainCode, runBrainCode, visualizeCode } from "../api";
-import { canExplain, cleanError, explainSource, isSyntaxError, runnableFor, runsOnTheRunner, type BrainItem, type BrainLang } from "../lib/brainRound";
+import { canExplain, cleanError, explainSource, isReactActivity, isSyntaxError, runnableFor, runsOnTheRunner, type BrainItem, type BrainLang } from "../lib/brainRound";
 import type { ExplainResult, VisualizeResult } from "../types";
 import { WordsUsed } from "./WordsUsed";
 
@@ -55,7 +55,10 @@ export default function BrainTools({ activityId, item, language, unlocked }: Pro
     setRunOpen(true);
     // Dart, C and SQL have no tracer, so they are run by the Brain Drills runner instead (a real `dart`, a real C
     // compiler or SQLite, in a throwaway folder).
-    (runsOnTheRunner(language)
+    // A React drill is JavaScript, but a component cannot go through the tracer: the runner mounts it in a browser.
+    (isReactActivity(activityId)
+      ? runBrainCode(what.run || what.code, "react")
+      : runsOnTheRunner(language)
       ? runBrainCode(what.run || what.code, language as "dart" | "c" | "sql")
       : visualizeCode({ code: what.run || what.code, language }))
       .then((r) => alive.current && setRan(r))

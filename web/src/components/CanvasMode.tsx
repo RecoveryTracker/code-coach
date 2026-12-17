@@ -218,6 +218,8 @@ export default function CanvasMode() {
   const number = item ? trackSteps.indexOf(item) + 1 : 0;
   const tracks = list ? [...new Set(list.steps.map((s) => s.track))] : [];
   const onPage = item?.kind === "dom";
+  // The React track's code is a component, App.jsx; the server bundles it with React for the page.
+  const codeFile = item?.track === "React" ? "App.jsx" : "app.js";
   const onPython = item?.language === "python";
   // A Web (Python) step: a real server runs the app and the preview is a Try it panel (PyWebView).
   const onWeb = item?.kind === "web";
@@ -497,11 +499,11 @@ export default function CanvasMode() {
                     className={`canvas-file${file === f ? " on" : ""}`}
                     onClick={() => setFile(f)}
                   >
-                    {f}
+                    {f === "app.js" ? codeFile : f}
                   </button>
                 ))}
                 <span className="canvas-file-note">
-                  {file === "app.js" ? "your code" : "to read - your code goes in app.js"}
+                  {file === "app.js" ? "your code" : `to read - your code goes in ${codeFile}`}
                 </span>
               </div>
             ) : null}
@@ -512,7 +514,7 @@ export default function CanvasMode() {
                 onChange={onChange}
                 onRun={() => run()}
                 language={onPython ? "python" : "javascript"}
-                fileName={onPage ? "app.js" : onWeb ? "app.py" : onPython ? "game.py" : "game.js"}
+                fileName={onPage ? codeFile : onWeb ? "app.py" : onPython ? "game.py" : "game.js"}
               />
             </div>
             {onPage && file !== "app.js" ? (

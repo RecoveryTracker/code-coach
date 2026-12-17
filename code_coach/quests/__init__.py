@@ -18,7 +18,7 @@ earns up to THREE checks (the user's design, 2026-12-16), and is done with all t
 - weblab     a flag is found once, so it earns all three (weblab.json)
 - concepts   a check per third of the topic's questions revealed (concepts.json)
 - any Session source key (forms, predict, magnets, styles, drills, errors, trace, bughunt, regex, puzzles, cases,
-  flutter, tickets): a check per successful pass (its count), up to three.
+  flutter, react, tickets): a check per successful pass (its count), up to three.
 "Next" is the first objective with no check yet. `history()` lists everything played, grouped like the log.
 """
 
@@ -35,7 +35,7 @@ MODES = {
     "workbook": "workbook", "brain": "brain", "weblab": "weblab",
     "forms": "katas", "predict": "predict", "styles": "styles", "drills": "styles", "magnets": "magnets",
     "errors": "errors", "trace": "trace", "bughunt": "bughunt", "regex": "regex", "puzzles": "puzzles",
-    "cases": "cases", "flutter": "flutter", "tickets": "tickets", "concepts": "concepts",
+    "cases": "cases", "flutter": "flutter", "react": "react", "tickets": "tickets", "concepts": "concepts",
 }
 
 #: How an objective's kind is named on screen.
@@ -43,6 +43,7 @@ KIND_NAMES = {
     "workbook": "Workbook", "brain": "Brain Drills", "weblab": "Web Lab", "forms": "Forms", "predict": "Predict",
     "styles": "HTML & CSS", "drills": "Type it", "magnets": "Magnets", "errors": "Errors", "trace": "Trace",
     "bughunt": "Bug Hunt", "regex": "Regex", "puzzles": "Puzzles", "cases": "Case files", "flutter": "Flutter",
+    "react": "React",
     "tickets": "Tickets", "concepts": "Concepts",
 }
 

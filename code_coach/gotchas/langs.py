@@ -185,6 +185,28 @@ LANGS: tuple[Lang, ...] = (
         reads_input=r"\b(prompt|readline)\s*\(|process\.stdin",
     ),
     Lang(
+        id="react", name="React", prefix="rx", ext="jsx",
+        missing="React runs in Google Chrome or Chromium with the React in web/node_modules, and one is missing",
+        syntax=Syntax(
+            keywords=_words("async await break case catch class const continue default delete do else export "
+                            "extends finally for from function if import in instanceof let new of return switch "
+                            "this throw try typeof var void while yield"),
+            types=_words("Array Object Map Set Promise JSON Math StrictMode"),
+            consts=_words("true false null undefined NaN Infinity"), quotes="\"'`"),
+        banned=(
+            (r"\bMath\.random\b", "uses randomness"),
+            (r"\bDate\.now\b|\bnew Date\(\s*\)|\bperformance\.now\b", "reads the clock"),
+            (r"\bsetTimeout\b|\bsetInterval\b|\bfetch\b", "depends on timing or the network"),
+            (r"\blocalStorage\b|\bwindow\.|\bnavigator\b", "reads the browser's state"),
+        ),
+        notes="A React module run in React 19 (development build) in headless Chrome: it must `export default` "
+              "a component (or a root element such as <StrictMode><App /></StrictMode>). It prints what it "
+              "console.logs, one call a line, or when it logs nothing, the HTML the component renders. A card "
+              "prints ONE line: collect steps in an array and log them once from App's own effect, which runs "
+              "after every child's. No timers, network or storage.",
+        reads_input=r"\bprompt\s*\(",
+    ),
+    Lang(
         id="c", name="C", prefix="c", ext="c", module="c",
         missing="No C compiler is installed (gcc, clang or Visual Studio)",
         syntax=Syntax(

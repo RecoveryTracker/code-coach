@@ -551,7 +551,8 @@ class RunIt(unittest.TestCase):
         self.assertFalse(f["syntaxD"] or f["syntaxF"] or f["syntaxG"])
 
     def _check(self, language: str) -> None:
-        rows = [r for r in results()["runnables"] if r["language"] == language]
+        # React drills are JavaScript, but run on the React runner, not node: RunItReact.
+        rows = [r for r in results()["runnables"] if r["language"] == language and not r["activity"].startswith("rx_")]
         runnable = [r for r in rows if r["runnable"]["ok"]]
         self.assertTrue(runnable)
         done = _execute(language, [r["runnable"]["run"] or r["runnable"]["code"] for r in runnable])
@@ -571,7 +572,8 @@ class RunIt(unittest.TestCase):
         self.assertEqual(wrong[:5], [], f"{len(wrong)} of {len(runnable)} programs disagree with the drill")
         # Every activity (but JavaScript's bracket strings) is covered.
         covered = {r["activity"] for r in runnable}
-        want = {a.id for a in brain.activities_in(language)} - ({"brackets"} if language == "javascript" else set())
+        want = ({a.id for a in brain.activities_in(language) if a.oracle != "react"}
+                - ({"brackets"} if language == "javascript" else set()))
         self.assertEqual(covered, want)
 
     def test_javascript_programs_print_the_drills_answers(self):
@@ -760,6 +762,38 @@ class RunItSql(unittest.TestCase):
         wrong = [(r["item"]["prompt"], r["item"]["answer"], got) for r in self._rows()
                  if (got := sql_oracle.run_sql(r["runnable"]["code"])) != r["item"]["answer"]]
         self.assertEqual(wrong[:5], [], f"{len(wrong)} SQL programs disagree with the drill")
+
+
+class RunItReact(unittest.TestCase):
+    """A React drill (rx_) runs its own program - `check` when it has one, else the prompt - on the React runner
+    (BrainTools sends it as language "react"); the answers themselves are held to React in test_brain_packs.py."""
+
+    def _rows(self) -> list[dict]:
+        return [r for r in results()["runnables"] if r["activity"].startswith("rx_")]
+
+    def test_every_react_question_runs_its_own_program(self):
+        rows = self._rows()
+        self.assertGreater(len(rows), 30)
+        self.assertEqual({r["activity"] for r in rows},
+                         {a.id for a in brain.activities_in("javascript") if a.oracle == "react"})
+        for r in rows:
+            item, run = r["item"], r["runnable"]
+            self.assertTrue(run["ok"], item["prompt"])
+            self.assertEqual(run["code"], (item["check"] or item["prompt"]).rstrip())
+            self.assertIn("export default", run["code"])
+            self.assertEqual(run.get("raisesIsTheAnswer", False), item["answer"] in ("fine", "error"))
+
+    def test_the_rule_is_the_id_prefix(self):
+        rx = re.compile(r"rx_")
+        self.assertTrue(all(a.oracle == "react" for a in brain.ACTIVITIES if rx.match(a.id)))
+        self.assertTrue(all(rx.match(a.id) for a in brain.ACTIVITIES if a.oracle == "react"))
+
+    def test_the_run_route_takes_react(self):
+        from code_coach.api.server import BRAIN_RUN_LANGUAGES
+
+        self.assertIn("react", BRAIN_RUN_LANGUAGES)
+        tools = (LIB.parent / "components" / "BrainTools.tsx").read_text(encoding="utf-8")
+        self.assertIn('isReactActivity(activityId)\n      ? runBrainCode(what.run || what.code, "react")', tools)
 
 
 class RunItFlutter(unittest.TestCase):

@@ -197,7 +197,7 @@ def for_shape(shape: str) -> Cost | None:
     from code_coach.workbook import emit_jsbuild
     from code_coach.workbook import emit_jsasync
     from code_coach.workbook import emit_jslifting, emit_jsplanets
-    from code_coach.workbook import emit_jscooking, emit_jsmusic, emit_jsnode
+    from code_coach.workbook import emit_jscooking, emit_jsmusic, emit_jsnode, emit_jsreact
     from code_coach.workbook import emit_pydata, emit_pyml, emit_pyscript, emit_pyweb
 
     return (
@@ -213,6 +213,7 @@ def for_shape(shape: str) -> Cost | None:
         or emit_jsnode.for_shape(shape)
         or emit_jsmusic.for_shape(shape)
         or emit_jscooking.for_shape(shape)
+        or emit_jsreact.for_shape(shape)
         or emit_pyscript.for_shape(shape)
         or emit_pyweb.for_shape(shape)
         or emit_pydata.for_shape(shape)

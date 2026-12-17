@@ -21,8 +21,36 @@ import { award } from "../lib/momentum";
 import type { FlutterCheck, FlutterList, FlutterQuestion } from "../types";
 import NextButton from "./NextButton";
 
-/** Which one you were on. Same shape as the keys in lastKeys.ts. */
-const LAST_KEY = LAST_KEYS.flutter;
+/**
+ * What makes this screen Flutter's. The React tab is the same screen with
+ * other words and routes (ReactMode.tsx), since its questions have the same
+ * shape: code, a question, choices, an answer held to the real framework.
+ */
+export type ReadCodeSetup = {
+  title: string;
+  intro: string;
+  /** The tag beside each question's name. */
+  badge: string;
+  load: () => Promise<FlutterList>;
+  check: (id: string, answer: string) => Promise<FlutterCheck>;
+  /** Which one you were on. Same shape as the keys in lastKeys.ts. */
+  lastKey: string;
+  /** Momentum key prefix: `<prefix>:<id>`. */
+  awardPrefix: string;
+};
+
+const FLUTTER: ReadCodeSetup = {
+  title: "Flutter",
+  intro:
+    "Read the widget code and say what Flutter does with it — the tree, "
+    + "the layout rules, what rebuilds and when. No screen needed: every "
+    + "answer here follows from the code.",
+  badge: "Flutter",
+  load: fetchFlutter,
+  check: checkFlutter,
+  lastKey: LAST_KEYS.flutter,
+  awardPrefix: "flutter",
+};
 
 /** Fewest goes, and of those the longest ago. Same rule as everywhere. */
 function nextUp<T extends { done: number; last: string }>(
@@ -35,7 +63,8 @@ function nextUp<T extends { done: number; last: string }>(
   }, all[0]);
 }
 
-export default function FlutterMode() {
+export default function FlutterMode({ setup = FLUTTER }: { setup?: ReadCodeSetup }) {
+  const LAST_KEY = setup.lastKey;
   const [list, setList] = useState<FlutterList | null>(null);
   const [chosen, setChosen] = useState("");
   const [picked, setPicked] = useState("");
@@ -45,7 +74,7 @@ export default function FlutterMode() {
 
   useEffect(() => {
     let alive = true;
-    fetchFlutter()
+    setup.load()
       .then((data) => {
         if (!alive) return;
         setList(data);
@@ -65,7 +94,7 @@ export default function FlutterMode() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setup, LAST_KEY]);
 
   const item = useMemo(
     () =>
@@ -87,18 +116,18 @@ export default function FlutterMode() {
     } catch {
       /* same */
     }
-  }, [chosen]);
+  }, [chosen, LAST_KEY]);
 
   const check = useCallback(async () => {
     if (!item || !picked || checking) return;
     setChecking(true);
     setError("");
     try {
-      const got = await checkFlutter(item.id, picked);
+      const got = await setup.check(item.id, picked);
       setResult(got);
       if (got.passed) {
         // "Say what the widget code builds": the same skill as Predict.
-        award("predict", `flutter:${item.id}`);
+        award("predict", `${setup.awardPrefix}:${item.id}`);
         setList((was) =>
           was
             ? {
@@ -120,7 +149,7 @@ export default function FlutterMode() {
     } finally {
       setChecking(false);
     }
-  }, [item, picked, checking]);
+  }, [item, picked, checking, setup]);
 
   const again = useCallback(() => {
     setPicked("");
@@ -144,12 +173,8 @@ export default function FlutterMode() {
   return (
     <div className="lessons-wrap">
       <nav className="lessons-list">
-        <h2>Flutter</h2>
-        <p className="lessons-intro">
-          Read the widget code and say what Flutter does with it — the tree,
-          the layout rules, what rebuilds and when. No screen needed: every
-          answer here follows from the code.
-        </p>
+        <h2>{setup.title}</h2>
+        <p className="lessons-intro">{setup.intro}</p>
         {leastDone && leastDone.id !== chosen ? (
           <button
             type="button"
@@ -196,7 +221,7 @@ export default function FlutterMode() {
         <header>
           <h3>
             {item.name}
-            <span className="predict-lang">Flutter</span>
+            <span className="predict-lang">{setup.badge}</span>
           </h3>
         </header>
 

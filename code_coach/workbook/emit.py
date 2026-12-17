@@ -596,6 +596,7 @@ def solution(language: str, shape: str, args: dict) -> str | None:
         emit_jsnode,
         emit_jsmusic,
         emit_jscooking,
+        emit_jsreact,
         emit_pyscript,
         emit_pyweb,
         emit_pydata,
@@ -641,6 +642,8 @@ def solution(language: str, shape: str, args: dict) -> str | None:
         return emit_jsmusic.solution(language, shape, args)
     if emit_jscooking.handles(shape):
         return emit_jscooking.solution(language, shape, args)
+    if emit_jsreact.handles(shape):
+        return emit_jsreact.solution(language, shape, args)
     if emit_pyscript.handles(shape):
         return emit_pyscript.solution(language, shape, args)
     if emit_pyweb.handles(shape):
@@ -865,6 +868,7 @@ def all_shape_ids() -> tuple[str, ...]:
         emit_jsnode,
         emit_jsmusic,
         emit_jscooking,
+        emit_jsreact,
         emit_pyscript,
         emit_pyweb,
         emit_pydata,
@@ -941,6 +945,7 @@ def all_shape_ids() -> tuple[str, ...]:
         + emit_jsnode.SHAPE_IDS
         + emit_jsmusic.SHAPE_IDS
         + emit_jscooking.SHAPE_IDS
+        + emit_jsreact.SHAPE_IDS
         + emit_pyscript.SHAPE_IDS
         + emit_pyweb.SHAPE_IDS
         + emit_pydata.SHAPE_IDS

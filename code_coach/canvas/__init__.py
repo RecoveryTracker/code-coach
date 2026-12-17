@@ -29,6 +29,7 @@ from code_coach.canvas.content_asteroids import ASTEROIDS_STEPS
 from code_coach.canvas.content_blank import BLANK_STEPS
 from code_coach.canvas.content_debug import DEBUG_STEPS
 from code_coach.canvas.content_dom import TODO_STEPS
+from code_coach.canvas.content_react import REACT_STEPS
 from code_coach.canvas.content_dungeon import DUNGEON_STEPS
 from code_coach.canvas.content_platformer import PLATFORMER_STEPS
 from code_coach.canvas.content_snake import SNAKE_STEPS
@@ -50,7 +51,7 @@ from code_coach.canvas.content_pyweb_track import PYWEBAPP_STEPS
 STEPS: tuple[Step, ...] = (
     DODGE_STEPS + BREAKOUT_STEPS + SNAKE_STEPS + PLATFORMER_STEPS + ASTEROIDS_STEPS
     + TOWER_STEPS + DUNGEON_STEPS
-    + TODO_STEPS + DEBUG_STEPS + PYDODGE_STEPS + PYSNAKE_STEPS + PYBREAKOUT_STEPS + PYASTEROIDS_STEPS
+    + TODO_STEPS + REACT_STEPS + DEBUG_STEPS + PYDODGE_STEPS + PYSNAKE_STEPS + PYBREAKOUT_STEPS + PYASTEROIDS_STEPS
     + PYPLATFORMER_STEPS + PYTOWERS_STEPS + PYDUNGEON_STEPS + PYINVADERS_STEPS
     + BLANK_STEPS + PYBLANK_STEPS + PYDEBUG_STEPS + PYWEBAPP_STEPS
 )

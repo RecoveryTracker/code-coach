@@ -301,6 +301,7 @@ class ReferenceRunTests(unittest.TestCase):
         from code_coach.workbook.emit_jsnode import SHAPE_IDS as JSNODE_SHAPES
         from code_coach.workbook.emit_jsmusic import SHAPE_IDS as JSMUSIC_SHAPES
         from code_coach.workbook.emit_jscooking import SHAPE_IDS as JSCOOKING_SHAPES
+        from code_coach.workbook.emit_jsreact import SHAPE_IDS as JSREACT_SHAPES
         from code_coach.workbook.emit_pyscript import SHAPE_IDS as PYSCRIPT_SHAPES
         from code_coach.workbook.emit_pyweb import SHAPE_IDS as PYWEB_SHAPES
         from code_coach.workbook.emit_pydata import SHAPE_IDS as PYDATA_SHAPES
@@ -378,6 +379,7 @@ class ReferenceRunTests(unittest.TestCase):
             | set(JSNODE_SHAPES)
             | set(JSMUSIC_SHAPES)
             | set(JSCOOKING_SHAPES)
+            | set(JSREACT_SHAPES)
             | set(PYSCRIPT_SHAPES)
             | set(PYWEB_SHAPES)
             | set(PYDATA_SHAPES)

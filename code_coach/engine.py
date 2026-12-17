@@ -936,6 +936,12 @@ def if_typescript(items) -> tuple:
     return tuple(items) if typescript_available() else ()
 
 
+def if_react(items) -> tuple:
+    """The items, or nothing when React programs cannot run here (no node_modules, esbuild or Chrome)."""
+    from code_coach.react.runner import missing
+    return () if missing() else tuple(items)
+
+
 def if_c(items) -> tuple:
     """The items, if a C compiler is installed - otherwise none of them."""
     return tuple(items) if c_available() else ()
@@ -1071,6 +1077,13 @@ def run_code(
     language: str = "python",
 ) -> tuple[str, str, int]:
     """Run a snippet in the given language. The extension picks the runner."""
+    if language == "react" or (language == "javascript" and "export default" in code):
+        # React: a JavaScript module with a default export is mounted in real React (code_coach/react/runner.py),
+        # so every mode that runs JavaScript runs React pages too; "react" is the React quiz's own language id.
+        from code_coach.react.runner import is_react, run_program
+
+        if language == "react" or is_react(code):
+            return run_program(code)
     if language == "sql":
         from code_coach.sql_runner import run_sql
 

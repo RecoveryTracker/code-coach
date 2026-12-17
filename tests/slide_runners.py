@@ -4,12 +4,16 @@
 or too-old toolchain): the test skips on that, so a machine without Swift still checks everything else. A language
 with no runner raises KeyError: decks must not get ahead of their oracle.
 
+React slides are JavaScript decks whose code has a default export: they are mounted in React 19 in headless
+Chrome (tests/react_oracle.py), all in one batch, and print what they logged, else the HTML they render.
+
 Each runner writes the slide's code into `scratch` (a fresh temporary directory) as a whole file, so a slide is a
 complete program. Keep the commands boring and cross-platform: the suite also runs on Windows.
 """
 
 from __future__ import annotations
 
+import functools
 import os
 import re
 import shutil
@@ -43,7 +47,45 @@ def _python(code: str, scratch: str):
     return _exec([sys.executable, "-I", "-c", code], scratch)
 
 
+def _is_react(code: str) -> bool:
+    from tests import react_oracle
+
+    return react_oracle.is_react(code)
+
+
+def _probe() -> str:
+    from tests import react_oracle
+
+    return react_oracle.PROGRAM_PROBE
+
+
+@functools.lru_cache(maxsize=1)
+def _react_batch() -> dict[str, str]:
+    """Every React slide in every deck, run in ONE headless Chrome (tests/react_oracle.py)."""
+    from code_coach import slides
+    from tests import react_oracle
+
+    codes = {s.code for d in slides.DECKS for s in d.slides if s.code and _is_react(s.code)}
+    return react_oracle.run({c: (c, _probe()) for c in codes})
+
+
+def _react(code: str, scratch: str):
+    from tests import react_oracle
+
+    why = react_oracle.missing()
+    if why:
+        return why
+    got = _react_batch().get(code)
+    if got is None:
+        got = react_oracle.run({code: (code, _probe())})[code]
+    if got.startswith("ERROR:"):
+        return (1, "", got)
+    return (0, got + "\n", "")
+
+
 def _javascript(code: str, scratch: str):
+    if _is_react(code):
+        return _react(code, scratch)
     node = shutil.which("node")
     if node is None:
         return "node is not installed"

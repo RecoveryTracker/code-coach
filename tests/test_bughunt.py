@@ -65,9 +65,10 @@ class CollectionTests(unittest.TestCase):
                 | ({"Rust"} if rust_available() else set())
                 | ({"C"} if c_available() else set())
                 | ({"C++"} if cpp_available() else set()))
-        # Topic families (the JavaScript game-code hunts) sit beside
+        # Topic families (the JavaScript game-code and React hunts) sit beside
         # the language ones and are checked in their own test file.
-        self.assertEqual(set(hunt_families()) - {"Game code"}, want)
+        # React hunts are JavaScript too, under a family of their own (tests/test_bughunt_react.py).
+        self.assertEqual(set(hunt_families()) - {"Game code", "React"}, want)
         for family in hunt_families():
             with self.subTest(family=family):
                 self.assertGreaterEqual(len(hunts(family)), 3)

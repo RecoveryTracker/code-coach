@@ -73,18 +73,28 @@
   // the stack is asked first because the error's own line can be somewhere
   // else entirely - JSON.parse reports the line of the JSON it choked on.
   // A check's frames are "eval at ..." and are passed over.
+  //
+  // A React step's code is a bundle (React and your App.jsx, built by the
+  // server), so its lines are the bundle's: data.lines turns one into the
+  // App.jsx line it came from, and frames inside React itself are passed over.
   function lineOf(error, lineno) {
     const stack = error && error.stack ? String(error.stack) : "";
     for (const row of stack.split("\n").slice(1)) {
       if (row.includes("eval at")) continue;
-      const found = /<anonymous>:(\d+):\d+\)?\s*$/.exec(row);
-      if (found) return Number(found[1]);
+      const found = /<anonymous>:(\d+):(\d+)\)?\s*$/.exec(row);
+      if (!found) continue;
+      if (!data.lines) return Number(found[1]) - offset;
+      let mine = 0;
+      for (const [column, line] of data.lines[String(Number(found[1]) - offset)] || []) {
+        if (column <= Number(found[2])) mine = line;
+      }
+      if (mine) return mine;
     }
-    return Number(lineno || 0);
+    return data.lines ? 0 : Number(lineno || 0) - offset;
   }
 
   function noteError(message, error, lineno) {
-    const line = Math.max(0, lineOf(error, lineno) - offset);
+    const line = Math.max(0, lineOf(error, lineno));
     const entry = { message: plain(message), line };
     errors.push(entry);
     if (data.mode === "play") post({ type: "error", message: entry.message, line });
@@ -231,6 +241,24 @@
     D.body.appendChild(script);
   }
 
+  // A check's events on a React page go through React's act, so the page has
+  // finished updating (effects too) before the check looks at it. The
+  // bundle hands act over as __ccAct, in a check only.
+  function settled(fn) {
+    return W.__ccAct ? W.__ccAct(fn) : fn();
+  }
+
+  // Set a box's value the way typing does. React watches the value property
+  // of each box it controls, so a plain el.value = ... would hide the change
+  // from it: the prototype's own setter does not.
+  function setValue(el, value) {
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype
+      : el instanceof HTMLInputElement ? HTMLInputElement.prototype : null;
+    const own = proto && Object.getOwnPropertyDescriptor(proto, "value");
+    if (own && own.set) own.set.call(el, value);
+    else el.value = value;
+  }
+
   // A turn of the event loop that no timer throttling can stretch.
   function tick() {
     return new Promise((resolve) => {
@@ -343,12 +371,14 @@
       const before = errors.length;
       const name = "Clicking " + (label || describe(target));
       if (el.disabled) return settle(before, name);
-      mouse(el, "pointerdown");
-      mouse(el, "mousedown");
-      mouse(el, "pointerup");
-      mouse(el, "mouseup");
-      const go = mouse(el, "click");
-      if (go && isSubmitButton(el) && el.form && !el.disabled) submit(el.form, el);
+      settled(() => {
+        mouse(el, "pointerdown");
+        mouse(el, "mousedown");
+        mouse(el, "pointerup");
+        mouse(el, "mouseup");
+        const go = mouse(el, "click");
+        if (go && isSubmitButton(el) && el.form && !el.disabled) submit(el.form, el);
+      });
       settle(before, name);
     },
     /** Type text into a box, a key at a time, replacing what was there. */
@@ -360,15 +390,19 @@
       } catch (e) {
         /* not focusable: typing still goes in */
       }
-      el.value = "";
+      setValue(el, "");
+      // React keeps a box it controls in step with its state, so it has to hear that the box was emptied.
+      if (W.__ccAct) settled(() => el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "deleteContentBackward" })));
       for (const ch of String(text)) {
-        if (key(el, "keydown", ch)) {
-          el.value += ch;
-          el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: ch }));
-        }
-        key(el, "keyup", ch);
+        settled(() => {
+          if (key(el, "keydown", ch)) {
+            setValue(el, el.value + ch);
+            el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: ch }));
+          }
+          key(el, "keyup", ch);
+        });
       }
-      el.dispatchEvent(new Event("change", { bubbles: true }));
+      settled(() => el.dispatchEvent(new Event("change", { bubbles: true })));
       settle(before, "Typing into " + describe(target));
     },
     /** Press Enter in a box: in a form, that submits it, as a browser does. */
@@ -376,18 +410,20 @@
       const el = find(target, "Pressing Enter in");
       const before = errors.length;
       const name = "Pressing Enter in " + describe(target);
-      if (key(el, "keydown", "Enter") && key(el, "keypress", "Enter")) {
-        const form = el.form;
-        if (form && el instanceof HTMLInputElement && BLOCKS_ENTER.test(el.type)) {
-          const button = [...form.elements].find(isSubmitButton);
-          if (button) {
-            if (!button.disabled && mouse(button, "click")) submit(form, button);
-          } else if ([...form.elements].filter((f) => f instanceof HTMLInputElement && BLOCKS_ENTER.test(f.type)).length === 1) {
-            submit(form, null);
+      settled(() => {
+        if (key(el, "keydown", "Enter") && key(el, "keypress", "Enter")) {
+          const form = el.form;
+          if (form && el instanceof HTMLInputElement && BLOCKS_ENTER.test(el.type)) {
+            const button = [...form.elements].find(isSubmitButton);
+            if (button) {
+              if (!button.disabled && mouse(button, "click")) submit(form, button);
+            } else if ([...form.elements].filter((f) => f instanceof HTMLInputElement && BLOCKS_ENTER.test(f.type)).length === 1) {
+              submit(form, null);
+            }
           }
         }
-      }
-      key(el, "keyup", "Enter");
+        key(el, "keyup", "Enter");
+      });
       settle(before, name);
     },
     /**
@@ -432,7 +468,7 @@
     await tick();
     if (errors.length) {
       const e = errors[0];
-      const syntax = /^SyntaxError/.test(e.message);
+      const syntax = e.build || /^SyntaxError/.test(e.message);
       return {
         passed: false,
         message: (syntax ? "Your code has a mistake" : "Your code threw") + whereLine(e.line) + ": " + e.message + help(e.message),
@@ -457,7 +493,15 @@
     boot(given) {
       data = { ...data, ...given };
       installStorage(data.mode === "check" ? {} : data.storage);
-      inject(false);
+      W.__ccMode = data.mode;
+      if (data.buildError) {
+        // A React step that did not build: there is no code to run, only the mistake to report.
+        const entry = { message: plain(data.buildError.message), line: data.buildError.line || 0, build: true };
+        errors.push(entry);
+        if (data.mode === "play") post({ type: "error", message: entry.message, line: entry.line });
+      } else {
+        inject(false);
+      }
       if (data.mode !== "check") return;
       realAdd.call(
         W,

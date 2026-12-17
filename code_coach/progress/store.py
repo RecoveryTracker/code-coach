@@ -154,6 +154,7 @@ class StudentProgress:
     error_done: dict[str, DrillRecord] = field(default_factory=dict)
     trace_done: dict[str, DrillRecord] = field(default_factory=dict)
     flutter_done: dict[str, DrillRecord] = field(default_factory=dict)
+    react_done: dict[str, DrillRecord] = field(default_factory=dict)
     bughunt_done: dict[str, DrillRecord] = field(default_factory=dict)
     regex_done: dict[str, DrillRecord] = field(default_factory=dict)
     puzzle_done: dict[str, DrillRecord] = field(default_factory=dict)
@@ -311,6 +312,15 @@ class StudentProgress:
     def flutter_last(self) -> dict[str, str]:
         return {k: v.last_at for k, v in self.flutter_done.items() if v.last_at}
 
+    def record_react(self, question_id: str) -> int:
+        return _bump(self.react_done, question_id)
+
+    def react_counts(self) -> dict[str, int]:
+        return {k: v.count for k, v in self.react_done.items()}
+
+    def react_last(self) -> dict[str, str]:
+        return {k: v.last_at for k, v in self.react_done.items() if v.last_at}
+
     def record_trace(self, trace_id: str) -> int:
         return _bump(self.trace_done, trace_id)
 
@@ -466,6 +476,7 @@ class StudentProgress:
             error_done=_records(raw.get("error_done")),
             trace_done=_records(raw.get("trace_done")),
             flutter_done=_records(raw.get("flutter_done")),
+            react_done=_records(raw.get("react_done")),
             bughunt_done=_records(raw.get("bughunt_done")),
             regex_done=_records(raw.get("regex_done")),
             puzzle_done=_records(raw.get("puzzle_done")),

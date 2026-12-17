@@ -166,7 +166,10 @@ class RouteTests(unittest.TestCase):
         from code_coach.api.server import brain_summary
 
         s = brain_summary()
-        self.assertEqual([a["id"] for a in s["activities"]], [a.id for a in brain.activities_in("javascript")])
+        # Python is the default; JavaScript lists its own (it also has the React activities).
+        self.assertEqual([a["id"] for a in s["activities"]], [a.id for a in brain.activities_in("python")])
+        js = brain_summary(language="javascript")
+        self.assertEqual([a["id"] for a in js["activities"]], [a.id for a in brain.activities_in("javascript")])
         self.assertEqual(len(s["stamps"]), 28)
         self.assertEqual(s["check"], list(CHECK))
 

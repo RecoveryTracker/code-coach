@@ -319,7 +319,7 @@ export function clearBrainRound(round: string): Promise<{ ok: boolean }> {
 /** "Run it" for a Dart, C or SQL drill: the snippet is run for real by the server (Dart and C have no tracer, so they
  *  cannot use /api/visualize; SQL goes through the Gotchas SQLite driver, which prints the last SELECT's rows).
  *  The answer has the shape of a VisualizeResult, with the compiler's or the program's own words in `error`. */
-export function runBrainCode(code: string, language: "dart" | "c" | "sql" = "dart"): Promise<VisualizeResult> {
+export function runBrainCode(code: string, language: "dart" | "c" | "sql" | "react" = "dart"): Promise<VisualizeResult> {
   return request("/api/brain/run", { method: "POST", body: JSON.stringify({ code, language }) });
 }
 
@@ -434,6 +434,19 @@ export function fetchFlutter(): Promise<FlutterList> {
 /** Send the choice picked for one Flutter question. */
 export function checkFlutter(question_id: string, answer: string): Promise<FlutterCheck> {
   return request("/api/flutter/check", {
+    method: "POST",
+    body: JSON.stringify({ question_id, answer }),
+  });
+}
+
+/** Every React question, with its choices and without its answer. */
+export function fetchReact(): Promise<FlutterList> {
+  return request("/api/react");
+}
+
+/** Send the choice picked for one React question. */
+export function checkReact(question_id: string, answer: string): Promise<FlutterCheck> {
+  return request("/api/react/check", {
     method: "POST",
     body: JSON.stringify({ question_id, answer }),
   });

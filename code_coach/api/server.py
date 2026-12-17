@@ -1309,7 +1309,7 @@ def explain(body: ExplainRequest) -> ExplainResponse:
     glossary_language = glossary.language_for(lang.id)
     # A language with a glossary but no reader yet (Dart) still gets its words: they are about the code, not
     # about the missing walkthrough, and the "no reader" summary says so honestly.
-    if response.ok or (glossary_language and "explainer" not in lang.ready):
+    if response.ok or (glossary_language and ("explainer" not in lang.ready or _is_react_code(body.code))):
         response.words = [
             Word(**glossary.payload(w))
             for w in glossary.find_words(body.code or "", glossary_language, context=body.context or None)
@@ -1337,6 +1337,15 @@ def glossary_words(language: str = "", term: str = "", context: str = "") -> Glo
     return GlossaryResponse(words=[Word(**glossary.payload(w)) for w in items])
 
 
+def _is_react_code(code: str) -> bool:
+    """React code (a module with a default export, or an import from react): JavaScript's reader cannot read JSX."""
+    import re
+
+    from code_coach.react.runner import is_react
+
+    return is_react(code or "") or bool(re.search(r'from\s+["\']react(?:-dom)?(?:/[\w-]+)?["\']', code or ""))
+
+
 def _explain_with(body: ExplainRequest, lang, asked: str) -> ExplainResponse:
     """The reader for `lang` (Python's, JavaScript's, ...), without the glossary."""
     from code_coach.explain import explain_code
@@ -1358,6 +1367,14 @@ def _explain_with(body: ExplainRequest, lang, asked: str) -> ExplainResponse:
                 f"Explain my code works in {listed} so far — "
                 f"there's no reader for {lang.name} yet."
             ),
+        )
+
+    if lang.id in ("javascript", "typescript") and _is_react_code(body.code):
+        # JavaScript's reader does not know JSX: it read `<p>` as "is less than p is greater than". Saying so is
+        # better than a wrong walkthrough; the glossary's words still come (the handler adds them).
+        return ExplainResponse(
+            ok=False,
+            summary="This is React: Explain my code does not read JSX yet. The words below still apply.",
         )
 
     if lang.id in ("dart", "c", "sql", "rust"):
@@ -2706,7 +2723,8 @@ def brain_cleared(body: BrainClearedRequest) -> dict:
 #: The longest snippet "Run it" will start (the drills' own programs are a few hundred characters).
 BRAIN_RUN_MAX_CODE = 4000
 #: The drill languages "Run it" runs through the Gotchas runner (the others have the tracer).
-BRAIN_RUN_LANGUAGES = ("dart", "c", "sql", "typescript", "rust")
+#: "react" is a React drill (JavaScript, ids rx_): the program is mounted by the runner's React driver.
+BRAIN_RUN_LANGUAGES = ("dart", "c", "sql", "typescript", "rust", "react")
 
 
 @app.post("/api/brain/run")
@@ -3197,6 +3215,56 @@ def flutter_check(body: FlutterCheckRequest) -> FlutterCheckResponse:
     if passed:
         progress = _store.load()
         done = progress.record_flutter(found.id)
+        _store.save(progress)
+    return FlutterCheckResponse(
+        passed=passed, done=done, expect=found.answer, answer=body.answer, why=found.why,
+    )
+
+
+@app.get("/api/react")
+def react_list() -> dict:
+    """Every React question, with the choices and without the answer."""
+    from code_coach.react import families, questions
+
+    saved = _store.load()
+    counts, last = saved.react_counts(), saved.react_last()
+    return {
+        "families": [
+            {
+                "name": family,
+                "questions": [
+                    {
+                        "id": q.id,
+                        "name": q.name,
+                        "family": q.family,
+                        "level": q.level,
+                        "code": q.code,
+                        "question": q.question,
+                        "choices": list(q.choices),
+                        "done": counts.get(q.id, 0),
+                        "last": last.get(q.id, ""),
+                    }
+                    for q in questions(family)
+                ],
+            }
+            for family in families()
+        ]
+    }
+
+
+@app.post("/api/react/check", response_model=FlutterCheckResponse)
+def react_check(body: FlutterCheckRequest) -> FlutterCheckResponse:
+    """Compare the pick with the answer real React is held to (same shapes as Flutter's)."""
+    from code_coach.react import question
+
+    found = question(body.question_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail=f"Unknown question {body.question_id}")
+    passed = body.answer.strip() == found.answer
+    done = 0
+    if passed:
+        progress = _store.load()
+        done = progress.record_react(found.id)
         _store.save(progress)
     return FlutterCheckResponse(
         passed=passed, done=done, expect=found.answer, answer=body.answer, why=found.why,

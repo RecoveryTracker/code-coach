@@ -35,6 +35,7 @@ test_brain_python.py (`oracle=""`); only they may skip the generic one.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import random
 import re
@@ -43,10 +44,12 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from code_coach import brain
 from code_coach.brain import ACTIVITIES, ACTIVITIES_BY_ID, CHECK, activities_in, activity_for, make_round
-from code_coach.brain.items import Activity
+from code_coach.brain import _model
+from code_coach.brain.items import Activity, Item
 from tests import c_oracle, dart_oracle, flutter_oracle, rust_oracle, sql_oracle, ts_oracle
 
 NODE = shutil.which("node")
@@ -59,6 +62,9 @@ DART_MODES = ("value", "lines", "error")
 TYPED_MODES = ("value", "error")
 #: A Dart-language activity about Flutter WIDGETS: held to a real `flutter test` (tests/flutter_oracle.py), not to `dart`.
 FLUTTER_MODE = "flutter"
+#: A JavaScript activity about React components (ids `rx_`): held to React 19 in a real browser (ReactOracleTests),
+#: not to the node oracle, which cannot render a component.
+REACT_MODE = "react"
 SEEDS = range(40)
 WEB = Path(__file__).resolve().parent.parent / "web"
 TEMPLATE_SEEDS = range(8)
@@ -162,6 +168,9 @@ class DiscoveryTests(unittest.TestCase):
             if a.id not in ORIGINAL_IDS:
                 if a.languages == ("dart",):
                     self.assertIn(a.oracle, DART_MODES + (FLUTTER_MODE,), f"{a.id} needs oracle in {DART_MODES + (FLUTTER_MODE,)}")
+                elif a.oracle == REACT_MODE:
+                    self.assertEqual(a.languages, ("javascript",), a.id)
+                    self.assertTrue(a.id.startswith("rx_"), f"{a.id}: a React activity's id starts rx_ (brainRound.ts)")
                 elif a.languages in (("typescript",), ("rust",)):
                     self.assertIn(a.oracle, TYPED_MODES, f"{a.id} needs oracle in {TYPED_MODES}")
                 else:
@@ -653,6 +662,61 @@ class FlutterShapeTests(unittest.TestCase):
         for a in _flutter_activities():
             self.assertIn("400 x 300", a.blurb, a.id)
             self.assertIn("Box(", a.blurb, a.id)
+
+
+def _react_missing() -> str:
+    from code_coach.react.runner import missing
+
+    return missing()
+
+
+@unittest.skipIf(_react_missing(), _react_missing() or "")
+class ReactOracleTests(unittest.TestCase):
+    """Every React activity's templates, held to React 19 in a real browser: one bundle and one Chrome for them all
+    (code_coach/react/runner.py). The answer is read off the mounted page by the activity's probe (pack_reactcore.PROBES);
+    a Will It Render? program that throws or does not compile is "error"."""
+
+    def _wrong(self, activities, probes) -> dict[str, list]:
+        from code_coach.react.runner import run
+
+        cases, items = {}, {}
+        for a in activities:
+            for n, item in enumerate(_samples(a, "javascript")):
+                key = f"{a.id}#{n}"
+                cases[key] = (item.check or item.prompt, probes[a.id])
+                items[key] = (a, item)
+        got = run(cases)
+        wrong: dict[str, list] = {}
+        for key, value in got.items():
+            a, item = items[key]
+            if a.oracle == REACT_MODE and a.id == "rx_error" and value.startswith("ERROR"):
+                value = "error"
+            if value != item.answer:
+                wrong.setdefault(a.id, []).append((item.prompt, item.answer, value[:200]))
+        return wrong
+
+    def _react_activities(self):
+        return [a for a in activities_in("javascript") if a.oracle == REACT_MODE]
+
+    def test_react_answers_are_what_react_renders(self) -> None:
+        from code_coach.brain.pack_reactcore import PROBES
+
+        acts = self._react_activities()
+        self.assertTrue(acts)
+        self.assertEqual(set(PROBES), {a.id for a in acts})
+        wrong = self._wrong(acts, PROBES)
+        for a in acts:
+            with self.subTest(activity=a.id):
+                self.assertEqual(wrong.get(a.id, [])[:5], [], f"{a.id}: {len(wrong.get(a.id, []))} disagree with React")
+
+    def test_a_wrong_model_fails_the_oracle(self) -> None:
+        from code_coach.brain.pack_reactcore import PROBES
+
+        a = next(x for x in self._react_activities() if x.id == "rx_show")
+        sabotaged = dataclasses.replace(a, make=_model.Pool([lambda rng: Item(
+            "export default function App() {\n  return <p>[{0 && 1}]</p>;\n}", "[]", "Wrongly modelled.")]))
+        with mock.patch(f"{__name__}._samples", lambda act, lang: [sabotaged.make(random.Random(0))]):
+            self.assertIn("rx_show", self._wrong([sabotaged], PROBES))
 
 
 @unittest.skipUnless(flutter_oracle.FLUTTER, "needs flutter")

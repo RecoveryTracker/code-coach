@@ -172,7 +172,7 @@ def engine_report(code: str, language: str = "javascript") -> tuple[str, int]:
         # Dart's first frames can be the SDK's own - (dart:collection/...)
         # - which are not a line of the program.
         if not line and "(dart:" not in text:
-            for suffix in (".js:", ".py\", line ", ".py:", ".dart:"):
+            for suffix in (".js:", ".jsx:", ".py\", line ", ".py:", ".dart:"):
                 if suffix in text:
                     after = text.split(suffix, 1)[1]
                     digits = ""
@@ -192,6 +192,7 @@ def crashes(family: str | None = None) -> tuple[Crash, ...]:
     from code_coach.errors.content import MISSING, NAMES, WRONG_KIND
     from code_coach.errors.content_js2 import JS_CRASHES_2
     from code_coach.errors.content_jsgame import JS_GAME_CRASHES
+    from code_coach.errors.content_react import REACT_CRASHES
     from code_coach.errors.content_ruby import RUBY_CRASHES
     from code_coach.engine import if_dart, if_ruby
     from code_coach.errors.content_dart import DART_CRASHES
@@ -203,7 +204,7 @@ def crashes(family: str | None = None) -> tuple[Crash, ...]:
     from code_coach.errors.content_ts import TS_CRASHES
     from code_coach.engine import if_rust, if_typescript
 
-    everything = (*PY_CRASHES, *PY_CRASHES_2, *if_typescript(TS_CRASHES), *if_rust(RUST_CRASHES), *MISSING, *NAMES, *WRONG_KIND, *JS_CRASHES_2, *JS_GAME_CRASHES, *if_dart(DART_CRASHES + DART_CRASHES_2 + DART_CRASHES_3),
+    everything = (*PY_CRASHES, *PY_CRASHES_2, *if_typescript(TS_CRASHES), *if_rust(RUST_CRASHES), *MISSING, *NAMES, *WRONG_KIND, *JS_CRASHES_2, *JS_GAME_CRASHES, *REACT_CRASHES, *if_dart(DART_CRASHES + DART_CRASHES_2 + DART_CRASHES_3),
         *if_ruby(RUBY_CRASHES))
     if family is not None:
         everything = tuple(c for c in everything if c.family == family)
@@ -214,6 +215,7 @@ def crash_families() -> tuple[str, ...]:
     from code_coach.errors.content import MISSING, NAMES, WRONG_KIND
     from code_coach.errors.content_js2 import JS_CRASHES_2
     from code_coach.errors.content_jsgame import JS_GAME_CRASHES
+    from code_coach.errors.content_react import REACT_CRASHES
     from code_coach.errors.content_ruby import RUBY_CRASHES
     from code_coach.engine import if_dart, if_ruby
     from code_coach.errors.content_dart import DART_CRASHES
@@ -226,7 +228,7 @@ def crash_families() -> tuple[str, ...]:
     from code_coach.engine import if_rust, if_typescript
 
     seen: list[str] = []
-    for c in (*PY_CRASHES, *PY_CRASHES_2, *if_typescript(TS_CRASHES), *if_rust(RUST_CRASHES), *MISSING, *NAMES, *WRONG_KIND, *JS_CRASHES_2, *JS_GAME_CRASHES, *if_dart(DART_CRASHES + DART_CRASHES_2 + DART_CRASHES_3),
+    for c in (*PY_CRASHES, *PY_CRASHES_2, *if_typescript(TS_CRASHES), *if_rust(RUST_CRASHES), *MISSING, *NAMES, *WRONG_KIND, *JS_CRASHES_2, *JS_GAME_CRASHES, *REACT_CRASHES, *if_dart(DART_CRASHES + DART_CRASHES_2 + DART_CRASHES_3),
         *if_ruby(RUBY_CRASHES)):
         if c.family not in seen:
             seen.append(c.family)

@@ -1348,6 +1348,36 @@ tests/test_weblab_ui.py   lib/weblab.ts in node
   Momentum `weblab` (40 XP) on the first capture only.
 - The in-app browser pane refuses to open lab URLs that carry an XSS payload; check those with the tests or curl.
 
+## React (2026-12-17: "the full suite of tools, like TypeScript or Flutter")
+
+React is JavaScript with JSX, so it lives inside the JavaScript app language. Nothing installs: React 19 and esbuild
+come from `web/node_modules`, and every React program runs in headless Chrome (`code_coach.canvas.dom.run_pages`).
+
+- **The runner** (`code_coach/react/runner.py`; `missing()` names what is absent, `engine.if_react(items)` drops React
+  content when it is): code is bundled as an IIFE (`--jsx=automatic`, development React) and mounted with `act`.
+  `run_program(code, probe=...)` is "what does it print": the console.log lines, or the page's innerHTML when nothing
+  logged. `engine.run_code(language="react")` (and JavaScript with `export default`) goes there. Errors are named by
+  App line through the bundle's source map (`_decode`, `_where`). `run_hunt` mounts one component per Bug Hunt case
+  (props from the case, `changed` = props mutated).
+- **Where React shows up**: the React tab (`react/content.py`, 38 questions, `ReactMode.tsx` = FlutterMode with a
+  `setup`); Workbook JavaScript pages 268-277 (`content_jsreact.py`, `emit_jsreact.py`); Predict (`predict_react.py`),
+  Errors, Magnets (13), Bug Hunt (7, family "React"), Gotchas ("React Quiz", `rx-` cards, a `Lang` after TypeScript);
+  Slides (3 decks, ORDER 90-92, run by `tests/react_oracle.py` from `slide_runners.py`); Concepts (`bank_react.py`:
+  React and React Native); Brain Drills JavaScript (`pack_reactcore.py`: What Shows, Log Order, Render Again?, Will It
+  Render?; ids `rx_*`, `oracle="react"`, "Run it" posts language `react` to `/api/brain/run`); the React quest; and
+  the Canvas **React track** (below). Explain my code answers "does not read JSX yet" for React code but still gives
+  the Words used.
+- **Canvas React track** (`canvas/content_react.py`, 12 steps, a shopping list: JSX, props, lists and keys, state, a
+  controlled input, add, update, remove, derived values, an effect + localStorage, undo, a sorted view). Steps have
+  `surface="react"` and reuse the To-do page machinery: `dom.page` bundles App.jsx (`react/canvas.py`, cached) and
+  mounts `default` on `#root`; in a check, `cc.click/type/enter` go through React's `act` (`window.__ccAct`), and the
+  harness maps bundle line:col to App.jsx lines (`data.lines`). A build error is "Your code has a mistake on line N".
+  The editor tab says App.jsx. A focus step was dropped: the check frame is hidden, so nothing in it can take focus.
+  Tests: `tests/test_canvas_react.py` (solutions, starters, MISTAKES, OTHER_WAYS, line numbers; one Chrome, ~20 s).
+- **Facts the oracle taught**: useReducer dispatching the same state still calls the component again (useState with
+  the same value bails out early); StrictMode doubles effects only at the root; a prompt with `${` trips the JS brain
+  shape rule.
+
 ## Ideas not built yet
 
 - Node practice (files, arguments, a small server).

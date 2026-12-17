@@ -371,7 +371,25 @@ export function isFlutterActivity(activityId: string): boolean {
 }
 
 /** The program behind one question, ready to run and show something. */
+/**
+ * A React drill (code_coach/brain/pack_reactcore.py): a JavaScript activity whose id starts rx_. Its program is a React
+ * module, so "Run it" sends it to the server's React runner (language "react"), never to the JavaScript tracer.
+ */
+export function isReactActivity(activityId: string): boolean {
+  return /^rx_/.test(activityId);
+}
+
 export function runnableFor(activityId: string, item: BrainItem, lang: BrainLang): Runnable {
+  if (isReactActivity(activityId)) {
+    // The program is `check` when the item has one (Render Again? logs an R per render there), else the prompt. The
+    // runner prints what it logged, or the page's HTML when it logged nothing.
+    const source = item.check || item.prompt;
+    if (!source.trim()) return { ok: false, reason: "There is no code to run here." };
+    return {
+      ok: true, code: source.replace(/\s+$/, ""), run: "", parseIsTheAnswer: false,
+      ...(item.answer === "fine" || item.answer === "error" ? { raisesIsTheAnswer: true } : {}),
+    };
+  }
   if (lang === "dart" && isFlutterActivity(activityId)) return { ok: false, reason: FLUTTER_CANNOT_RUN };
   if (lang === "dart") {
     // Every Dart activity is a pack (see code_coach/brain/__init__.py): the program is `check` when the item has one,

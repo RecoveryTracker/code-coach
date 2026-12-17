@@ -147,9 +147,10 @@ def magnets(family: str | None = None) -> tuple[Magnet, ...]:
     from code_coach.magnets.content_ts2 import TS_MAGNETS_2
     from code_coach.magnets.content_rust2 import RUST_MAGNETS_2
     from code_coach.magnets.content_rust import RUST_MAGNETS
-    from code_coach.engine import if_rust, if_typescript
+    from code_coach.magnets.content_react import REACT_MAGNETS
+    from code_coach.engine import if_react, if_rust, if_typescript
 
-    everything = (*PY_MAGNETS, *PY_MAGNETS_2, *if_typescript(TS_MAGNETS + TS_MAGNETS_2), *if_rust(RUST_MAGNETS + RUST_MAGNETS_2), *FUNCTIONS, *ARRAYS, *OBJECTS, *ASYNC, *JS_GAME_MAGNETS, *if_dart(DART_MAGNETS + DART_MAGNETS_2 + DART_MAGNETS_3),
+    everything = (*PY_MAGNETS, *PY_MAGNETS_2, *if_typescript(TS_MAGNETS + TS_MAGNETS_2), *if_rust(RUST_MAGNETS + RUST_MAGNETS_2), *FUNCTIONS, *ARRAYS, *OBJECTS, *ASYNC, *JS_GAME_MAGNETS, *if_react(REACT_MAGNETS), *if_dart(DART_MAGNETS + DART_MAGNETS_2 + DART_MAGNETS_3),
         *if_c(C_MAGNETS + C_MAGNETS_2), *if_cpp(CPP_MAGNETS), *if_ruby(RUBY_MAGNETS), *SQL_MAGNETS)
     if family is not None:
         everything = tuple(m for m in everything if m.family == family)
@@ -174,10 +175,11 @@ def magnet_families() -> tuple[str, ...]:
     from code_coach.magnets.content_ts2 import TS_MAGNETS_2
     from code_coach.magnets.content_rust2 import RUST_MAGNETS_2
     from code_coach.magnets.content_rust import RUST_MAGNETS
-    from code_coach.engine import if_rust, if_typescript
+    from code_coach.magnets.content_react import REACT_MAGNETS
+    from code_coach.engine import if_react, if_rust, if_typescript
 
     seen: list[str] = []
-    for m in (*PY_MAGNETS, *PY_MAGNETS_2, *if_typescript(TS_MAGNETS + TS_MAGNETS_2), *if_rust(RUST_MAGNETS + RUST_MAGNETS_2), *FUNCTIONS, *ARRAYS, *OBJECTS, *ASYNC, *JS_GAME_MAGNETS, *if_dart(DART_MAGNETS + DART_MAGNETS_2 + DART_MAGNETS_3),
+    for m in (*PY_MAGNETS, *PY_MAGNETS_2, *if_typescript(TS_MAGNETS + TS_MAGNETS_2), *if_rust(RUST_MAGNETS + RUST_MAGNETS_2), *FUNCTIONS, *ARRAYS, *OBJECTS, *ASYNC, *JS_GAME_MAGNETS, *if_react(REACT_MAGNETS), *if_dart(DART_MAGNETS + DART_MAGNETS_2 + DART_MAGNETS_3),
         *if_c(C_MAGNETS + C_MAGNETS_2), *if_cpp(CPP_MAGNETS), *if_ruby(RUBY_MAGNETS), *SQL_MAGNETS):
         if m.family not in seen:
             seen.append(m.family)

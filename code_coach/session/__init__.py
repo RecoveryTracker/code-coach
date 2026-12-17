@@ -132,6 +132,12 @@ def _flutter_items() -> list[tuple[str, str]]:
     return [(q.id, q.name) for q in questions()]
 
 
+def _react_items() -> list[tuple[str, str]]:
+    from code_coach.react import questions
+
+    return [(q.id, q.name) for q in questions()]
+
+
 def _case_items() -> list[tuple[str, str]]:
     from code_coach.casefiles import cases
 
@@ -162,6 +168,7 @@ SOURCES: tuple[Source, ...] = (
     Source("regex", "Regex", _regex_items, "regex_counts", "regex_last"),
     Source("cases", "Case files", _case_items, "case_counts", "case_last"),
     Source("flutter", "Flutter", _flutter_items, "flutter_counts", "flutter_last"),
+    Source("react", "React", _react_items, "react_counts", "react_last"),
     Source("tickets", "Tickets", _ticket_items, "ticket_counts", "ticket_last"),
     Source("magnets", "Magnets", _magnet_items,
            "magnet_counts", "magnet_last"),

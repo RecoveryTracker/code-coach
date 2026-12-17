@@ -115,6 +115,8 @@ class Hunt:
 
     @property
     def signature(self) -> str:
+        if self.language == "javascript" and self.family == "React":
+            return f"<{self.name} " + " ".join(f"{p}={{{p}}}" for p in self.params) + " />"
         if self.language == "dart":
             typed = ", ".join(f"{k} {p}" for k, p in zip(self.types, self.params))
             return f"{self.returns} {self.name}({typed})"
@@ -199,12 +201,27 @@ def _as_kata(hunt: Hunt, cases: tuple[tuple, ...]):
     )
 
 
+#: The family of the React hunts: JavaScript programs (they are listed under JavaScript in the app) whose function
+#: is a component, called with its props and judged on the HTML it renders.
+REACT_FAMILY = "React"
+
+
+def is_react(hunt: Hunt) -> bool:
+    return hunt.language == "javascript" and hunt.family == REACT_FAMILY
+
+
 def run_cases(hunt: Hunt, code: str, cases: tuple[tuple, ...] | None = None):
     """Run some code against cases, judged by the oracle."""
     from code_coach.engine import run_code
     from code_coach.kata import harness, judge
 
     kata = _as_kata(hunt, cases if cases is not None else hunt.cases)
+    if is_react(hunt):
+        # A component, mounted in a real browser with the case as its props; what it renders is the answer.
+        from code_coach.react.runner import run_hunt
+
+        out, err, exit_code = run_hunt(code, kata.name, kata.params, kata.cases)
+        return judge(kata, out, err, exit_code)
     out, err, exit_code = run_code(harness(kata, code), language=hunt.language)
     return judge(kata, out, err, exit_code)
 
@@ -283,9 +300,11 @@ def _all() -> tuple[Hunt, ...]:
     from code_coach.bughunt.content9 import DART_HUNTS_4
     from code_coach.bughunt.content6 import JAVASCRIPT_HUNTS_3
     from code_coach.bughunt.content_jsgame import JS_GAME_HUNTS
+    from code_coach.bughunt.content_react import REACT_HUNTS
+    from code_coach.engine import if_react
 
     return (PYTHON_HUNTS + PYTHON_HUNTS_2 + PYTHON_HUNTS_3 + PYTHON_HUNTS_4 + JAVASCRIPT_HUNTS
-            + JAVASCRIPT_HUNTS_2 + JAVASCRIPT_HUNTS_3 + if_typescript(TS_HUNTS + TS_HUNTS_2) + JS_GAME_HUNTS + if_dart(DART_HUNTS + DART_HUNTS_2 + DART_HUNTS_3 + DART_HUNTS_4)
+            + JAVASCRIPT_HUNTS_2 + JAVASCRIPT_HUNTS_3 + if_typescript(TS_HUNTS + TS_HUNTS_2) + JS_GAME_HUNTS + if_react(REACT_HUNTS) + if_dart(DART_HUNTS + DART_HUNTS_2 + DART_HUNTS_3 + DART_HUNTS_4)
             + if_ruby(RUBY_HUNTS) + if_rust(RUST_HUNTS + RUST_HUNTS_2) + if_c(C_HUNTS)
             + if_cpp(CPP_HUNTS))
 

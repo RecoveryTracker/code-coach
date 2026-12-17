@@ -75,6 +75,13 @@ def page(
         "html": step.html,
         "id": token,
     }
+    if step.surface == "react":
+        # A React step (canvas/content_react.py): App.jsx cannot run as written, so the server bundles it with React
+        # (code_coach/react/canvas.py) and the page runs the bundle; `lines` maps its lines back to App.jsx's.
+        from code_coach.react.canvas import bundle
+
+        built = bundle(code)
+        data.update(code=built["js"], lines=built["lines"], buildError=built["error"])
     return (
         "<!doctype html>\n"
         '<html lang="en">\n'
@@ -111,8 +118,9 @@ def source_html(step: Step) -> str:
         "</head>\n"
         "<body>\n"
         f"{body}\n"
-        '  <script src="app.js"></script>\n'
-        "</body>\n"
+        + ('  <script type="module" src="main.jsx"></script>\n' if step.surface == "react"
+           else '  <script src="app.js"></script>\n')
+        + "</body>\n"
         "</html>\n"
     )
 

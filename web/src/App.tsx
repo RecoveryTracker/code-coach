@@ -48,6 +48,7 @@ import Gotchas from "./components/Gotchas";
 import Slides from "./components/Slides";
 import CanvasMode from "./components/CanvasMode";
 import FlutterMode from "./components/FlutterMode";
+import ReactMode from "./components/ReactMode";
 import Tickets from "./components/Tickets";
 import Puzzles from "./components/Puzzles";
 import RegexMode from "./components/RegexMode";
@@ -267,6 +268,7 @@ export default function App() {
   const casesOpen = mode === "cases";
   const weblabOpen = mode === "weblab";
   const flutterOpen = mode === "flutter";
+  const reactOpen = mode === "react";
   const canvasOpen = mode === "canvas";
   const brainOpen = mode === "brain";
   const gotchasOpen = mode === "gotchas";
@@ -1420,6 +1422,15 @@ export default function App() {
       <div className="typing-shell">
         {modeBar}
         <FlutterMode />
+      </div>
+    );
+  }
+
+  if (reactOpen) {
+    return (
+      <div className="typing-shell">
+        {modeBar}
+        <ReactMode />
       </div>
     );
   }

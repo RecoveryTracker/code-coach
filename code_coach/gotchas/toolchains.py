@@ -296,6 +296,8 @@ def plan(language: str, folder: Path, code: str, *, hashseed: int = 0) -> Plan:
     ext = langs.get(language).ext
     src = folder / f"snippet.{ext}"
     src.write_text(code + "\n", encoding="utf-8", newline="\n")
+    if language == "react":
+        return _react_plan(folder, src)
     if language == "python":
         # -s/-B: no user site, no .pyc. Not -I: that would also ignore PYTHONHASHSEED.
         env = _bare()
@@ -368,6 +370,18 @@ def _has_dotnet_sdk(dotnet: str) -> bool:
     return bool(out.strip())
 
 
+def _react_plan(folder: Path, src: Path) -> Plan:
+    """React: `python -m code_coach.react` bundles the program with esbuild and runs it in headless Chrome
+    (code_coach/react/runner.py). One step: the bundle and Chrome's start get the build allowance."""
+    from code_coach.react.runner import ROOT, missing
+
+    why = missing()
+    if why:
+        raise RunnerUnavailable(why)
+    env = _tool_env(folder, PYTHONPATH=str(ROOT))
+    return Plan([sys.executable, "-m", "code_coach.react", str(src)], env, one_step=True)
+
+
 def available(language: str) -> bool:
     """Whether this language's toolchain is installed on this machine."""
     if language == "python":
@@ -376,6 +390,10 @@ def available(language: str) -> bool:
         return True
     if language == "javascript":
         return engine._which("node") is not None
+    if language == "react":
+        from code_coach.react.runner import missing
+
+        return not missing()
     if language == "c":
         return engine.c_available()
     if language == "cpp":

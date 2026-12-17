@@ -28,6 +28,7 @@ export const LAST_KEYS = {
   puzzles: "code-coach:puzzles-last",
   cases: "code-coach:cases-last",
   flutter: "code-coach:flutter-last",
+  react: "code-coach:react-last",
   tickets: "code-coach:tickets-last",
 } as const;
 
@@ -53,6 +54,7 @@ export const MODE_FOR: Record<Practice, Mode> = {
   puzzles: "puzzles",
   cases: "cases",
   flutter: "flutter",
+  react: "react",
   tickets: "tickets",
 };
 
