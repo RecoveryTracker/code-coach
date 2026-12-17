@@ -1,7 +1,7 @@
 """Brain Drills: a round in progress survives leaving the tab.
 
 web/src/lib/brainResume.ts is pure TypeScript (a snapshot of the round, its clock, the rules for when it is too old or
-no longer fits the activity, and a little storage with a module-level copy plus sessionStorage). Like
+no longer fits the activity, and a little storage with a module-level copy plus localStorage). Like
 tests/test_brain_round.py this bundles it with the esbuild already in web/node_modules and runs it in node, handing it
 a fake Storage (and ones that throw) in place of the browser's.
 
@@ -176,7 +176,7 @@ const dartSnap = make({ language: "dart", activityId: "dart_eval", checkId: "", 
   };
 }
 {
-  // A page reload forgets the module copy; sessionStorage still has it.
+  // A page reload forgets the module copy; the browser's storage still has it.
   S.forgetMemory();
   const st = fake();
   S.saveSnapshot(pySnap, st);
@@ -234,6 +234,24 @@ out.label = {
   first: S.resumeLabel({ items, rs: R.newRound(4) }, "Truthy"),
   last: S.resumeLabel({ items, rs: R.jumpTo(R.newRound(4), 3) }, "Truthy"),
 };
+
+{
+  // The browser's own storage: kept in localStorage, which every window of the app shares and which outlives closing
+  // it. (sessionStorage belongs to one tab: a round left there was lost when the app was opened again.)
+  S.forgetMemory();
+  const local = fake(), session = fake();
+  globalThis.window = { localStorage: local, sessionStorage: session };
+  S.saveSnapshot(pySnap);
+  S.forgetMemory();                       // another window, or the app closed and opened again
+  const again = S.loadResumable(ctx());
+  out.browser = {
+    inLocal: local._m.has(S.resumeKey("python")), inSession: session._m.has(S.resumeKey("python")),
+    again: again && again.roundId,
+  };
+  S.clearSnapshot("python");
+  out.browser.clearedLocal = !local._m.has(S.resumeKey("python"));
+  delete globalThis.window;
+}
 
 console.log(JSON.stringify(out));
 """
@@ -344,7 +362,14 @@ class Storage(unittest.TestCase):
     def test_a_reload_loses_the_module_copy_but_not_the_round(self):
         r = results()["reload"]
         self.assertTrue(r["same"])
-        self.assertTrue(r["memoryOnly"], "and with sessionStorage gone the module copy still serves a tab switch")
+        self.assertTrue(r["memoryOnly"], "and with the browser's storage gone the module copy still serves a tab switch")
+
+    def test_the_round_is_kept_where_every_window_of_the_app_finds_it(self):
+        b = results()["browser"]
+        self.assertTrue(b["inLocal"], "saved in localStorage")
+        self.assertFalse(b["inSession"], "not in sessionStorage, which one browser tab owns")
+        self.assertEqual(b["again"], "kq1", "a new window (or the app opened again) picks the round up")
+        self.assertTrue(b["clearedLocal"], "finishing or quitting removes it from there")
 
     def test_stale_and_corrupt_copies_are_removed_from_both_places(self):
         e = results()["expiry"]

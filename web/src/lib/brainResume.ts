@@ -7,7 +7,8 @@
  *
  * Pure on purpose (no React, no timers): tests/test_brain_resume.py bundles it with esbuild and runs it in node. The
  * only impure part is the storage at the bottom: a module-level Map (survives tab switches in the same page) and
- * sessionStorage (survives a reload of the same browser tab), both optional and both wrapped in try/catch.
+ * localStorage (survives a reload, a new window and closing the app: it used to be sessionStorage, which belongs to one
+ * browser tab, so a round left in one window was gone in the next), both optional and both wrapped in try/catch.
  *
  * What is kept: the activity and its questions (never regenerated), the round id (so Momentum's per-answer keys stay the
  * same and nothing is paid twice), the Code age check chain (checkId / checkLeft / checkAges), every answer and mark,
@@ -194,15 +195,15 @@ export function forgetMemory(): void {
   memory.clear();
 }
 
-function sessionStore(): TextStore | null {
+function keptStore(): TextStore | null {
   try {
-    return typeof window !== "undefined" && window.sessionStorage ? window.sessionStorage : null;
+    return typeof window !== "undefined" && window.localStorage ? window.localStorage : null;
   } catch {
     return null;
   }
 }
 
-export function saveSnapshot(s: RoundSnapshot, store: TextStore | null = sessionStore()): void {
+export function saveSnapshot(s: RoundSnapshot, store: TextStore | null = keptStore()): void {
   memory.set(resumeKey(s.language), s);
   try {
     store?.setItem(resumeKey(s.language), serialize(s));
@@ -211,7 +212,7 @@ export function saveSnapshot(s: RoundSnapshot, store: TextStore | null = session
   }
 }
 
-export function clearSnapshot(language: string, store: TextStore | null = sessionStore()): void {
+export function clearSnapshot(language: string, store: TextStore | null = keptStore()): void {
   memory.delete(resumeKey(language));
   try {
     store?.removeItem(resumeKey(language));
@@ -220,8 +221,8 @@ export function clearSnapshot(language: string, store: TextStore | null = sessio
   }
 }
 
-/** The snapshot kept for a language, unchecked: the module copy first, else what sessionStorage holds. */
-export function readSnapshot(language: string, store: TextStore | null = sessionStore()): RoundSnapshot | null {
+/** The snapshot kept for a language, unchecked: the module copy first, else what localStorage holds. */
+export function readSnapshot(language: string, store: TextStore | null = keptStore()): RoundSnapshot | null {
   const mem = memory.get(resumeKey(language));
   if (mem) return mem;
   try {
@@ -240,7 +241,7 @@ export function readSnapshot(language: string, store: TextStore | null = session
  */
 export function loadResumable(
   ctx: ResumeContext,
-  store: TextStore | null = sessionStore(),
+  store: TextStore | null = keptStore(),
 ): RoundSnapshot | null {
   const s = readSnapshot(ctx.language, store);
   if (!s) {
