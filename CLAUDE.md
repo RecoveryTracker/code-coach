@@ -367,7 +367,9 @@ Most modes take content as a new module plus a one-line registration:
 - **Brain Drills resume** (`web/src/lib/brainResume.ts`, tested by `tests/test_brain_resume.py`): a round in progress
   survives leaving the tab (App mounts a mode only while it is open, so leaving unmounts `BrainDrills`) and a page
   reload. One snapshot per LANGUAGE (a Python round and a Dart round are separate), kept in a module-level Map
-  (tab switches) and `sessionStorage` key `code-coach:brain-round:<language>` (reloads; every access in try/catch).
+  (tab switches) and `localStorage` key `code-coach:brain-round:<language>` (reloads, a new window, the app closed and
+  opened again; every access in try/catch. It was `sessionStorage` until 2026-12-17, which one browser tab owns, so the
+  user lost a round half done when they came back in another window).
   It holds the activity, the SAME generated questions (never refetched), the Momentum round id, the Code age check
   chain (`checkId/checkLeft/checkAges`), every answer and mark, the question you are on, the typed text, and the
   clock as a number of seconds (rebuilt with `clockFromElapsed`: time away is not counted, paused again on an answered
@@ -1300,8 +1302,10 @@ tests/test_quests.py            every objective exists in its mode (and language
   button on the same line (blue while on) that swaps the quest log for `QuestHistory.tsx` (`/api/quests/history`:
   only what you have played, grouped like the log, with checks, last day and Go; anything in no quest under
   "Elsewhere"). The Session queue is HIDDEN, not deleted (no button leads to it; the user stopped using it, and it would
-  need reworking to come back). 34 quests: the original 8, 15 languages and 11 tracks (ML uses Workbook 372-381;
-  company-inspired tracks have descriptive names, e.g. "Aerospace and flight software").
+  need reworking to come back). 40 quests: the original 8, 15 languages, 11 tracks (ML uses Workbook 372-381;
+  company-inspired tracks have descriptive names, e.g. "Aerospace and flight software") and, 2026-12-17, six built from
+  material no quest used (Debugging by eye, Logic and flow, Objects and identity, JavaScript under the hood, Python deep
+  dive, Strings and text). `wb()` takes a range "57-80" or one page number "69".
 - **Go** (`lastKeys.aimQuest`): session kinds go through `aimAt` (the "last" keys); workbook / brain / weblab write a
   ONE-SHOT aim (`QUEST_AIM_KEYS`, read and removed by `takeAim` in `Workbook.tsx`, `BrainDrills.tsx` - starts the
   activity ahead of a saved round - and `WebLab.tsx`). An objective in another language switches the app first

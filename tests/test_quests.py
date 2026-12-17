@@ -49,6 +49,12 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(got[0].id, "printing")  # page 1 of the Python book, by hand
         self.assertEqual(name_of(got[0]), "p.1: " + pages["printing"]["name"])
 
+    def test_one_page_number_is_that_page_alone(self):
+        got = quests.wb("python", "2", "1")
+        pages = quests._workbook_pages("python")
+        self.assertEqual([pages[o.id]["number"] for o in got], [2, 1])
+        self.assertEqual(got[1].id, "printing")  # page 1 of the Python book, by hand
+
     def test_a_page_range_skips_numbers_a_book_does_not_have(self):
         # The C book has no p.49-56, so p.81 is NOT the 81st page in its list (it once was read that way, and
         # "81-89" gave one page). By hand: the C book's p.81-89 are its nine heap and data-structure pages.

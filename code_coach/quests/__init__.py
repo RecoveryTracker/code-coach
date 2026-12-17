@@ -79,12 +79,13 @@ class Quest:
 # ── Writing quests ──────────────────────────────────────────────────────────
 
 def wb(language: str, *pages: str) -> list[Objective]:
-    """Workbook pages by id, or a range "1-25" of page NUMBERS in that language's book."""
+    """Workbook pages by id, a range "1-25" of page NUMBERS in that language's book, or one page number "69"."""
     out: list[Objective] = []
     for p in pages:
-        if "-" in p and p.replace("-", "").isdigit():
+        if p.isdigit() or ("-" in p and p.replace("-", "").isdigit()):
             # By the page's own NUMBER, not its place in the list: some books skip numbers (C has no p.49-56).
-            lo, hi = (int(x) for x in p.split("-"))
+            # One number ("69") is that page alone.
+            lo, hi = (int(x) for x in (p.split("-") if "-" in p else (p, p)))
             out += [Objective("workbook", pid, language) for pid, page in _workbook_pages(language).items()
                     if lo <= page["number"] <= hi]
         else:
