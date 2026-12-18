@@ -28,9 +28,12 @@ SKILLS = {
     "recon": "Read what the site already sends you",
     "js": "Read the JavaScript",
     "access": "Who is allowed to see what",
+    "auth": "Logins, tokens and resets",
     "input": "Change what you send",
+    "logic": "Rules the shop forgot to enforce",
     "xss": "Cross-site scripting (XSS)",
     "sql": "SQL injection",
+    "server": "Make the server fetch for you",
 }
 
 CHALLENGES: tuple[Challenge, ...] = (
@@ -86,6 +89,20 @@ CHALLENGES: tuple[Challenge, ...] = (
         "(maps, analytics) should be restricted by domain and quota in the provider's dashboard.",
         "Leaked API keys in JavaScript bundles are one of the most common reports. Hunters grep bundles for 'key', "
         "'token', 'secret', 'apiKey' and test whether the key actually works before reporting.",
+    ),
+    Challenge(
+        "verbose-error", "Make it crash", 1, "recon", "/api/books/1",
+        "The catalogue has a JSON API: /api/books/1 is the first book. It expects a number. Developers rarely "
+        "test what happens when it gets something else.",
+        ("Open /api/books/1, then change the 1 to another book's number. What shape is each answer?",
+         "Now give it something that is not a number at all, such as a word.",
+         "Open /api/books/abc and read the whole error page: debug mode prints more than the error."),
+        "The server crashed on a word where it wanted a number, and because debug mode was left on it showed the "
+        "traceback and the function's local values - one of them a key.",
+        "Turn debug mode off in production and show a plain error page; log the details on the server instead. "
+        "Check input (is it a number?) and answer 400 or 404 rather than crashing.",
+        "Stack traces in production are information disclosure. Programs rate them by what leaks: a framework "
+        "version is informational, a working key or password can be High. Always show what the leak lets you do.",
     ),
     Challenge(
         "js-endpoint", "The hidden endpoint", 2, "js", "/static/app.min.js",
@@ -183,6 +200,51 @@ CHALLENGES: tuple[Challenge, ...] = (
         "show the query (as here) make it far easier - showing them is a bug of its own.",
     ),
     Challenge(
+        "mass-assignment", "Fields nobody asked for", 2, "access", "/account/profile",
+        "Sign in as guest and open your profile. The form has two boxes. The profile the app reads back from "
+        "/api/profile has more fields than that.",
+        ("Compare the form's fields with what /api/profile returns. Which field is not on the form?",
+         "The server saves whatever fields the request carries. What if your request names one more?",
+         "Send the form with an extra field: in DevTools add <input name=role value=admin> inside the form, or "
+         "fetch('/account/profile',{method:'POST',body:new URLSearchParams({display_name:'g',role:'admin'})})"),
+        "The server copied every field in the request onto your profile, including role, which the form never "
+        "showed. This is mass assignment: the code trusted the request to contain only what the form had.",
+        "List the fields a user may change (an allow-list: display_name and email) and copy only those. Never "
+        "bind a whole request body onto a database record.",
+        "Mass assignment turns up in APIs built with frameworks that bind JSON to models. Hunters compare what an "
+        "API returns with what it accepts, and add fields like role, is_admin, verified or balance.",
+    ),
+    Challenge(
+        "pin-brute", "Only a thousand codes", 2, "auth", "/staff/door",
+        "The staff door takes a 3-digit code. A person would give up after a few guesses. A short script "
+        "does not get tired.",
+        ("Try a wrong code. Does anything stop you trying again - a delay, a lockout, a counter?",
+         "There are only 1000 codes, 000 to 999. Format a number with three digits: f\"{n:03d}\" in Python.",
+         "In Python: import urllib.request, urllib.parse; loop n over range(1000), POST pin=f\"{n:03d}\" to "
+         "/staff/door, stop when the reply does not say Wrong code."),
+        "Nothing limited how many codes you could try, and the space was tiny, so trying every one took seconds. "
+        "That is a brute-force attack.",
+        "Limit attempts (lock or slow down after a few failures, per account and per address), use long secrets, "
+        "and alert someone on repeated failures. Short codes need a lockout to mean anything.",
+        "Missing rate limits on logins, one-time codes and coupon checks are common reports, but many programs "
+        "exclude plain rate-limit findings: show a real impact, like guessing a code, and read the scope first.",
+    ),
+    Challenge(
+        "coupon-stack", "Ten percent, twice", 2, "logic", "/coupons",
+        "WELCOME10 takes 10% off, and the page says each code works once per order. Get more than 10% off "
+        "with that one coupon.",
+        ("Apply WELCOME10. Then try WELCOME10,WELCOME10. What does the shop say about the second one?",
+         "The shop has two rules: is this code valid, and has it been used already? Do both rules compare the "
+         "code the same way?",
+         "Try WELCOME10,welcome10,Welcome10 - the validity check ignores case, the used-once check does not."),
+        "The two checks disagreed about what makes codes the same. One ignored case and the other did not, so "
+        "one coupon passed as several.",
+        "Normalise once, at the start (strip and upper-case the code), then do every check on that one value. "
+        "Better still, record coupon use on the server per order and per account.",
+        "Business-logic bugs like stacking discounts, reusing gift cards or skipping a payment step are found "
+        "by reading the rules and trying edge cases, not by scanners. Programs often pay well for direct money loss.",
+    ),
+    Challenge(
         "xss-stored", "It stays on the page", 3, "xss", "/book/1",
         "Reviews are saved and shown to every visitor. The developers added a filter that removes script tags. "
         "Make the review page run alert() anyway.",
@@ -226,6 +288,53 @@ CHALLENGES: tuple[Challenge, ...] = (
         "check it is still inside the folder (os.path.realpath + a prefix check) before opening it.",
         "Path traversal / Local File Inclusion is usually High: reading config files leaks keys and passwords. "
         "Hunters try ../, encoded %2e%2e%2f, ....//, and absolute paths.",
+    ),
+    Challenge(
+        "ssrf", "The server fetches for you", 3, "server", "/api/preview?url=http://bramble.local/book/3",
+        "The link preview fetches a page and returns its title. The fetching happens on the shop's server, so "
+        "it can reach addresses you cannot. Internal addresses are blocked - some of them.",
+        ("Try the preview with a book link, then with http://localhost/. What does the block-list cover?",
+         "Shops in the cloud have a metadata service at a special link-local address, 169.254.169.254, "
+         "that hands the server its own credentials. Is that address on the list?",
+         "url=http://169.254.169.254/latest/meta-data/ and follow the listing down: iam/, "
+         "security-credentials/, then the role name it shows."),
+        "Server-side request forgery: you chose where the server's request went. The block-list named this "
+        "machine but not the metadata address, which answered with the server's cloud credentials.",
+        "Allow-list what previews may reach (public http(s) on normal ports), resolve the host and refuse private "
+        "and link-local ranges after resolving, and make metadata services require a token (such as IMDSv2).",
+        "SSRF is often High or Critical when it reaches cloud metadata or internal admin panels. Reports show "
+        "a harmless proof (a hostname, not live keys used), and say plainly what could be reached.",
+    ),
+    Challenge(
+        "jwt-none", "A token that signs itself", 3, "auth", "/account/api",
+        "Signed in as guest, the shop gives you an API token for its phone app: a JWT. /api/me reads it and says "
+        "who you are. A JWT names the algorithm that signed it, in a header the client sends.",
+        ("A JWT is three base64url parts joined by dots: header, payload, signature. Decode the first two.",
+         "The header says alg: HS256. Some servers also accept alg: none, which means no signature at all.",
+         "Make header {\"alg\":\"none\",\"typ\":\"JWT\"} and payload {\"sub\":\"guest\",\"role\":\"admin\"}, base64url each "
+         "(no = padding), join as header.payload. (keep the final dot) and send it to /api/me."),
+        "The server let the token choose how it was checked, and alg none means \"do not check\". So a payload "
+        "you wrote yourself, with role admin, was believed.",
+        "Fix the algorithm on the server (accept HS256 only, or your one key type) and reject anything else, "
+        "using a maintained JWT library with verification on. Keep the role on the server where you can.",
+        "JWT flaws (alg none, weak HMAC secrets, keys confused between RS256 and HS256, unchecked expiry) are a "
+        "classic route to account takeover. Decode every token you see; tools like jwt.io's debugger help read them.",
+    ),
+    Challenge(
+        "reset-host", "Whose link is it?", 3, "auth", "/forgot",
+        "Forgot your password? The shop emails a reset link with a secret token in it. The link has to start "
+        "with the shop's address - and the shop works that out from your request.",
+        ("Every request carries a Host header saying which site it is for. Your browser fills it in; other tools "
+        "let you write your own.",
+         "Ask for a reset for the admin account, but say the site is one you own. The browser cannot change Host, "
+         "but curl -H and Burp/Caido's repeater can (some apps read X-Forwarded-Host too).",
+         "curl -X POST http://127.0.0.1:8780/forgot -H \"Host: attacker.example\" -d username=admin"),
+        "The reset link was built from the Host header you sent, so the admin's email pointed at your server, and "
+        "clicking it handed you their reset token. This is password-reset poisoning.",
+        "Build links from a fixed, configured site address, never from request headers. Only trust "
+        "X-Forwarded-Host from your own proxy, and expire reset tokens quickly after one use.",
+        "Host header poisoning in password resets can be account takeover, rated High or Critical. Use an "
+        "address you control to show the token arriving, and only ever target your own test accounts.",
     ),
 )
 

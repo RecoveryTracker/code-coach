@@ -14,6 +14,7 @@ export const GROUP_ORDER = [
   "Interview basics",
   "Memory",
   "Web",
+  "Security",
   "Systems",
   "Machine learning",
   "Versions & history",
