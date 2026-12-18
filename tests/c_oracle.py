@@ -322,7 +322,10 @@ def _gnu_attempt(build: Build, folder: Path, programs: dict[int, str]):
     if errors or unattributed:
         return None, errors, warnings, unattributed, order
     objs = ["batch.o"] + [f"item{i}.o" for i in complete]
-    linked, log = _run_process([GNU, *objs, "-o", "batch.exe"], folder, 240.0)
+    # The sanitizer's runtime is only linked in when the link line asks for it too (clang on Linux; found
+    # 2026-12-17, the first time clang was installed there - before that gcc built and the check was skipped).
+    runtime = [f for f in build.flags if f.startswith("-fsanitize")]
+    linked, log = _run_process([GNU, *runtime, *objs, "-o", "batch.exe"], folder, 240.0)
     if linked != 0 or not (folder / "batch.exe").exists():
         return None, {}, warnings, "link: " + log.strip()[:600], order
     return folder / "batch.exe", {}, warnings, "", order

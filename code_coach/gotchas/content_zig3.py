@@ -254,24 +254,24 @@ ITEMS: tuple[Item, ...] = (
       `reverse` then gives 9, 5, 2, 1, and swapping the first and last elements gives 1, 5, 2, 9, without
       touching the copy."""),
 
-    q("errdefer-capture-and-defer-order", r'''
+    q("errdefer-and-defer-order", r'''
         const std = @import("std");
 
         fn work() !void {
             defer std.debug.print("A ", .{});
-            errdefer |e| std.debug.print("E:{s} ", .{@errorName(e)});
+            errdefer std.debug.print("E ", .{});
             defer std.debug.print("B ", .{});
             return error.Boom;
         }
 
         pub fn main() void {
-            work() catch std.debug.print("caught\n", .{});
+            work() catch |e| std.debug.print("caught {s}\n", .{@errorName(e)});
         }
-    ''', "B E:Boom A caught", ["A E:Boom B caught", "B A E:Boom caught", "caught B E:Boom A"],
-      "defer and errdefer share one last-in-first-out stack, and errdefer can capture the error",
+    ''', "B E A caught Boom", ["A E B caught Boom", "B A caught Boom", "caught Boom B E A"],
+      "defer and errdefer share one last-in-first-out stack; errdefer runs only on an error",
       """The deferred statements run in reverse order of their declaration when `work` returns: first `B`, then
-      the `errdefer`, which only runs because an error is being returned and can capture it as `e`, then `A`. The
-      caller's `catch` runs afterwards."""),
+      the `errdefer`, which runs because an error is being returned, then `A`. The caller's `catch` runs
+      afterwards and gets the error as `e`."""),
 
     q("union-capture-by-pointer-mutates", r'''
         const std = @import("std");
@@ -304,14 +304,14 @@ ITEMS: tuple[Item, ...] = (
             const b = std.meta.stringToEnum(Color, "purple");
             const c: Color = @enumFromInt(2);
             std.debug.print("{any} {any} {s} {} {}\n", .{
-                a, b, @tagName(c), @intFromEnum(a.?), std.meta.fields(Color).len,
+                a, b, @tagName(c), @intFromEnum(a.?), std.enums.values(Color).len,
             });
         }
     ''', ".green null blue 1 3", [".green -1 blue 1 3", "green null blue 1 3", ".green null blue 2 3"],
       "stringToEnum returns an optional, and @enumFromInt and @intFromEnum convert by position",
       """The lookup returns the case `.green` for a known name and null for an unknown one; there is no error
       or -1. The integer 2 converts back to the third case, `blue`, and `green` has the number 1 because numbering
-      starts at 0. `fields` lists the three cases at compile time."""),
+      starts at 0. `std.enums.values` lists the three cases at compile time."""),
 
     q("inline-for-over-a-tuple", r'''
         const std = @import("std");
@@ -476,7 +476,7 @@ ITEMS: tuple[Item, ...] = (
         const std = @import("std");
 
         pub fn main() !void {
-            var buf = [_]u8{0} ** 256;
+            var buf: [256]u8 = @splat(0);
             var fba = std.heap.FixedBufferAllocator.init(&buf);
             const al = fba.allocator();
             var list: std.ArrayList(u32) = .empty;

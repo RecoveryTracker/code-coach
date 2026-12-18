@@ -122,5 +122,36 @@ class RealSbclTests(unittest.TestCase):
         self.assertIn("NO-SUCH-FUNCTION", err)
 
 
+@unittest.skipUnless(os.name == "posix", "the address-space cap is POSIX only")
+class BuildInsideTheRunTests(unittest.TestCase):
+    """C#, Zig and Odin compile inside `dotnet run` / `zig run` / `odin run`: the address-space cap meant for the
+    learner's program must not fall on the compiler (each died before the program's first line)."""
+
+    def _run(self, language, tool, code):
+        if not shutil.which(tool):
+            self.skipTest(f"{tool} is not installed")
+        return engine.run_code(code, language=language, timeout=120)
+
+    def test_csharp_runs(self):
+        out, err, code = self._run("csharp", "dotnet", "System.Console.WriteLine(6 * 7);\n")
+        self.assertEqual((out, code), ("42\n", 0), err)
+
+    def test_zig_runs(self):
+        # std.debug.print writes to stderr (the Gotchas runner reads it from there for Zig).
+        out, err, code = self._run("zig", "zig", 'const std = @import("std");\n'
+                                   'pub fn main() void { std.debug.print("{d}\\n", .{6 * 7}); }\n')
+        self.assertEqual((err, code), ("42\n", 0), out)
+
+    def test_odin_runs(self):
+        out, err, code = self._run("odin", "odin", 'package main\nimport "core:fmt"\n'
+                                   "main :: proc() { fmt.println(6 * 7) }\n")
+        self.assertEqual((out, code), ("42\n", 0), err)
+
+    def test_python_is_still_capped(self):
+        out, err, code = engine.run_code("x = bytearray(2 * 1024 ** 3)\nprint(len(x))\n", language="python")
+        self.assertNotEqual(code, 0)
+        self.assertIn("MemoryError", err)
+
+
 if __name__ == "__main__":
     unittest.main()

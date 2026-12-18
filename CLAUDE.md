@@ -1130,6 +1130,9 @@ Each deck was written against the real toolchain and the oracle caught these; th
   relied on it printed 7 values in 5.4 and 2 in 5.5); a string operand in a bitwise op is an error; print a comparison instead of
   `inf`/`nan`; runtime errors carry the script path. **Dart:** `e.runtimeType` of a `TypeError` is the private
   `_TypeError` (use `e is TypeError`); `Future.catchError` throws if the handler's type does not match (use `.then<int>`).
+- **Zig 0.16 and 0.17** (a card must hold in both; this Linux machine has 0.17): 0.17 removed array repeat `**`
+  (write `var buf: [8]u8 = @splat(0);`), `errdefer |e|` captures and `std.meta.fields` (use `std.enums.values`).
+  C#, Zig and Odin build inside the run command, so `engine._NO_ADDRESS_CAP` spares them the 700 MB cap.
 - **Zig:** literal-only arithmetic is folded at compile time (overflow, division, `if` on constants become compile errors),
   so pass values through parameters or a mutated `var`; `{d:.N}` rounds the shortest decimal half up (pin it to a value
   like 0.16); `var x: T = undefined;` and the word `args` are banned; build a `const out = .{...}` to stay within 76

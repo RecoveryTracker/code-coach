@@ -104,7 +104,10 @@ except ImportError:  # pragma: no cover - Windows
 # range and pointer cage, the Dart VM, the JVM, the Go toolchain) and die
 # at start-up under an address-space cap, even for `console.log("hello")`.
 # They get the CPU cap and the timeout; node also gets a heap cap in its argv.
-_NO_ADDRESS_CAP = (".js", ".mjs", ".dart", ".go", ".java")
+# C#, Zig and Odin build inside the run command (`dotnet run`, `zig run`, `odin run`), so the cap would fall on the
+# compiler: .NET's GC reserves its heap range, the Odin compiler maps 1 GB up front and Zig's says OutOfMemory -
+# all before the learner's first line (found 2026-12-17 on Linux, the first time those toolchains were installed).
+_NO_ADDRESS_CAP = (".js", ".mjs", ".dart", ".go", ".java", ".cs", ".zig", ".odin")
 #: Node's heap ceiling, in MB: a runaway allocation stops with "heap out of memory".
 NODE_HEAP_MB = 512
 

@@ -472,19 +472,19 @@ ITEMS: tuple[Item, ...] = (
       """`&arr` has type `*[4]i32`, so `.len` is 4 and indexing works without a dereference. Converting it to a
       slice keeps the same four elements, and writing `q[0]` changes the array itself."""),
 
-    q("array-concat-repeat", r'''
+    q("array-concat-splat", r'''
         const std = @import("std");
 
         pub fn main() void {
             const a = [_]u8{ 1, 2 } ++ [_]u8{3};
-            const b = [_]u8{0} ** 3;
-            const s = "ab" ** 2 ++ "!";
-            std.debug.print("{} {} {s} {}\n", .{ a.len, b.len, s, s.len });
+            const b: [3]u8 = @splat(7);
+            const s = "ab" ++ "cd" ++ "!";
+            std.debug.print("{} {} {} {s} {}\n", .{ a.len, b.len, b[2], s, s.len });
         }
-    ''', "3 3 abab! 5", ["4 3 ab2! 4", "3 1 abab! 5", "3 3 ab! 3"],
-      "++ joins and ** repeats arrays at compile time, and ** binds tighter than ++",
-      """`[_]u8{1, 2} ++ [_]u8{3}` is a three-element array and `[_]u8{0} ** 3` has three zeros. In the string,
-      `"ab" ** 2` is evaluated first to 'abab', then `++ "!"` appends, for a length of 5."""),
+    ''', "3 3 7 abcd! 5", ["4 3 7 abcd! 5", "3 1 7 abcd! 5", "3 3 7 abcd! 7"],
+      "++ joins arrays and strings at compile time, and @splat fills every element",
+      """`[_]u8{1, 2} ++ [_]u8{3}` is one three-element array, not a nested one. `@splat(7)` takes its length from
+      the declared type `[3]u8` and puts 7 in all three places. The joined string 'abcd!' has 5 bytes."""),
 
     q("sentinel-terminated-string", r'''
         const std = @import("std");
@@ -505,7 +505,7 @@ ITEMS: tuple[Item, ...] = (
         const std = @import("std");
 
         pub fn main() void {
-            var buf = [_]u8{0} ** 8;
+            var buf: [8]u8 = @splat(0);
             const s = std.fmt.bufPrint(&buf, "{d}-{d}", .{ 12, 3 }) catch "x";
             std.debug.print("{s} {} {} {}\n", .{ s, s.len, buf.len, buf[4] });
         }
