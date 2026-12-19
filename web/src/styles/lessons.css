@@ -1258,3 +1258,17 @@
   color: var(--ok, #4caf7d);
   opacity: 1;
 }
+
+/* Quest checks on a Workbook page: three marks by the counter (QuestToasts says when one is earned). */
+.wb-checks {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 8px;
+  font-weight: 700;
+}
+.wb-check {
+  color: var(--c-text-dim-6e7b8b);
+}
+.wb-check.on {
+  color: var(--c-success-a8e6c0);
+}

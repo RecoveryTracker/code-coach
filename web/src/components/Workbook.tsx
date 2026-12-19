@@ -28,6 +28,7 @@ import {
 import { takeAim } from "../lastKeys";
 import { backspaceIndent } from "../lib/workbookIndent";
 import { award } from "../lib/momentum";
+import { checkMarks, checksAt, thresholds } from "../lib/quests";
 import {
   bounds,
   cleanRange,
@@ -656,6 +657,12 @@ export default function Workbook({ language }: Props) {
     ? page.exercises.filter((e) => done.has(e.id)).length
     : 0;
   const allDone = page ? pageDone === page.exercises.length : false;
+  const pageChecksTitle = page ? (() => {
+    const n = page.exercises.length;
+    const got = checksAt(pageDone, n);
+    const nextAt = thresholds(n).find((t) => t > pageDone);
+    return `${got} of 3 quest checks for this page` + (nextAt === undefined ? "" : ` - next at ${nextAt} solved`);
+  })() : "";
 
   return (
     <div
@@ -778,6 +785,17 @@ export default function Workbook({ language }: Props) {
             ))}
             <span className="wb-count">
               {pageDone} / {page.exercises.length}
+            </span>
+            <span
+              className="wb-checks"
+              title={pageChecksTitle}
+              aria-label={pageChecksTitle}
+            >
+              {checkMarks(checksAt(pageDone, page.exercises.length)).map((on, i) => (
+                <span key={i} className={`wb-check${on ? " on" : ""}`} aria-hidden="true">
+                  {on ? "✓" : "·"}
+                </span>
+              ))}
             </span>
           </div>
           )}

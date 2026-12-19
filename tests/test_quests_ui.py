@@ -52,8 +52,8 @@ def calls(*pairs):
     return json.loads(ran.stdout)
 
 
-def obj(key, done=False, language="", language_name="", kind="workbook", kind_name="Workbook", name="x"):
-    return {"key": key, "kind": kind, "kind_name": kind_name, "id": key, "language": language,
+def obj(key, done=False, language="", language_name="", kind="workbook", kind_name="Workbook", name="x", id=None):
+    return {"key": key, "kind": kind, "kind_name": kind_name, "id": key if id is None else id, "language": language,
             "language_name": language_name, "name": name, "mode": kind, "done": done}
 
 
@@ -145,6 +145,41 @@ class QuestRules(unittest.TestCase):
         got = calls(("checksLine", page), ("checksLine", full), ("checksLine", quiz))
         self.assertEqual(got, ["1 of 3 checks - 9 of 20 exercises solved, next check at 14",
                                "3 of 3 checks - 20 of 20 exercises solved", "2 of 3 checks"])
+
+    def test_checks_at(self):
+        # By hand, a 20-exercise page checks at 7, 14 and 20.
+        got = calls(("checksAt", 6, 20), ("checksAt", 7, 20), ("checksAt", 19, 20), ("checksAt", 20, 20))
+        self.assertEqual(got, [0, 1, 2, 3])
+
+    def test_checks_earned_names_every_objective_that_went_up(self):
+        def wb(checks, solved, lang="python"):
+            return {**obj("0.0", kind="workbook", kind_name="Workbook", id="printing", language=lang,
+                          language_name="Python", name="Printing"), "checks": checks, "solved": solved, "of": 20}
+        def brain(checks):
+            return {**obj("0.1", kind="brain", kind_name="Brain Drills", id="eval", language="python",
+                          language_name="Python", name="Eval"), "checks": checks}
+        def lab(checks, oid="robots"):
+            return {**obj("0.2", kind="weblab", kind_name="Web Lab", id=oid, name="Robots"), "checks": checks}
+        def log(*quests):
+            return {"language": "python", "quests": [
+                {"id": f"q{i}", "title": title, "chapters": [{"objectives": list(objs)}]}
+                for i, (title, objs) in enumerate(quests)]}
+        before = log(("Python basics", [wb(1, 13), brain(0), lab(0)]), ("Again", [wb(1, 13)]))
+        after = log(("Python basics", [wb(2, 14), brain(1), lab(3), lab(3, "new-one")]), ("Again", [wb(2, 14)]))
+        got = calls(("checksEarned", before, after), ("checksEarned", after, after),
+                    ("checksEarned", log(("P", [brain(1)])), log(("P", [brain(3)]))),
+                    ("checksEarned", log(("P", [wb(2, 14)])), log(("P", [wb(3, 20)]))))
+        self.assertEqual(got[0], [
+            {"key": "workbook:python:printing", "checks": 2, "title": "Check 2 of 3 earned",
+             "what": "Printing · Workbook · Python", "detail": "Python basics - 14 of 20 solved, next check at 20"},
+            {"key": "brain:python:eval", "checks": 1, "title": "Check 1 of 3 earned",
+             "what": "Eval · Brain Drills · Python", "detail": "Python basics"},
+            {"key": "weblab::robots", "checks": 3, "title": "All 3 checks earned",
+             "what": "Robots · Web Lab", "detail": "Python basics"},
+        ])
+        self.assertEqual(got[1], [])
+        self.assertEqual(got[2][0]["title"], "All 3 checks earned")
+        self.assertEqual(got[3][0]["detail"], "P - 20 of 20 solved")
 
     def test_last_line(self):
         got = calls(("lastLine", "2026-12-16", "2026-12-16"), ("lastLine", "2026-12-15", "2026-12-16"),
