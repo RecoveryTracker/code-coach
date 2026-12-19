@@ -1270,6 +1270,9 @@ code_coach/concepts/bank.py..bank5.py   the older banks, imported by name
 code_coach/concepts/bank_*.py     NEW banks, FOUND BY FILE NAME (a `TOPICS` tuple); LOAD_ERRORS held empty
                                   bank_general (Interview basics: JSON first), bank_memory, bank_versions,
                                   bank_history, bank_culture
+                                  bank_foundations (2026-12-19: Git in practice, GitHub, bash, Linux,
+                                  DNS, APIs and REST, RPC/gRPC/GraphQL; headings "Git & the command line" and
+                                  "Networks & APIs", orders 1200-1260; quest `foundations`)
 code_coach/concepts/store.py      concepts.json beside the progress file: {"seen"|"had"|"again": {key: day}}
 web/src/components/Concepts.tsx, web/src/lib/concepts.ts (pure, tests/test_concepts_ui.py)
 tests/test_concepts.py            the house rules for every question (asks end in ?, answers 121-699 chars of prose,
@@ -1288,6 +1291,8 @@ tests/test_concepts_progress.py   banks, headings, keys, the store, routes, ques
 - **bank_versions.py is dated** ("Latest Versions (December 2026)", every answer "as of December 2026", checked
   against the projects' own announcements). Refresh it yearly; Python ships each October, ECMAScript each June, Rust
   every six weeks, Java each March and September.
+- **A new heading** goes in BOTH `concepts.GROUPS` and `GROUP_ORDER` in `web/src/lib/concepts.ts`, in the same order
+  (a test compares them; before 2026-12-19 a missed one just sorted last unnoticed).
 - **Adding a topic**: a new `bank_<theme>.py` with `TOPICS = (Topic(..., group="..."),)`, an `order` no other topic
   uses, then `pytest tests/test_concepts.py tests/test_concepts_progress.py`.
 
@@ -1329,6 +1334,15 @@ tests/test_quests.py            every objective exists in its mode (and language
   every Brain Drills activity is in a quest (Forms, part of Predict and Bug Hunt are not). `wb()` takes a range
   "57-80" or one page number "69". A test that needs something in no quest takes it out of `quests()` itself
   (`mock.patch.object`): there are no leftovers to rely on.
+- **Check notices** (2026-12-19; the user: "anywhere it earns you a check mark ... an indication that you got your
+  check mark"): `QuestToasts.tsx` (mounted in `main.tsx` beside MomentumToasts, bottom RIGHT so the two never overlap)
+  shows "Check 2 of 3 earned / Printing · Workbook · Python / Python from zero - 14 of 20 solved, next check at 20".
+  `lib/questWatch.ts` reads `/api/quests` once at start, and again 700 ms after each `pulse()` (several pulses read
+  once); the pure `checksEarned(before, after)` in `lib/quests.ts` (tests/test_quests_ui.py) names every objective whose
+  checks went up (one notice per kind:language:id, even when two quests share it; an objective new since the last
+  reading earns nothing). `award()` pulses after every success, so every mode that earns XP is covered with no edit; the
+  two quest steps that pay none pulse in `api.ts` (`markConcept`, `clearBrainRound`). A NEW way to earn a check that
+  calls neither must call `pulse()`. The Workbook also shows the page's three marks beside "7 / 20" (hover: next at N).
 - **Go** (`lastKeys.aimQuest`): session kinds go through `aimAt` (the "last" keys); workbook / brain / weblab write a
   ONE-SHOT aim (`QUEST_AIM_KEYS`, read and removed by `takeAim` in `Workbook.tsx`, `BrainDrills.tsx` - starts the
   activity ahead of a saved round - and `WebLab.tsx`). An objective in another language switches the app first

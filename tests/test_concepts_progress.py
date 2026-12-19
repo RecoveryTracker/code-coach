@@ -40,6 +40,20 @@ class BankTests(unittest.TestCase):
         self.assertEqual(concepts.group_of(concepts.topic("web-http-fetch-caching")), "Web")
         self.assertEqual(concepts.group_of(concepts.topic("os-internals")), "Systems")
 
+    def test_the_screen_orders_the_same_headings_as_the_server(self):
+        # An unknown heading silently sorts last on the screen, so nothing else notices a missed edit.
+        import re
+        from pathlib import Path
+        ts = (Path(__file__).resolve().parents[1] / "web/src/lib/concepts.ts").read_text(encoding="utf-8")
+        block = re.search(r"GROUP_ORDER = \[(.*?)\]", ts, re.S).group(1)
+        self.assertEqual(tuple(re.findall(r'"([^"]+)"', block)), concepts.GROUPS)
+
+    def test_the_foundations_topics_are_found(self):
+        ids = {t.id for t in concepts.topics()}
+        for wanted in ("git-practice", "github-collab", "bash-shell", "linux-basics", "dns", "apis-rest",
+                       "rpc-graphql"):
+            self.assertIn(wanted, ids)
+
     def test_the_latest_versions_say_when_they_were_true(self):
         t = concepts.topic("latest-versions")
         self.assertIn("December 2026", t.name)

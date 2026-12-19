@@ -12,6 +12,8 @@ type T = { id: string; group: string; questions: Q[] };
 export const GROUP_ORDER = [
   "Your language",
   "Interview basics",
+  "Git & the command line",
+  "Networks & APIs",
   "Memory",
   "Web",
   "Security",

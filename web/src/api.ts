@@ -75,6 +75,7 @@ import type {
 } from "./types";
 import type { QuestHistory, QuestLog } from "./lib/quests";
 import type { ConceptMarks } from "./lib/concepts";
+import { pulse } from "./lib/questWatch";
 
 /** The API restarts itself whenever a source file changes, which takes a second
  *  or two; a read that lands in that gap would show an error for something that
@@ -213,7 +214,10 @@ export function fetchConceptProgress(): Promise<ConceptMarks> {
 }
 
 export function markConcept(key: string, verdict: "seen" | "had" | "again"): Promise<ConceptMarks> {
-  return request("/api/concepts/mark", { method: "POST", body: JSON.stringify({ key, verdict }) });
+  const done = request<ConceptMarks>("/api/concepts/mark", { method: "POST", body: JSON.stringify({ key, verdict }) });
+  // Revealing cards earns a topic's quest checks by thirds, with no XP (QuestToasts).
+  void done.then(pulse, () => undefined);
+  return done;
 }
 
 export function fetchWorkbook(language?: string): Promise<WorkbookData> {
@@ -313,7 +317,10 @@ export function postBrainResult(body: {
 
 /** Every miss of a saved round was retried until right: it now counts toward a quest's checks. */
 export function clearBrainRound(round: string): Promise<{ ok: boolean }> {
-  return request("/api/brain/cleared", { method: "POST", body: JSON.stringify({ round }) });
+  const done = request<{ ok: boolean }>("/api/brain/cleared", { method: "POST", body: JSON.stringify({ round }) });
+  // A cleared retry pays no XP but can earn a quest check (QuestToasts).
+  void done.then(pulse, () => undefined);
+  return done;
 }
 
 /** "Run it" for a Dart, C or SQL drill: the snippet is run for real by the server (Dart and C have no tracer, so they

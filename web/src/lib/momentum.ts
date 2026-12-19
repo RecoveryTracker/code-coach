@@ -11,6 +11,7 @@
  */
 
 import { useSyncExternalStore } from "react";
+import { pulse } from "./questWatch";
 import {
   dismiss,
   enqueue,
@@ -83,7 +84,9 @@ export function award(kind: string, key: string): void {
       })
       .catch(() => {
         /* the server being away is not the mode's problem */
-      });
+      })
+      // Every success is also a chance a quest check was earned (QuestToasts).
+      .finally(pulse);
   } catch {
     /* same */
   }
