@@ -109,8 +109,8 @@ def _discovered() -> tuple[Topic, ...]:
 
 
 #: The headings of the topic list, in the order they are shown.
-GROUPS = ("Your language", "Interview basics", "Memory", "Web", "Systems", "Machine learning", "Versions & history",
-          "Culture")
+GROUPS = ("Your language", "Interview basics", "Memory", "Web", "Security", "Systems", "Machine learning",
+          "Versions & history", "Culture")
 
 
 def group_of(t: Topic) -> str:

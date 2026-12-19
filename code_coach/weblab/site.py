@@ -18,6 +18,8 @@ Standard library only (http.server), so it starts anywhere the app runs. Run it 
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 import html
 import json
 import os
@@ -64,13 +66,27 @@ class Lab:
         self.lock = threading.Lock()
         self.admin_password = _secrets.token_urlsafe(18)
         self.db = sqlite3.connect(":memory:", check_same_thread=False)
+        self.profiles: dict[str, dict[str, str]] = {}
+        self.door_pin = ""
+        self.reset_tokens: dict[str, str] = {}
         self.reset()
 
     def flag(self, cid: str) -> str:
         return flag(self.secret, cid)
 
+    def profile(self, user: str) -> dict[str, str]:
+        """A signed-in user's profile, made on first use. `role` is the server's own record of it."""
+        if user not in self.profiles:
+            role = "admin" if user == "admin" else "customer"
+            self.profiles[user] = {"user": user, "display_name": user, "email": f"{user}@example.com",
+                                   "role": role}
+        return self.profiles[user]
+
     def reset(self) -> None:
         with self.lock:
+            self.profiles = {}
+            self.door_pin = f"{_secrets.randbelow(1000):03d}"
+            self.reset_tokens = {}
             db = self.db
             db.executescript(
                 """
@@ -176,6 +192,100 @@ def read_session(cookie_header: str | None) -> dict | None:
     return None
 
 
+def _b64url(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def _unb64url(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _jwt_key(secret: str) -> bytes:
+    return hmac.new(secret.encode(), b"bramble-api-token", hashlib.sha256).digest()
+
+
+def make_token(secret: str, user: str, role: str) -> str:
+    """The app's API token: a JWT signed with HS256 (header.payload.signature, each base64url)."""
+    head = _b64url(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
+    body = _b64url(json.dumps({"sub": user, "role": role}, separators=(",", ":")).encode())
+    sig = hmac.new(_jwt_key(secret), f"{head}.{body}".encode(), hashlib.sha256).digest()
+    return f"{head}.{body}.{_b64url(sig)}"
+
+
+def read_token(secret: str, token: str) -> dict | None:
+    """The claims of a token the server accepts, else None."""
+    parts = token.split(".")
+    if len(parts) != 3:
+        return None
+    try:
+        header = json.loads(_unb64url(parts[0]))
+        claims = json.loads(_unb64url(parts[1]))
+    except Exception:
+        return None
+    if not isinstance(header, dict) or not isinstance(claims, dict):
+        return None
+    alg = str(header.get("alg", ""))
+    # THE BUG (jwt-none): a token that says it is not signed is believed, with no signature checked.
+    if alg.lower() == "none":
+        return claims
+    if alg != "HS256":
+        return None
+    want = hmac.new(_jwt_key(secret), f"{parts[0]}.{parts[1]}".encode(), hashlib.sha256).digest()
+    try:
+        got = _unb64url(parts[2])
+    except Exception:
+        return None
+    return claims if hmac.compare_digest(want, got) else None
+
+
+#: What the link-preview feature can reach. The lab never touches the real network: these are the only "hosts".
+METADATA_HOST = "169.254.169.254"
+
+
+def _fake_fetch(lab: Lab, url: str) -> tuple[int, str]:
+    """The link preview's fetcher. Status and body of a pretend fetch; nothing leaves this process."""
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return 400, "That is not a web address."
+    if parts.scheme not in ("http", "https") or not host:
+        return 400, "Only http:// and https:// addresses can be previewed."
+    # THE BUG (ssrf): the block-list names this machine, but not the cloud's metadata address next door.
+    if host in ("localhost", "127.0.0.1", "0.0.0.0", "::1") or host.startswith("127."):
+        return 403, "Blocked: previews of internal addresses are not allowed."
+    path = parts.path or "/"
+    if host == "bramble.local":
+        m = re.fullmatch(r"/book/(\d+)", path)
+        b = next((x for x in BOOKS if m and x[0] == int(m.group(1))), None)
+        if b is None:
+            return 404, "Bramble Books: page not found."
+        return 200, f"{b[1]} by {b[2]} - Bramble Books"
+    if host == METADATA_HOST:
+        tree = {
+            "/latest/meta-data/": "hostname\niam/\ninstance-id\n",
+            "/latest/meta-data/hostname": "bramble-web-01\n",
+            "/latest/meta-data/instance-id": "i-0b7a3c19e5d2f4a60\n",
+            "/latest/meta-data/iam/": "security-credentials/\n",
+            "/latest/meta-data/iam/security-credentials/": "bramble-web\n",
+            "/latest/meta-data/iam/security-credentials/bramble-web": json.dumps(
+                {"Code": "Success", "Type": "AWS-HMAC", "AccessKeyId": "ASIA0BRAMBLE0LAB0KEY",
+                 "SecretAccessKey": lab.flag("ssrf")}, indent=1),
+        }
+        if path in tree:
+            return 200, tree[path]
+        if path in ("/", "/latest", "/latest/"):
+            return 200, "meta-data/\n"
+        return 404, "Not found\n"
+    return 502, ("This lab never reaches the real internet, so previews of other sites are switched off. "
+                 "Only addresses the shop itself can see will answer.")
+
+
+def _forwarded_host(headers) -> str:
+    """The host a reset link is built for: X-Forwarded-Host if a proxy set one, else Host."""
+    return (headers.get("X-Forwarded-Host") or headers.get("Host") or "").strip()
+
+
 # ── The handler ─────────────────────────────────────────────────────────────
 
 def make_handler(lab: Lab):
@@ -239,12 +349,19 @@ def make_handler(lab: Lab):
                 "/account/orders": self.order, "/admin": self.admin, "/checkout": self.checkout_page,
                 "/search": self.search, "/books": self.books, "/download": self.download,
                 "/logout": self.logout, "/__proof": self.xss_proof,
+                "/account/profile": self.profile_page, "/api/profile": self.api_profile,
+                "/account/api": self.api_token_page, "/api/me": self.api_me, "/staff/door": self.door_page,
+                "/coupons": self.coupons_page, "/api/preview": self.preview, "/forgot": self.forgot_page,
+                "/reset": self.reset_page,
             }
             if path in routes:
                 return routes[path](q)
             m = re.fullmatch(r"/book/(\d+)", path)
             if m:
                 return self.book(int(m.group(1)), q)
+            m = re.fullmatch(r"/api/books/([^/]+)", path)
+            if m:
+                return self.api_book(m.group(1))
             self.html("Not found", "<h1>Not found</h1><p>That page is not on the shelf.</p>", 404)
 
         def do_POST(self):
@@ -259,6 +376,10 @@ def make_handler(lab: Lab):
             m = re.fullmatch(r"/book/(\d+)/review", path)
             if m:
                 return self.review(int(m.group(1)), self.form())
+            posts = {"/account/profile": self.profile_save, "/staff/door": self.door, "/coupons": self.coupons_apply,
+                     "/forgot": self.forgot}
+            if path in posts:
+                return posts[path](self.form())
             self.send(405, "Method not allowed", ctype="text/plain", headers=[("Allow", "GET")])
 
         # ── pages ──
@@ -269,6 +390,7 @@ def make_handler(lab: Lab):
 <p>An independent bookshop since 1987. <span id="status">Checking the shop…</span></p>
 <div class="card"><h3>This month</h3><p><a href="/book/1">The Quiet Compiler</a> and
 <a href="/book/5">The Lighthouse Ledger</a> are 10% off.</p></div>
+<div class="card"><p>New here? Coupon <b>WELCOME10</b> takes 10% off your first order: <a href="/coupons">use a coupon</a>.</p></div>
 <div class="card"><small>Demo account for reviewers: <b>guest</b> / <b>guest</b></small></div>
 <script src="/static/app.min.js"></script>"""
             self.html("Home", body)
@@ -278,7 +400,7 @@ def make_handler(lab: Lab):
 
         def staff_notes(self, q):
             self.html("Staff notes", f"""<h1>Staff notes</h1><div class="card"><p>Reminder: the till float is in the
-blue tin. Rota for next week is on the fridge.</p><p>Internal ref: <span class="flag">{lab.flag('robots')}</span></p>
+blue tin. Rota for next week is on the fridge.</p><p>The <a href="/staff/door">staff door</a> has a new 3-digit code - ask Sam.</p><p>Internal ref: <span class="flag">{lab.flag('robots')}</span></p>
 </div>""")
 
         def app_js(self, q):
@@ -298,7 +420,7 @@ blue tin. Rota for next week is on the fridge.</p><p>Internal ref: <span class="
             self.html("Sign in", f"""<h1>Sign in</h1>{msg}<form method="post" action="/login" class="card">
 <label>Username<br><input name="username" autocomplete="username"></label><br>
 <label>Password<br><input name="password" type="password" autocomplete="current-password"></label><br>
-<button>Sign in</button></form><small>Demo account: guest / guest</small>""")
+<button>Sign in</button></form><p><a href="/forgot">Forgot your password?</a></p><small>Demo account: guest / guest</small>""")
 
         def login(self, f):
             username, password = f.get("username", ""), f.get("password", "")
@@ -331,7 +453,7 @@ blue tin. Rota for next week is on the fridge.</p><p>Internal ref: <span class="
             items = "".join(f"<li><a href='/account/orders?id={i}'>Order #{i}</a> - {html.escape(t)}</li>"
                             for i, t in rows) or "<li>No orders yet.</li>"
             self.html("Your account", f"""<h1>Your account</h1><div class="card"><p>Role: {html.escape(
-                str(u.get('role', '')))}</p><h3>Your orders</h3><ul>{items}</ul></div>""")
+                str(u.get('role', '')))}</p><h3>Your orders</h3><ul>{items}</ul><p><a href='/account/profile'>Edit your profile</a> · <a href='/account/api'>API token for the app</a></p></div>""")
 
         def order(self, q):
             u = self.user()
@@ -420,7 +542,9 @@ placeholder="Title"> <button>Search</button></form>{results}""")
                            ("programming", "nature", "cooking", "fiction"))
             items = "".join(f"<tr><td>{html.escape(str(t))}</td><td>{html.escape(str(p))}</td></tr>" for t, p in rows)
             self.html("Catalogue", f"""<h1>Catalogue</h1><p>{cats}<a href='/books'>all</a></p>
-<table class="card"><tr><th>Title</th><th>Price (pence)</th></tr>{items}</table>""")
+<table class="card"><tr><th>Title</th><th>Price (pence)</th></tr>{items}</table>
+<small>Developers: each book is also JSON at /api/books/&lt;id&gt;, for example <a href="/api/books/1">/api/books/1</a>.
+</small>""")
 
         def book(self, bid: int, q):
             b = next((x for x in BOOKS if x[0] == bid), None)
@@ -435,7 +559,8 @@ placeholder="Title"> <button>Search</button></form>{results}""")
 <h2>Reviews</h2>{reviews}
 <form method="post" action="/book/{bid}/review" class="card"><label>Name<br><input name="name"></label><br>
 <label>Review<br><textarea name="body" rows="3" cols="50"></textarea></label><br><button>Post review</button>
-</form>""")
+</form><small>Mention another book? Our link preview (<a href="/api/preview?url=http://bramble.local/book/3">/api/preview</a>)
+fetches its title for you.</small>""")
 
         def review(self, bid: int, f):
             if not any(x[0] == bid for x in BOOKS):
@@ -473,6 +598,187 @@ placeholder="Title"> <button>Search</button></form>{results}""")
 about to send you to <b>{link}</b> - a site it does not own. A phishing email could use a real Bramble Books link to
 land people there.</p><span class="flag">{lab.flag('open-redirect')}</span></div>"""), headers=clear)
             return self.redirect(nxt if nxt.startswith("/") else "/", headers=clear)
+
+        # ── the second set of challenges ──
+        def api_book(self, raw: str):
+            try:
+                bid = int(raw)
+            except ValueError:
+                # THE BUG (verbose-error): debug mode is on, so a crash shows its traceback and local values.
+                return self.send(500, f"""Internal Server Error
+
+Traceback (most recent call last):
+  File "/srv/bramble/app/api.py", line 88, in get_book
+    book_id = int(request.path_params["id"])
+ValueError: invalid literal for int() with base 10: {raw!r}
+
+DEBUG = True
+Local variables in get_book:
+  request      = <Request GET /api/books/{raw}>
+  db_url       = 'sqlite:////srv/bramble/data/shop.db'
+  admin_apikey = '{lab.flag('verbose-error')}'
+""", ctype="text/plain; charset=utf-8")
+            b = next((x for x in BOOKS if x[0] == bid), None)
+            if b is None:
+                return self.send(404, json.dumps({"error": "no such book"}), ctype="application/json")
+            self.send(200, json.dumps({"id": b[0], "title": b[1], "author": b[2], "price": b[3],
+                                       "category": b[4]}), ctype="application/json")
+
+        def profile_page(self, q, message: str = ""):
+            u = self.user()
+            if not u:
+                return self.redirect("/login")
+            with lab.lock:
+                p = dict(lab.profile(str(u.get("user", ""))))
+            self.html("Your profile", f"""<h1>Your profile</h1>{message}
+<form method="post" action="/account/profile" class="card">
+<label>Display name<br><input name="display_name" value="{html.escape(p['display_name'])}"></label><br>
+<label>Email<br><input name="email" value="{html.escape(p['email'])}"></label><br>
+<button>Save</button></form>
+<small>The app reads your profile from <a href="/api/profile">/api/profile</a>.</small>""")
+
+        def api_profile(self, q):
+            u = self.user()
+            if not u:
+                return self.send(401, json.dumps({"error": "sign in first"}), ctype="application/json")
+            with lab.lock:
+                p = dict(lab.profile(str(u.get("user", ""))))
+            self.send(200, json.dumps(p), ctype="application/json")
+
+        def profile_save(self, f):
+            u = self.user()
+            if not u:
+                return self.redirect("/login")
+            name = str(u.get("user", ""))
+            with lab.lock:
+                p = lab.profile(name)
+                before = p["role"]
+                # THE BUG (mass-assignment): every field the request names is copied onto the profile.
+                for key, value in f.items():
+                    if key != "user":
+                        p[key] = value[:200]
+                after = dict(p)
+            msg = "<div class='card'><p>Saved.</p>"
+            if after.get("role") != before and after.get("role") == "admin":
+                msg += (f"<p>Your profile now says role: admin. The form never had a role field - the server "
+                        f"took it from your request anyway.</p><span class='flag'>{lab.flag('mass-assignment')}"
+                        f"</span>")
+            self.profile_page({}, msg + "</div>")
+
+        def api_token_page(self, q):
+            u = self.user()
+            if not u:
+                return self.redirect("/login")
+            name = str(u.get("user", ""))
+            token = make_token(lab.secret, name, "admin" if name == "admin" else "customer")
+            self.html("API token", f"""<h1>Your API token</h1><div class="card">
+<p>For the Bramble Books phone app. Send it as a header: <code>Authorization: Bearer &lt;token&gt;</code>
+to <code>/api/me</code>.</p><textarea rows="4" cols="70" readonly>{token}</textarea></div>""")
+
+        def api_me(self, q):
+            auth = self.headers.get("Authorization") or ""
+            if not auth.lower().startswith("bearer "):
+                return self.send(401, json.dumps({"error": "send Authorization: Bearer <token>"}),
+                                 ctype="application/json")
+            claims = read_token(lab.secret, auth[7:].strip())
+            if claims is None:
+                return self.send(401, json.dumps({"error": "bad token"}), ctype="application/json")
+            out = {"user": claims.get("sub"), "role": claims.get("role")}
+            if claims.get("role") == "admin":
+                out["staff_note"] = lab.flag("jwt-none")
+            self.send(200, json.dumps(out), ctype="application/json")
+
+        def door_page(self, q, message: str = ""):
+            self.html("Staff door", f"""<h1>Staff door</h1>{message}<form method="post" action="/staff/door"
+class="card"><label>Door code (3 digits)<br><input name="pin" inputmode="numeric" maxlength="3"></label><br>
+<button>Open</button></form>""")
+
+        def door(self, f):
+            pin = f.get("pin", "").strip()
+            # THE BUG (pin-brute): no limit on tries, no lockout, no delay - and only 1000 codes.
+            if pin == lab.door_pin:
+                return self.door_page({}, f"<div class='card'><p>The door clicks open.</p>"
+                                          f"<span class='flag'>{lab.flag('pin-brute')}</span></div>")
+            self.door_page({}, "<p class='err'>Wrong code.</p>")
+
+        def coupons_page(self, q, message: str = ""):
+            opts = "".join(f"<option value='{b[0]}'>{html.escape(b[1])} - £{b[3] / 100:.2f}</option>" for b in BOOKS)
+            self.html("Coupons", f"""<h1>Use a coupon</h1>{message}
+<form method="post" action="/coupons" class="card"><label>Book<br><select name="book">{opts}</select></label><br>
+<label>Coupon code(s)<br><input name="code" placeholder="WELCOME10"></label><br>
+<small>More than one code? Separate them with commas. Each code can be used once per order.</small><br>
+<button>Apply</button></form>""")
+
+        def coupons_apply(self, f):
+            try:
+                book = int(f.get("book", "0"))
+            except ValueError:
+                book = 0
+            real = next((b for b in BOOKS if b[0] == book), None)
+            if real is None:
+                return self.coupons_page({}, "<p class='err'>No such book.</p>")
+            codes = [c.strip() for c in f.get("code", "").split(",") if c.strip()][:20]
+            # THE BUG (coupon-stack): "used once" is checked on the code as typed, but codes are matched ignoring
+            # case - so WELCOME10 and welcome10 are two different coupons to one check and the same to the other.
+            unique = list(dict.fromkeys(codes))
+            good = [c for c in unique if c.upper() == "WELCOME10"]
+            off = min(10 * len(good), 100)
+            total = real[3] * (100 - off) // 100
+            lines = "".join(f"<li>{html.escape(c)}: 10% off</li>" for c in good)
+            skipped = len(codes) - len(unique)
+            note = f"<p>{skipped} code(s) skipped: already used on this order.</p>" if skipped else ""
+            bad = [c for c in unique if c.upper() != "WELCOME10"]
+            note += f"<p>Not a code we know: {html.escape(', '.join(bad))}</p>" if bad else ""
+            msg = (f"<div class='card'><p>{html.escape(real[1])}: £{real[3] / 100:.2f}</p><ul>{lines}</ul>{note}"
+                   f"<p>You pay £{total / 100:.2f} ({off}% off).</p>")
+            if off > 10:
+                msg += (f"<p>One 10% coupon took {off}% off.</p>"
+                        f"<span class='flag'>{lab.flag('coupon-stack')}</span>")
+            self.coupons_page({}, msg + "</div>")
+
+        def preview(self, q):
+            url = q.get("url", "")
+            if not url:
+                return self.send(400, json.dumps({"error": "give ?url=..."}), ctype="application/json")
+            status, body = _fake_fetch(lab, url)
+            self.send(200, json.dumps({"url": url, "status": status, "preview": body}),
+                      ctype="application/json")
+
+        def forgot_page(self, q, message: str = ""):
+            self.html("Forgot your password", f"""<h1>Forgot your password?</h1>{message}
+<form method="post" action="/forgot" class="card"><label>Username<br><input name="username"></label><br>
+<button>Email me a reset link</button></form>""")
+
+        def forgot(self, f):
+            name = f.get("username", "").strip()
+            with lab.lock:
+                known = lab.db.execute("SELECT 1 FROM users WHERE username = ?", (name,)).fetchone() is not None
+            if not known:
+                return self.forgot_page({}, "<p>If that account exists, a link is on its way.</p>")
+            token = _secrets.token_urlsafe(16)
+            with lab.lock:
+                lab.reset_tokens[token] = name
+            # THE BUG (reset-host): the link in the email is built from the Host header the REQUEST carried.
+            host = _forwarded_host(self.headers)
+            msg = "<p>If that account exists, a link is on its way.</p>"
+            target = (urlsplit("//" + host).hostname or "").lower()
+            if target not in LOOPBACK:
+                msg += (f"<div class='card'><p><b>Lab:</b> {html.escape(name)} opened the email and clicked the "
+                        f"link. Your server at <b>{html.escape(host)}</b> just received:</p>"
+                        f"<pre>GET /reset?token={html.escape(token)}</pre>")
+                if name == "admin":
+                    msg += (f"<p>That is the admin's reset token.</p>"
+                            f"<span class='flag'>{lab.flag('reset-host')}</span>")
+                msg += "</div>"
+            self.forgot_page({}, msg)
+
+        def reset_page(self, q):
+            with lab.lock:
+                who = lab.reset_tokens.get(q.get("token", ""))
+            if not who:
+                return self.html("Reset", "<h1>That link has expired</h1>", 404)
+            self.html("Reset", f"<h1>Choose a new password for {html.escape(who)}</h1>"
+                               "<p class='card'>(The lab stops here: the bug is in how the link was made.)</p>")
 
         def xss_proof(self, q):
             if q.get("n") != proof_nonce(lab.secret):

@@ -1340,7 +1340,7 @@ when it feels easy (the tab says so). Mode id `weblab`, tab "Web Lab" after Case
 ```text
 code_coach/weblab/
   site.py        Bramble Books: a DELIBERATELY vulnerable shop on http.server; each bug is marked "THE BUG (<id>)"
-  challenges.py  CHALLENGES (14, easiest first): brief, start path, 3 hints, why / fix / h1 (shown once solved); SKILLS
+  challenges.py  CHALLENGES (21, easiest first): brief, start path, 3 hints, why / fix / h1 (shown once solved); SKILLS
   flags.py       flag = "FLAG{" + HMAC-SHA256(secret, id)[:16] + "}"; proof_nonce for the XSS alert hook
   __init__.py    weblab.json beside the progress file (secret, solved {id: day}, hints {id: n}, pid); overview,
                  reveal_hint, submit_flag (names the challenge a wrong-but-real flag belongs to); ensure_running
@@ -1364,6 +1364,18 @@ tests/test_weblab_ui.py   lib/weblab.ts in node
   levels ascending), and an exploit test named `test_<id with _>` in `ExploitTests` (a test requires one per id).
   Momentum `weblab` (40 XP) on the first capture only.
 - The in-app browser pane refuses to open lab URLs that carry an XSS payload; check those with the tests or curl.
+- **The second set** (2026-12-18, the user asked for more modules to go from practice to professional, with nothing
+  that infringes copyright: every brief, hint and note is written for this app). `verbose-error` (debug traceback on
+  `/api/books/<word>`), `mass-assignment` (`/account/profile` copies every posted field, `role` included),
+  `pin-brute` (3-digit `/staff/door`, new random PIN per reset, no lockout; the test tries all 1000), `coupon-stack`
+  (used-once check is case-sensitive, validity check is not), `ssrf` (`/api/preview` is a PRETEND fetcher,
+  `_fake_fetch`: it never opens a socket; it knows `bramble.local` and a fake metadata tree at 169.254.169.254, blocks
+  only localhost names, and answers 502 for every other host), `jwt-none` (`/account/api` token, `/api/me` accepts
+  `alg: none`), `reset-host` (`/forgot` builds the link from Host / X-Forwarded-Host and "the victim clicks" a link to a
+  foreign host; the flag only for username admin). New SKILLS headings: auth, logic, server. The quest's fourth chapter
+  "Going pro" routes them with the Concepts heading **Security** (`concepts/bank_bugbounty.py`: bb-rules,
+  bb-reports, bb-method, bb-linux; orders 1100-1130; "Security" added to `GROUPS` and to `GROUP_ORDER` in
+  `web/src/lib/concepts.ts`).
 
 ## React (2026-12-17: "the full suite of tools, like TypeScript or Flutter")
 

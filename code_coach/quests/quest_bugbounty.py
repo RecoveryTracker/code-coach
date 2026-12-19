@@ -2,10 +2,12 @@
 
 How the web works first (what the server sends, HTML, reading JavaScript), then changing what you send (requests,
 JSON, cookies, encodings, a little Python and SQL), then the classic bugs. Ends by pointing at Hacker101, which this
-does not replace.
+does not replace. The fourth chapter (2026-12-18) is the step from practice to doing it for real: the Web Lab's
+second set (logins, tokens, resets, business logic, SSRF) beside the Security cards on scope, reports, method and a
+Linux workstation.
 """
 
-from code_coach.quests import Quest, brain, chapter, of, wb
+from code_coach.quests import Quest, brain, chapter, concepts, of, wb
 
 ORDER = 10
 
@@ -16,12 +18,13 @@ QUEST = Quest(
     blurb="How the web works, JavaScript you can read, requests you can change, then XSS and SQL injection. "
           "A warm-up for Hacker101, not a replacement for it.",
     after="Next: Hacker101's free CTF (start on the easy levels) and its video lessons, then a HackerOne program "
-          "with a wide scope. Only ever test what a program's scope allows.",
+          "with a wide scope - a disclosure program (VDP) is a gentle first target. Only ever test what a "
+          "program's scope allows.",
     chapters=(
         chapter(
             "Beginner: read what the site sends",
             "Page source, HTML that does not do what it looks like, the first JavaScript, and the first four flags.",
-            of("weblab", "source-comment", "robots", "response-header", "js-secret"),
+            of("weblab", "source-comment", "robots", "response-header", "js-secret", "verbose-error"),
             of("styles", "html-entities-are-text", "html-nested-anchor", "html-p-cannot-hold-a-div",
                "html-li-autocloses", "css-source-order"),
             of("drills", "drill-skeleton", "drill-label-input", "drill-list-and-links"),
@@ -56,6 +59,17 @@ QUEST = Quest(
                "py-web-template", "py-script-async"),
             wb("javascript", "js-rx-match", "js-rx-replace", "js-node-http", "js-node-routes"),
             of("cases", "case-library", "case-receipts"),
+        ),
+        chapter(
+            "Going pro: real programs, real rules",
+            "Bugs that pay in real programs - fields nobody asked for, codes with no limit, coupons that stack, "
+            "tokens that sign themselves, poisoned reset links and server-side requests - and the craft around "
+            "them: scope, reports, recon and a Linux workstation.",
+            concepts("python", "bb-rules", "bb-linux"),
+            of("weblab", "mass-assignment", "pin-brute", "coupon-stack"),
+            concepts("python", "bb-method"),
+            of("weblab", "ssrf", "jwt-none", "reset-host"),
+            concepts("python", "bb-reports"),
         ),
     ),
 )
