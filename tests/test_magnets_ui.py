@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from tests.esbuild_cmd import esbuild_argv
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -32,7 +33,7 @@ process.stdout.write(JSON.stringify(calls.map((c) => ({ result: m[c.fn](...c.arg
 def _bundle_dir() -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="magnets_ui_test_"))
     built = subprocess.run(
-        [NODE, str(ESBUILD), str(WEB / "src" / "lib" / "magnets.ts"), "--bundle",
+        [*esbuild_argv(NODE, ESBUILD), str(WEB / "src" / "lib" / "magnets.ts"), "--bundle",
          "--format=esm", "--platform=node", f"--outfile={tmp / 'magnets.mjs'}",
          "--log-level=error"],
         capture_output=True, text=True, timeout=120,

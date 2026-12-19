@@ -24,6 +24,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+from tests.esbuild_cmd import esbuild_argv
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -178,7 +179,7 @@ def results() -> dict:
             "awards": AWARDS, "answer_lists": ANSWER_LISTS, "chests": CHESTS, "stacks": STACKS, "summaries": summaries,
             "mults": MULTS, "days": days, "bars": bars}), encoding="utf-8")
         built = subprocess.run(
-            [NODE, str(ESBUILD), str(LIB / "momentumView.ts"), "--bundle", "--format=esm", "--platform=node",
+            [*esbuild_argv(NODE, ESBUILD), str(LIB / "momentumView.ts"), "--bundle", "--format=esm", "--platform=node",
              f"--outfile={tmp / 'view.mjs'}", "--log-level=error"],
             capture_output=True, text=True, timeout=120)
         assert built.returncode == 0, built.stderr

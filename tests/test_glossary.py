@@ -39,6 +39,7 @@ from code_coach.brain import ACTIVITIES
 from code_coach.explain import explain_code
 from code_coach.glossary import CONTEXTS, find_words, lookup, words_for_context
 from tests import c_oracle, dart_oracle, flutter_oracle, rust_oracle, sql_oracle
+from tests.esbuild_cmd import esbuild_argv
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -1634,7 +1635,7 @@ def web_results() -> dict:
         (tmp / "harness.mjs").write_text(HARNESS, encoding="utf-8")
         (tmp / "in.json").write_text("{}", encoding="utf-8")
         built = subprocess.run(
-            [NODE, str(ESBUILD), str(SRC / "lib" / "words.ts"), "--bundle", "--format=esm", "--platform=node",
+            [*esbuild_argv(NODE, ESBUILD), str(SRC / "lib" / "words.ts"), "--bundle", "--format=esm", "--platform=node",
              f"--outfile={tmp / 'words.mjs'}", "--log-level=error"],
             capture_output=True, text=True, timeout=120,
         )

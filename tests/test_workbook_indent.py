@@ -15,6 +15,7 @@ import unittest
 from pathlib import Path
 
 import pytest
+from tests.esbuild_cmd import esbuild_argv
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -67,7 +68,7 @@ def results() -> dict:
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
         built = subprocess.run(
-            [NODE, str(ESBUILD), str(LIB / "workbookIndent.ts"), "--bundle", "--format=esm", "--platform=node",
+            [*esbuild_argv(NODE, ESBUILD), str(LIB / "workbookIndent.ts"), "--bundle", "--format=esm", "--platform=node",
              f"--outfile={tmp / 'indent.mjs'}"],
             capture_output=True, text=True, encoding="utf-8", timeout=60,
         )

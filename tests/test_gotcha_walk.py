@@ -16,6 +16,7 @@ import unittest
 from pathlib import Path
 
 from code_coach.visualize import trace_code
+from tests.esbuild_cmd import esbuild_argv
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -34,7 +35,7 @@ process.stdout.write(JSON.stringify(calls.map((c) => m[c.fn](...c.args))));
 def _bundle_dir() -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="gotcha_walk_test_"))
     built = subprocess.run(
-        [NODE, str(ESBUILD), str(WEB / "src" / "lib" / "gotchaWalk.ts"), "--bundle",
+        [*esbuild_argv(NODE, ESBUILD), str(WEB / "src" / "lib" / "gotchaWalk.ts"), "--bundle",
          "--format=esm", "--platform=node", f"--outfile={tmp / 'walk.mjs'}", "--log-level=error"],
         capture_output=True, text=True, timeout=120,
     )

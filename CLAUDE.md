@@ -87,6 +87,12 @@ The test fixtures remove their own scratch folders (they used to leave one per
 test in the temp directory - 190,000 of them - and every Python start scans
 that folder, which added minutes to the suite). Parallel runs (`-n`) need `pytest-xdist` in the venv.
 
+The web tests (every `*_ui.py`, `*_ts.py`, `test_momentum_view.py`... 18 files) bundle `web/src/lib/*.ts` with the
+esbuild in `web/node_modules` through `tests/esbuild_cmd.esbuild_argv(NODE, ESBUILD)`: on Windows npm leaves
+`bin/esbuild` as a JavaScript launcher run with node, but on Linux and macOS (the user also runs Omarchy) it is the
+native program, and `node <binary>` fails with "SyntaxError: Invalid or unexpected token". Never write
+`[NODE, str(ESBUILD), ...]` in a new web test (2026-12-19: that was 18 files failing every test on Linux).
+
 ## Editing on Windows
 
 - Bash heredocs mangle backslashes. Write scripts with the editor's Write

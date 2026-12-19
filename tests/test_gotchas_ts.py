@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from code_coach.gotchas import DECKS, langs
+from tests.esbuild_cmd import esbuild_argv
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -269,7 +270,7 @@ def results() -> dict:
                                                  "ids": list(langs.ORDER), "weird": WEIRD}), encoding="utf-8")
         for name, out in (("gotchas", "gotchas.mjs"), ("codeColors", "colors.mjs")):
             built = subprocess.run(
-                [NODE, str(ESBUILD), str(LIB / f"{name}.ts"), "--bundle", "--format=esm", "--platform=node",
+                [*esbuild_argv(NODE, ESBUILD), str(LIB / f"{name}.ts"), "--bundle", "--format=esm", "--platform=node",
                  f"--outfile={tmp / out}", "--log-level=error"],
                 capture_output=True, text=True, timeout=120)
             assert built.returncode == 0, built.stderr

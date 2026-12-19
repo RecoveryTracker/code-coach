@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from tests.esbuild_cmd import esbuild_argv
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -35,7 +36,7 @@ def _bundle_dir() -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="concepts_ui_test_"))
     atexit.register(shutil.rmtree, tmp, True)
     built = subprocess.run(
-        [NODE, str(ESBUILD), str(WEB / "src" / "lib" / "concepts.ts"), "--bundle", "--format=esm",
+        [*esbuild_argv(NODE, ESBUILD), str(WEB / "src" / "lib" / "concepts.ts"), "--bundle", "--format=esm",
          "--platform=node", f"--outfile={tmp / 'concepts.mjs'}", "--log-level=error"],
         capture_output=True, text=True, timeout=120,
     )

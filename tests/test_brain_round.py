@@ -32,6 +32,7 @@ from pathlib import Path
 import pytest
 
 from code_coach import brain
+from tests.esbuild_cmd import esbuild_argv
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -366,7 +367,7 @@ def results() -> dict:
         (tmp / "harness.mjs").write_text(HARNESS, encoding="utf-8")
         (tmp / "items.json").write_text(json.dumps({"items": _items()}), encoding="utf-8")
         built = subprocess.run(
-            [NODE, str(ESBUILD), str(LIB / "brainRound.ts"), "--bundle", "--format=esm", "--platform=node",
+            [*esbuild_argv(NODE, ESBUILD), str(LIB / "brainRound.ts"), "--bundle", "--format=esm", "--platform=node",
              f"--outfile={tmp / 'round.mjs'}", "--log-level=error"],
             capture_output=True, text=True, timeout=120,
         )
