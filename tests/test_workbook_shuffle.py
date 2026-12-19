@@ -20,6 +20,7 @@ import unittest
 from pathlib import Path
 
 import pytest
+from tests.esbuild_cmd import esbuild_argv
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -115,7 +116,7 @@ def results() -> dict:
     try:
         (tmp / "harness.mjs").write_text(HARNESS, encoding="utf-8")
         built = subprocess.run(
-            [NODE, str(ESBUILD), str(LIB / "workbookShuffle.ts"), "--bundle", "--format=esm", "--platform=node",
+            [*esbuild_argv(NODE, ESBUILD), str(LIB / "workbookShuffle.ts"), "--bundle", "--format=esm", "--platform=node",
              f"--outfile={tmp / 'shuffle.mjs'}", "--log-level=error"],
             capture_output=True, text=True, timeout=120,
         )
