@@ -28,6 +28,7 @@ import type { ErrorCheck, ErrorCrash, ErrorList } from "../types";
 import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import { languageName } from "../lib/languageNames";
+import { ItemChase } from "./ChaseMarks";
 import NextButton from "./NextButton";
 
 /** Which one you were on. */
@@ -246,6 +247,7 @@ export default function Errors({ language }: { language: string }) {
             <span className="predict-lang">
               {languageName(item.language)}
             </span>
+            <ItemChase kind="errors" id={item.id} name={item.name} where="Errors" checks={item.done} />
           </h3>
         </header>
 

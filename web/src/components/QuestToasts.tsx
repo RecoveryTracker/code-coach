@@ -1,7 +1,7 @@
 /**
- * "Check 2 of 3 earned": a corner notice whenever a success anywhere in the app earns a quest check (rules in
- * lib/quests.ts `checksEarned`, timing in lib/questWatch.ts). Bottom right, so it never covers Momentum's toasts
- * (bottom centre); each goes after a few seconds or on a click. The three marks show where the objective now stands.
+ * "Check 2 of 3 earned": a pop-up whenever a success anywhere in the app earns a quest check (rules in
+ * lib/quests.ts `checksEarned`, timing in lib/questWatch.ts). Top centre, so it is seen and never covers Momentum's toasts
+ * (bottom centre); it takes no focus, so typing carries on, and each goes after a few seconds or on a click. The three marks show where the objective now stands.
  */
 
 import { useEffect } from "react";
@@ -16,17 +16,16 @@ function Notice({ n }: { n: QuestNotice }) {
   }, [n.id]);
   return (
     <button type="button" className="qt-notice" onClick={() => dismissNotice(n.id)} title="Dismiss">
-      <span className="qt-marks" aria-hidden="true">
-        {checkMarks(n.checks).map((on, i) => (
-          <span key={i} className={`qt-mark${on ? " on" : ""}`}>
-            {on ? "✓" : "·"}
-          </span>
-        ))}
-      </span>
+      <span className="qt-stamp" aria-hidden="true">✓</span>
       <span className="qt-text">
         <strong className="qt-title">{n.title}</strong>
+        <span className="qt-marks" aria-hidden="true">
+          {checkMarks(n.checks).map((on, i) => (
+            <span key={i} className={`chase-mark${on ? " on" : ""}`}>✓</span>
+          ))}
+        </span>
         <span className="qt-what">{n.what}</span>
-        <span className="qt-detail">{n.detail}</span>
+        {n.detail ? <span className="qt-detail">{n.detail}</span> : null}
       </span>
     </button>
   );

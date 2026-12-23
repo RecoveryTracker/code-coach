@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { checkKata, explainCode, fetchKataAnswer, fetchKatas } from "../api";
 import { award } from "../lib/momentum";
+import { ItemChase } from "./ChaseMarks";
 import { VizPanel } from "./VizPanel";
 import { WordsUsed } from "./WordsUsed";
 import type {
@@ -521,6 +522,7 @@ print(${asCall(kata.name, pick.args)})
                 {"●".repeat(5 - kata.level)}
               </span>
             </span>
+            <ItemChase kind="forms" id={kata.id} name={kata.name} where="Forms" checks={kata.done} />
           </h3>
           {/* A change request means nothing without the thing being
               changed, so a Change it drill says what the code does

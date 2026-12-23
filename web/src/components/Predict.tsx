@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { checkPredict, fetchPredicts } from "../api";
 import { award } from "../lib/momentum";
+import { ItemChase } from "./ChaseMarks";
 import { VizPanel } from "./VizPanel";
 import type { PredictCheck, PredictList, PredictPuzzle } from "../types";
 import { LAST_KEYS } from "../lastKeys";
@@ -288,6 +289,7 @@ export default function Predict({ language: picked }: { language: string }) {
             <span className="predict-lang">
               {languageName(language)}
             </span>
+            <ItemChase kind="predict" id={puzzle.id} name={puzzle.name} where="Predict" checks={puzzle.done} />
           </h3>
         </header>
 

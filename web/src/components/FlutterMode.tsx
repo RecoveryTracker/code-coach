@@ -19,6 +19,7 @@ import { checkFlutter, fetchFlutter } from "../api";
 import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import type { FlutterCheck, FlutterList, FlutterQuestion } from "../types";
+import { ChaseMarks } from "./ChaseMarks";
 import NextButton from "./NextButton";
 
 /**
@@ -222,6 +223,7 @@ export default function FlutterMode({ setup = FLUTTER }: { setup?: ReadCodeSetup
           <h3>
             {item.name}
             <span className="predict-lang">{setup.badge}</span>
+            <ChaseMarks checks={item.done} />
           </h3>
         </header>
 

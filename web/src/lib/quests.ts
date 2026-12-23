@@ -106,14 +106,48 @@ function objectiveKey(o: QuestObjective): string {
   return `${o.kind}:${o.language}:${o.id}`;
 }
 
+/** Every objective's checks by `kind:language:id`, from one reading of the quest log. */
+export function checksByKey(log: QuestLog): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const q of log.quests) for (const c of q.chapters) for (const o of c.objectives) out.set(objectiveKey(o), o.checks);
+  return out;
+}
+
+/** Whether going from `before` to `after` passes earned a check: only the first three do. */
+export function checksGained(before: number, after: number): boolean {
+  return Math.min(after, MAX_CHECKS) > Math.min(before, MAX_CHECKS);
+}
+
+/** "Check 2 of 3 earned", "Checks 1-2 of 3 earned", "All 3 checks earned". */
+export function earnedTitle(before: number, after: number): string {
+  if (after >= MAX_CHECKS) return `All ${MAX_CHECKS} checks earned`;
+  return after - before > 1
+    ? `Checks ${before + 1}-${after} of ${MAX_CHECKS} earned`
+    : `Check ${after} of ${MAX_CHECKS} earned`;
+}
+
+/** What earns the next of the three marks, in words. */
+export function chaseLine(checks: number, kind = ""): string {
+  const got = `${Math.min(checks, MAX_CHECKS)} of ${MAX_CHECKS} checks`;
+  if (checks >= MAX_CHECKS) return `All ${MAX_CHECKS} checks earned`;
+  if (kind !== "brain") return `${got}. Get it right once more for the next.`;
+  return checks === MAX_CHECKS - 1
+    ? `${got}. The last one needs a round with no misses on the first try.`
+    : `${got}. Finish a round with no misses, or fix the ones you missed, for the next.`;
+}
+
+/** Under a page or topic of n things: "3 more to your next check", "All 3 checks earned". */
+export function toGoLine(solved: number, n: number): string {
+  const nextAt = thresholds(n).find((t) => t > solved);
+  return nextAt === undefined ? `All ${MAX_CHECKS} checks earned` : `${nextAt - solved} more to your next check`;
+}
+
 /**
  * The checks earned between two readings of the quest log, in quest-log order: every objective whose checks went up.
  * An objective missing from `before` (a new quest) earns nothing here, so adding content never fires notices.
  */
 export function checksEarned(before: QuestLog, after: QuestLog): CheckEarned[] {
-  const was = new Map<string, number>();
-  for (const q of before.quests)
-    for (const c of q.chapters) for (const o of c.objectives) was.set(objectiveKey(o), o.checks);
+  const was = checksByKey(before);
   const out: CheckEarned[] = [];
   const seen = new Set<string>();
   for (const q of after.quests)
@@ -124,13 +158,7 @@ export function checksEarned(before: QuestLog, after: QuestLog): CheckEarned[] {
         seen.add(key);
         const old = was.get(key);
         if (old === undefined || o.checks <= old) continue;
-        const gained = o.checks - old;
-        const title =
-          o.checks >= MAX_CHECKS
-            ? `All ${MAX_CHECKS} checks earned`
-            : gained > 1
-              ? `Checks ${old + 1}-${o.checks} of ${MAX_CHECKS} earned`
-              : `Check ${o.checks} of ${MAX_CHECKS} earned`;
+        const title = earnedTitle(old, o.checks);
         let detail = q.title;
         if (o.kind === "workbook" && o.of !== undefined && o.solved !== undefined) {
           const nextAt = thresholds(o.of).find((t) => t > (o.solved ?? 0));

@@ -56,6 +56,7 @@ import {
   type Bin,
   type Piece,
 } from "../lib/magnets";
+import { ItemChase } from "./ChaseMarks";
 import NextButton from "./NextButton";
 
 /** Which puzzle you were on. */
@@ -389,6 +390,7 @@ export default function Magnets({ language }: { language: string }) {
             <span className="predict-lang">
               {languageName(puzzle.language)}
             </span>
+            <ItemChase kind="magnets" id={puzzle.id} name={puzzle.name} where="Magnets" checks={puzzle.done} />
           </h3>
         </header>
 

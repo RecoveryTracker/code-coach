@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import "../styles/tickets.css";
 import { award } from "../lib/momentum";
 import { languageName } from "../lib/languageNames";
+import { ItemChase } from "./ChaseMarks";
 import NextButton from "./NextButton";
 
 // ── Types and requests ───────────────────────────────────────
@@ -430,6 +431,7 @@ export default function Tickets({ language: picked }: { language?: string } = {}
             <span className={`ticket-kind ticket-kind-${tick.kind}`}>{KIND_LABEL[tick.kind]}</span>
             {tick.title}
             <span className="predict-lang">{languageName(proj.language)}</span>
+            <ItemChase kind="tickets" id={tick.id} name={tick.title} where="Tickets" checks={tick.done} />
           </h3>
         </header>
         {index === 0 ? <p className="lessons-blurb">{proj.story}</p> : null}

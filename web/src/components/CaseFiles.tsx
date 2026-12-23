@@ -17,6 +17,7 @@ import { answerCase, fetchCases, queryCase, revealCase } from "../api";
 import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import type { CaseInfo, CaseList } from "../types";
+import { ItemChase } from "./ChaseMarks";
 import NextButton from "./NextButton";
 
 const LAST_KEY = LAST_KEYS.cases;
@@ -204,6 +205,7 @@ export default function CaseFiles() {
           <h3>
             {item.title}
             <span className="predict-lang">PostgreSQL</span>
+            <ItemChase kind="cases" id={item.id} name={item.title} where="Case files" checks={item.done} />
           </h3>
         </header>
         <p className="lessons-blurb">{item.story}</p>

@@ -181,6 +181,25 @@ class QuestRules(unittest.TestCase):
         self.assertEqual(got[2][0]["title"], "All 3 checks earned")
         self.assertEqual(got[3][0]["detail"], "P - 20 of 20 solved")
 
+    def test_the_marks_you_chase(self):
+        got = calls(("toGoLine", 0, 20), ("toGoLine", 6, 20), ("toGoLine", 7, 20), ("toGoLine", 19, 20),
+                    ("toGoLine", 20, 20), ("toGoLine", 1, 12))
+        self.assertEqual(got, ["7 more to your next check", "1 more to your next check", "7 more to your next check",
+                               "1 more to your next check", "All 3 checks earned", "3 more to your next check"])
+        got = calls(("chaseLine", 0), ("chaseLine", 3), ("chaseLine", 9), ("chaseLine", 0, "brain"),
+                    ("chaseLine", 2, "brain"))
+        self.assertEqual(got[0], "0 of 3 checks. Get it right once more for the next.")
+        self.assertEqual(got[1:3], ["All 3 checks earned"] * 2)
+        self.assertIn("fix the ones you missed", got[3])
+        self.assertIn("no misses on the first try", got[4])
+        # Only the first three passes earn one; a bonus pass, or none, earns nothing.
+        self.assertEqual(calls(("checksGained", 0, 1), ("checksGained", 2, 3), ("checksGained", 3, 4),
+                               ("checksGained", 1, 1)), [True, True, False, False])
+        self.assertEqual(calls(("earnedTitle", 0, 1), ("earnedTitle", 0, 2), ("earnedTitle", 2, 3)),
+                         ["Check 1 of 3 earned", "Checks 1-2 of 3 earned", "All 3 checks earned"])
+        # Only the marks earned are on, however many times it was done.
+        self.assertEqual(calls(("checkMarks", 1), ("checkMarks", 9)), [[True, False, False], [True] * 3])
+
     def test_last_line(self):
         got = calls(("lastLine", "2026-12-16", "2026-12-16"), ("lastLine", "2026-12-15", "2026-12-16"),
                     ("lastLine", "2026-12-01", "2026-12-16"), ("lastLine", "2026-10-01", "2026-12-16"),

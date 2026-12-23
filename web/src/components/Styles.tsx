@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { checkCss, fetchCssQuizzes } from "../api";
 import { award } from "../lib/momentum";
+import { ItemChase } from "./ChaseMarks";
 import Drills from "./Drills";
 import type { CssCheck, CssList, CssQuiz } from "../types";
 import ExplainRows from "./WebExplainRows";
@@ -327,6 +328,7 @@ function StyleQuizzes({ tabs }: { tabs: React.ReactNode }) {
             <span className="predict-lang">
               {isParserQuestion(quiz) ? "HTML" : "CSS"}
             </span>
+            <ItemChase kind="styles" id={quiz.id} name={quiz.name} where="HTML & CSS" checks={quiz.done} />
           </h3>
         </header>
 

@@ -32,6 +32,7 @@ import type {
   BugHuntTry,
 } from "../types";
 import { languageName } from "../lib/languageNames";
+import { ItemChase } from "./ChaseMarks";
 import NextButton from "./NextButton";
 
 const LAST_KEY = LAST_KEYS.bughunt;
@@ -366,6 +367,7 @@ export default function BugHunt({ language }: { language: string }) {
             <span className="predict-lang">
               {languageName(lang)}
             </span>
+            <ItemChase kind="bughunt" id={hunt.id} name={hunt.title} where="Bug Hunt" checks={hunt.done} />
           </h3>
         </header>
 

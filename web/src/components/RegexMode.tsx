@@ -19,6 +19,7 @@ import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import { explainPattern } from "../lib/regexExplain";
 import type { RegexCheck, RegexList, RegexTaskInfo } from "../types";
+import { ItemChase } from "./ChaseMarks";
 import NextButton from "./NextButton";
 
 const LAST_KEY = LAST_KEYS.regex;
@@ -225,6 +226,7 @@ export default function RegexMode({ language }: { language: string }) {
           <h3>
             {item.title}
             <span className="predict-lang">{engineName}</span>
+            <ItemChase kind="regex" id={item.id} name={item.title} where="Regex" checks={item.done} />
           </h3>
         </header>
         <p className="lessons-blurb">{item.brief}</p>

@@ -28,7 +28,7 @@ import {
 import { takeAim } from "../lastKeys";
 import { backspaceIndent } from "../lib/workbookIndent";
 import { award } from "../lib/momentum";
-import { checkMarks, checksAt, thresholds } from "../lib/quests";
+import { checksAt, thresholds, toGoLine } from "../lib/quests";
 import {
   bounds,
   cleanRange,
@@ -42,6 +42,7 @@ import {
   type Range,
 } from "../lib/workbookShuffle";
 import { VizPanel } from "./VizPanel";
+import { ChaseMarks } from "./ChaseMarks";
 import StackSplit from "./StackSplit";
 import { parseHeight } from "../lib/stackSplit";
 import { WordsUsed } from "./WordsUsed";
@@ -132,6 +133,19 @@ type Shuffle = {
 
 /** Where the stacked page list's height is kept. */
 const LIST_HEIGHT_KEY = "code-coach:workbook-list-height";
+
+/** The check waiting after exercise 7, 14 or 20: grey until that many are solved (in any order), then stamped blue. */
+function Goal({ at, solved }: { at: number; solved: number }) {
+  const on = solved >= at;
+  // Only a check earned while you watch is stamped; one from before is simply there.
+  const [was] = useState(on);
+  const words = on ? `Check earned: ${at} solved` : `A check when ${at} are solved. ${at - solved} to go`;
+  return (
+    <span className={`wb-goal${on ? " on" : ""}${on && !was ? " just" : ""}`} role="img" aria-label={words} title={words}>
+      ✓
+    </span>
+  );
+}
 
 export default function Workbook({ language }: Props) {
   const [data, setData] = useState<WorkbookData | null>(null);
@@ -657,12 +671,7 @@ export default function Workbook({ language }: Props) {
     ? page.exercises.filter((e) => done.has(e.id)).length
     : 0;
   const allDone = page ? pageDone === page.exercises.length : false;
-  const pageChecksTitle = page ? (() => {
-    const n = page.exercises.length;
-    const got = checksAt(pageDone, n);
-    const nextAt = thresholds(n).find((t) => t > pageDone);
-    return `${got} of 3 quest checks for this page` + (nextAt === undefined ? "" : ` - next at ${nextAt} solved`);
-  })() : "";
+  const goals = page ? thresholds(page.exercises.length) : [];
 
   return (
     <div
@@ -728,6 +737,8 @@ export default function Workbook({ language }: Props) {
                     {n === p.exercises.length
                       ? "done"
                       : `${n} of ${p.exercises.length}`}
+                    {" "}
+                    <ChaseMarks checks={checksAt(n, p.exercises.length)} line={toGoLine(n, p.exercises.length)} />
                   </span>
                 </button>
               );
@@ -768,8 +779,8 @@ export default function Workbook({ language }: Props) {
           {shuffle ? null : (
           <div className="wb-track" aria-label="Progress through this page">
             {page.exercises.map((e, i) => (
+              <span key={e.id} className="wb-step">
               <button
-                key={e.id}
                 type="button"
                 title={`Exercise ${i + 1}`}
                 aria-current={i === index}
@@ -782,20 +793,11 @@ export default function Workbook({ language }: Props) {
               >
                 {i + 1}
               </button>
+              {goals.includes(i + 1) ? <Goal key={page.id} at={i + 1} solved={pageDone} /> : null}
+              </span>
             ))}
             <span className="wb-count">
-              {pageDone} / {page.exercises.length}
-            </span>
-            <span
-              className="wb-checks"
-              title={pageChecksTitle}
-              aria-label={pageChecksTitle}
-            >
-              {checkMarks(checksAt(pageDone, page.exercises.length)).map((on, i) => (
-                <span key={i} className={`wb-check${on ? " on" : ""}`} aria-hidden="true">
-                  {on ? "✓" : "·"}
-                </span>
-              ))}
+              {pageDone} / {page.exercises.length} · {toGoLine(pageDone, page.exercises.length)}
             </span>
           </div>
           )}

@@ -25,7 +25,9 @@ import {
 } from "../lib/concepts";
 import { takeAim } from "../lastKeys";
 import { award } from "../lib/momentum";
+import { checksAt, toGoLine } from "../lib/quests";
 import type { ConceptTopic } from "../types";
+import { ChaseMarks } from "./ChaseMarks";
 
 type Props = {
   /** Which language's topics to show. Changing it refetches. */
@@ -197,7 +199,8 @@ export default function Concepts({ language }: Props) {
                   <span className="lessons-pick-name">{topic.name}</span>
                   <span className="lessons-pick-blurb">
                     {c.seen === c.total ? `All ${c.total} seen` : `${c.seen} of ${c.total} seen`}
-                    {c.again ? ` · ${c.again} not yet` : ""}
+                    {c.again ? ` · ${c.again} not yet` : ""}{" "}
+                    <ChaseMarks checks={checksAt(c.seen, c.total)} line={toGoLine(c.seen, c.total)} />
                   </span>
                   <span className="concept-bar" aria-hidden="true">
                     <span style={{ width: `${c.total ? Math.round((c.seen * 100) / c.total) : 0}%` }} />
@@ -212,7 +215,15 @@ export default function Concepts({ language }: Props) {
       {open ? (
         <article className="lessons-open" data-testid="concept-open">
           <header>
-            <h3>{open.name}</h3>
+            <h3>
+              {open.name}
+              {openCounts ? (
+                <>
+                  <ChaseMarks checks={checksAt(openCounts.seen, openCounts.total)} />
+                  <span className="chase-line">{toGoLine(openCounts.seen, openCounts.total)}</span>
+                </>
+              ) : null}
+            </h3>
             <p className="lessons-blurb">{open.blurb}</p>
             <div className="concept-controls">
               <div className="concept-seg" role="group" aria-label="View">

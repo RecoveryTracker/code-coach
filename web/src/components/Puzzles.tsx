@@ -19,6 +19,7 @@ import { LAST_KEYS } from "../lastKeys";
 import { award } from "../lib/momentum";
 import type { KataCaseResult, PuzzleCheck, PuzzleInfo, PuzzleList, PuzzlePartInfo } from "../types";
 import { languageName } from "../lib/languageNames";
+import { ItemChase } from "./ChaseMarks";
 import NextButton from "./NextButton";
 
 const LAST_KEY = LAST_KEYS.puzzles;
@@ -272,6 +273,7 @@ export default function Puzzles({ language }: { language: string }) {
           <h3>
             {item.title}
             <span className="predict-lang">{languageName(language)}</span>
+            <ItemChase kind="puzzles" id={item.id} name={item.title} where="Puzzles" checks={item.done} />
           </h3>
         </header>
         <p className="lessons-blurb">{item.story}</p>

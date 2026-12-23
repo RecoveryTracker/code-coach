@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { checkTrace, fetchTraces } from "../api";
 import { award } from "../lib/momentum";
+import { ItemChase } from "./ChaseMarks";
 import { VizPanel } from "./VizPanel";
 import type { TraceCheck, TraceList, TraceMoment } from "../types";
 import { LAST_KEYS } from "../lastKeys";
@@ -241,6 +242,7 @@ export default function TraceValue({ language }: { language: string }) {
             <span className="predict-lang">
               {languageName(moment.language)}
             </span>
+            <ItemChase kind="trace" id={moment.id} name={moment.name} where="Trace" checks={moment.done} />
           </h3>
         </header>
 

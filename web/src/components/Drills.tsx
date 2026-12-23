@@ -28,6 +28,7 @@ import { checkDrill, fetchDrills } from "../api";
 import { award } from "../lib/momentum";
 import type { MarkupCheck, MarkupDrill, MarkupList } from "../types";
 import { LAST_KEYS } from "../lastKeys";
+import { ItemChase } from "./ChaseMarks";
 import NextButton from "./NextButton";
 import ExplainRows from "./WebExplainRows";
 
@@ -249,6 +250,7 @@ export default function Drills() {
           <h3>
             {drill.name}
             <span className="predict-lang">{drill.lines} lines</span>
+            <ItemChase kind="drills" id={drill.id} name={drill.name} where="Type it" checks={drill.done} />
           </h3>
         </header>
 

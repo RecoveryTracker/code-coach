@@ -58,6 +58,7 @@ import {
 import "../styles/brain.css";
 import BrainPicker from "./BrainPicker";
 import BrainTools from "./BrainTools";
+import { QuestChase } from "./ChaseMarks";
 import { QuestionWords } from "./WordsUsed";
 
 export type BrainLanguage = BrainLang;
@@ -444,6 +445,7 @@ export default function BrainDrills({
   if (screen.name === "retryDone") {
     return (
       <RetryDone
+        language={language}
         screen={screen}
         activities={byId}
         onRetry={() =>
@@ -466,6 +468,7 @@ export default function BrainDrills({
       : 0;
     return (
       <Done
+        language={language}
         screen={screen}
         activities={byId}
         checkAge={checkAge}
@@ -606,6 +609,7 @@ export default function BrainDrills({
                   <button key={a.id} type="button" className="brain-card" data-activity={a.id} onClick={() => start(a)}>
                     <strong>{a.title}</strong>
                     <span>{a.blurb}</span>
+                    <QuestChase kind="brain" id={a.id} language={language} />
                     <span className="brain-card-best">
                       {a.best ? `best: age ${a.best.age} · ${a.best.seconds.toFixed(1)}s` : "not tried yet"}
                     </span>
@@ -1081,6 +1085,7 @@ function Round({
 
 function Done({
   screen,
+  language,
   activities,
   checkAge,
   next,
@@ -1089,6 +1094,7 @@ function Done({
   onRetry,
   onHome,
 }: {
+  language: string;
   screen: Extract<Screen, { name: "done" }>;
   activities: Map<string, ActivityInfo>;
   checkAge: number;
@@ -1124,7 +1130,10 @@ function Done({
 
   return (
     <div className="brain-wrap brain-done">
-      <h2>{screen.activity.title}</h2>
+      <h2>
+        {screen.activity.title}
+        <QuestChase kind="brain" id={screen.activity.id} language={language} />
+      </h2>
       <div className="brain-done-row">
         <div className="brain-age-box">
           <span className="brain-age-label">This round</span>
@@ -1194,11 +1203,13 @@ function Done({
 /** The end of a retry round: practice, so no code age; what is left, or "all cleared" with the tries it took. */
 function RetryDone({
   screen,
+  language,
   activities,
   onRetry,
   onAgain,
   onHome,
 }: {
+  language: string;
   screen: Extract<Screen, { name: "retryDone" }>;
   activities: Map<string, ActivityInfo>;
   onRetry: () => void;
@@ -1230,7 +1241,10 @@ function RetryDone({
 
   return (
     <div className="brain-wrap brain-done">
-      <h2>{screen.activity.title}</h2>
+      <h2>
+        {screen.activity.title}
+        <QuestChase kind="brain" id={screen.activity.id} language={language} />
+      </h2>
       <p className="brain-perfect" data-testid="brain-retry-outcome">{outcome.text}</p>
       <div className="brain-stats">
         <span>Retry practice - no code age, nothing saved</span>
