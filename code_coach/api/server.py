@@ -126,6 +126,7 @@ from code_coach.api.schemas import (
     BugHuntFixResponse,
     BugHuntLineRequest,
     BugHuntStepResponse,
+    BreakItRequest,
     BugHuntTryRequest,
     BugHuntTryResponse,
     CaseAnswerRequest,
@@ -2442,6 +2443,55 @@ def quest_history() -> dict:
 
     progress = _store.load()
     return {**quests.history(progress), "language": progress.language}
+
+
+# ── Break it (code_coach/breakit) ────────────────────────────
+
+
+def _breakit_or_404(round_id: str):
+    from code_coach import breakit
+
+    found = breakit.get(round_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="No such round")
+    return found
+
+
+@app.get("/api/breakit")
+def breakit_overview(language: str | None = None) -> dict:
+    """The rounds for the app's language (none for a language without any) and the Breaker's kit."""
+    from code_coach.breakit import language_for, store
+
+    return store.overview(language_for(language))
+
+
+@app.post("/api/breakit/try")
+def breakit_try(body: BreakItRequest) -> dict:
+    """Call the round's function with what was typed. `refused` says why an input is outside the promise."""
+    from code_coach.breakit import BadInput, store
+
+    found = _breakit_or_404(body.id)
+    try:
+        return {"refused": "", **store.attempt(found, body.input)}
+    except BadInput as e:
+        return {"refused": str(e)}
+    except RuntimeError as e:
+        return {"refused": f"The code could not be run: {e}"}
+
+
+@app.post("/api/breakit/hint")
+def breakit_hint(body: BreakItRequest) -> dict:
+    from code_coach.breakit import store
+
+    return store.hint(_breakit_or_404(body.id))
+
+
+@app.post("/api/breakit/show")
+def breakit_show(body: BreakItRequest) -> dict:
+    """Show a crack whose hint was not enough. It never counts as found."""
+    from code_coach.breakit import store
+
+    return store.reveal(_breakit_or_404(body.id))
 
 
 # ── Web Lab (code_coach/weblab) ──────────────────────────────

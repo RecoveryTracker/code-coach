@@ -128,6 +128,11 @@ export const MODES = [
     title: "Solve part one, and part two changes the rules - same input, new question",
   },
   {
+    id: "breakit",
+    label: "Break it",
+    title: "Working-looking code and its promise - find the input that breaks it, then a smaller one",
+  },
+  {
     id: "bughunt",
     label: "Bug Hunt",
     title: "A bug report and a program: reproduce it, find it, explain it, fix it",

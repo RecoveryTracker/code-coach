@@ -1351,6 +1351,31 @@ tests/test_quests.py            every objective exists in its mode (and language
   (which runs every reference program: 17 s). The first `log()` pays the Brain Drills import (~3 s), then ~0 s.
 - **Adding a quest**: a new `quest_<id>.py` with `QUEST = Quest(...)` and `ORDER`; run `pytest tests/test_quests.py`.
 
+## Break it (find the input that breaks a promise)
+
+Built 2026-12-23, the first of the game-like modes the user picked. Mode id `breakit`, tab "Break it" before Bug Hunt.
+You get a function and what it promises, call it for real, and find each `Crack` (a way to break it), then a smaller
+input for it. Bug Hunt starts from a report; here nobody has told you anything is wrong.
+
+```text
+code_coach/breakit/__init__.py    Round / Crack, KIT (the ideas collected), input rules, `size`, rounds()
+code_coach/breakit/content_*.py   ROUNDS, FOUND BY FILE NAME: content_py (13), content_js (10; TypeScript plays these)
+code_coach/breakit/run.py         one run of the code on typed inputs, compared with the round's Python `solve`
+code_coach/breakit/store.py       breakit.json beside the progress file; payloads that give an open crack nothing away
+web/src/components/BreakIt.tsx, web/src/lib/breakit.ts (pure, tests/test_breakit_ui.py), web/src/styles/breakit.css
+tests/test_breakit.py             every round searched exhaustively over a small alphabet
+```
+
+- **A break must be fair**: an input outside the promise (`types`, `allows`) is refused, never a break and never a try.
+  So the promise text has to cover every crack, e.g. say what an empty list gives.
+- **Size** is the input's characters as compact JSON. `Crack.smallest` is claimed to be the smallest there is, and the
+  test runs every shorter input to prove it. `when(*args)` is only asked about an input that DID break the round; the
+  test also fails if any break belongs to no crack. `keeps=True` makes changing the caller's list a break;
+  `hangs=True` is a crack that never finishes; `sealed=True` hides the code until the first break.
+- **Adding a round**: a `Round` in a `content_*.py`, answers worked out by hand in the test's `BY_HAND`, and an
+  `ALPHABET` entry if it takes text. Momentum `breakit` (12 XP) pays per crack, first time only, never for a shown one.
+- Not in Quests yet.
+
 ## Web Lab (bug bounty warm-up)
 
 Built 2026-12-06 after the user's plan to train for Hacker101 / HackerOne (web: HTTP, reading JavaScript, SQL basics,

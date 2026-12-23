@@ -1126,6 +1126,12 @@ class CaseAnswerRequest(BaseModel):
     answer: str = ""
 
 
+class BreakItRequest(BaseModel):
+    id: str = ""
+    #: The arguments as typed (only /api/breakit/try reads it).
+    input: str = ""
+
+
 class WebLabHintRequest(BaseModel):
     id: str = ""
 

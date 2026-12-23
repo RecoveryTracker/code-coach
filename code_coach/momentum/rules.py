@@ -42,6 +42,8 @@ XP: dict[str, int] = {
     "casefile": 40,
     # Web Lab: a challenge's flag captured (key = the challenge id; paid on the first capture only).
     "weblab": 40,
+    # Break it: one crack found (key = `<round>:<crack>`; the screen sends it the first time only).
+    "breakit": 12,
     "ticket": 40,
     "magnets": 15,
     "puzzle": 20,

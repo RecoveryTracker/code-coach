@@ -1,0 +1,143 @@
+/* Break it (BreakIt.tsx). Palette variables only, so every skin keeps working; the code panel keeps Gotchas' own
+   dark colours, which its token colours were chosen against. */
+
+.bi-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+}
+.bi-head h2 { margin: 0 0 4px; }
+.bi-head p { margin: 0 0 16px; color: var(--text-muted); }
+
+.bi-cols {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.bi-list { display: flex; flex-direction: column; gap: 2px; }
+.bi-pick {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bi-pick:hover { background: var(--bg-elevated); }
+.bi-pick.on { background: var(--bg-elevated); border-color: var(--accent); }
+.bi-pick.done { color: var(--text-muted); }
+.bi-marks { color: var(--accent); letter-spacing: 2px; white-space: nowrap; }
+
+.bi-stage { min-width: 0; }
+.bi-stage h3 { margin: 0 0 8px; font-size: 20px; }
+.bi-promise p { margin: 2px 0 0; max-width: 68ch; line-height: 1.5; }
+.bi-promise .bi-send { color: var(--text-muted); }
+
+.bi-code {
+  --gq-panel: #161c30;
+  --gq-line: #2b3555;
+  --gq-text: #e8edf7;
+  --tk-keyword: #ff8fc7;
+  --tk-string: #ffd479;
+  --tk-number: #c8b0ff;
+  --tk-comment: #93a1bd;
+  --tk-fn: #7fdcff;
+  --tk-const: #ffab70;
+  --tk-punct: #bcc6dc;
+  --tk-type: #7ee7a8;
+  --tk-preproc: #d6a9ff;
+  margin-top: 14px;
+}
+.bi-code .gq-code { font-size: 15px; border-radius: 8px; margin: 0; }
+.bi-sealed {
+  margin-top: 14px;
+  padding: 26px 18px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+.bi-sealed p { margin: 4px 0 0; color: var(--text-muted); }
+
+.bi-call {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  font: 16px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+.bi-call code { font: inherit; }
+.bi-call input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.bi-call button { margin-left: 6px; white-space: nowrap; }
+.bi-note { color: var(--text-muted); }
+.bi-note.bad { color: var(--danger); }
+
+.bi-result {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+}
+.bi-result.broke { border-color: var(--accent); animation: bi-shake 0.32s ease-out; }
+.bi-result > strong { display: block; font-size: 18px; margin-bottom: 4px; }
+.bi-result dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; margin: 8px 0 0; }
+.bi-result dt { color: var(--text-muted); }
+.bi-result dd { margin: 0; }
+.bi-result code, .bi-size code, .bi-log code { overflow-wrap: anywhere; }
+.bi-result p { margin: 8px 0 0; }
+@keyframes bi-shake {
+  0%, 100% { transform: none; }
+  20% { transform: translate(-6px, 1px) rotate(-0.4deg); }
+  45% { transform: translate(5px, -1px) rotate(0.3deg); }
+  70% { transform: translate(-3px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bi-result.broke { animation: none; }
+}
+
+.bi-cracks h4, .bi-log h4 { margin: 20px 0 6px; font-size: 15px; }
+.bi-cracks ol { margin: 0; padding-left: 22px; }
+.bi-cracks li { margin: 0 0 12px; max-width: 72ch; line-height: 1.5; }
+.bi-cracks li.open { color: var(--text-muted); }
+.bi-cracks li p { margin: 2px 0 0; }
+.bi-size { color: var(--text-muted); }
+.bi-size b { color: var(--success); font-weight: 600; }
+.bi-actions { display: flex; gap: 8px; }
+.bi-log ul { margin: 0; padding: 0; list-style: none; color: var(--text-muted); }
+.bi-log li.broke span { color: var(--accent); }
+
+.bi-kit { margin-top: 28px; border-top: 1px solid var(--border); padding-top: 12px; }
+.bi-kit summary { cursor: pointer; font-weight: 600; }
+.bi-kit ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bi-kit li { display: flex; flex-direction: column; color: var(--text-muted); }
+.bi-kit li.found strong { color: var(--text); }
+
+@media (max-width: 760px) {
+  .bi-cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .bi-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  .bi-pick { flex: 0 0 auto; }
+  .bi-call { flex-wrap: wrap; }
+  .bi-call button { margin-left: 0; }
+}

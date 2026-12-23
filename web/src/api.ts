@@ -1,3 +1,4 @@
+import type { BreakOverview, BreakRound, BreakTry } from "./lib/breakit";
 import type { WebLabChallenge, WebLabFlagResult, WebLabOverview } from "./lib/weblab";
 import type { BrainItem, BrainSummary } from "./components/BrainDrills";
 import type { SlideDeck, SlideList } from "./lib/slides";
@@ -586,6 +587,25 @@ export function fetchPuzzleAnswer(
 /** Every SQL case file: story, tables and questions. */
 export function fetchCases(): Promise<CaseList> {
   return request("/api/cases");
+}
+
+/* ── Break it ──────────────────────────────────────────── */
+
+export function fetchBreakIt(language: string): Promise<BreakOverview> {
+  return request(`/api/breakit?language=${encodeURIComponent(language)}`);
+}
+
+/** Call a round's function with what was typed. `refused` says why when the promise does not cover it. */
+export function breakItTry(id: string, input: string): Promise<BreakTry & { refused: string }> {
+  return request("/api/breakit/try", { method: "POST", body: JSON.stringify({ id, input }) });
+}
+
+export function breakItHint(id: string): Promise<BreakRound> {
+  return request("/api/breakit/hint", { method: "POST", body: JSON.stringify({ id }) });
+}
+
+export function breakItShow(id: string): Promise<BreakRound> {
+  return request("/api/breakit/show", { method: "POST", body: JSON.stringify({ id }) });
 }
 
 /* ── Web Lab ───────────────────────────────────────────── */

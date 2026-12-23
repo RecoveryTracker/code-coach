@@ -42,6 +42,7 @@ import Styles from "./components/Styles";
 import Magnets from "./components/Magnets";
 import BugHunt from "./components/BugHunt";
 import CaseFiles from "./components/CaseFiles";
+import BreakIt from "./components/BreakIt";
 import WebLab from "./components/WebLab";
 import BrainDrills from "./components/BrainDrills";
 import Gotchas from "./components/Gotchas";
@@ -266,6 +267,7 @@ export default function App() {
   const puzzlesOpen = mode === "puzzles";
   const regexOpen = mode === "regex";
   const casesOpen = mode === "cases";
+  const breakitOpen = mode === "breakit";
   const weblabOpen = mode === "weblab";
   const flutterOpen = mode === "flutter";
   const reactOpen = mode === "react";
@@ -1440,6 +1442,28 @@ export default function App() {
       <div className="typing-shell">
         {modeBar}
         <CaseFiles />
+      </div>
+    );
+  }
+
+  if (breakitOpen) {
+    return (
+      <div className="typing-shell">
+        {modeBar}
+        {/* Break it follows the language picker at the top, like Slides. */}
+        <BreakIt
+          language={viewingLanguage}
+          onChangeLanguage={(id) => {
+            void (async () => {
+              try {
+                await updateProgress({ language: id });
+                onLanguageChanged();
+              } catch {
+                /* stay on the current language */
+              }
+            })();
+          }}
+        />
       </div>
     );
   }
