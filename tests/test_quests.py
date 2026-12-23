@@ -69,6 +69,18 @@ class ContentTests(unittest.TestCase):
             self.assertEqual(quests.thresholds(n), want, n)
         self.assertEqual([quests.checks_for(d, 20) for d in (0, 6, 7, 13, 14, 19, 20)], [0, 0, 1, 1, 2, 2, 3])
 
+    def test_the_bug_bounty_quest_starts_easy_and_keeps_the_web_lab_for_last(self):
+        chapters = [[o.kind for o in c.objectives] for c in quests.quest("bugbounty").chapters]
+        self.assertEqual(chapters[0][0], "workbook")
+        self.assertFalse({"weblab", "styles", "drills"} & set(chapters[0]))
+        for kinds in chapters:
+            if "weblab" in kinds:  # once a chapter reaches the Web Lab, nothing easier comes after it
+                self.assertEqual(set(kinds[kinds.index("weblab"):]), {"weblab"})
+            others = [i for i, k in enumerate(kinds) if k not in ("workbook", "brain")]
+            basics = [i for i, k in enumerate(kinds) if k in ("workbook", "brain")]
+            if others and basics:
+                self.assertLess(max(basics), min(others))
+
     def test_the_bug_bounty_quest_covers_every_web_lab_challenge(self):
         bb = quests.quest("bugbounty")
         found = {o.id for ch in bb.chapters for o in ch.objectives if o.kind == "weblab"}
@@ -134,7 +146,7 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(find(js, "predict", "js-typeof")["checks"], 1)
         bb = self._quest(log, "bugbounty")
         self.assertEqual(find(bb, "weblab", "source-comment")["checks"], 3)  # a flag is found once: all three
-        self.assertEqual(bb["next"], "0.1")
+        self.assertEqual(bb["next"], "0.0")  # the flag is a later chapter: the first Workbook page is still next
         self.assertEqual(bb["done"], 1)  # the flag; the predict card has one check of three
 
         # Two more perfect rounds and two more passes fill the checks, and no more than three are ever given.

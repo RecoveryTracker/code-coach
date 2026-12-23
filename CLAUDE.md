@@ -1334,8 +1334,15 @@ tests/test_quests.py            every objective exists in its mode (and language
   every Brain Drills activity is in a quest (Forms, part of Predict and Bug Hunt are not). `wb()` takes a range
   "57-80" or one page number "69". A test that needs something in no quest takes it out of `quests()` itself
   (`mock.patch.object`): there are no leftovers to rely on.
+- **Check marks to chase** (2026-12-23; the user: "dangling the carrot in front of you"): grey until earned, then
+  blue. The Workbook's row has one after exercises 7, 14 and 20 (`Goal` in `Workbook.tsx`; it counts how many are
+  solved, in any order, and stamps only when earned while you watch); `ChaseMarks.tsx` has the rest: `ChaseMarks` (page
+  list, Concepts), `ItemChase` (each quiz tab's title: a check per pass), `QuestChase` (Brain Drills cards and finish
+  screens, read from the quest log through `useChecks`). An item in NO quest (most Forms, over half of Predict and
+  Magnets) is announced by `ItemChase` through `noticeOutsideQuests`, so a mark never turns blue without the pop-up; one
+  in a quest is left to `questWatch`, so there is never a second. A new quiz tab: `ItemChase` in its `<h3>`.
 - **Check notices** (2026-12-19; the user: "anywhere it earns you a check mark ... an indication that you got your
-  check mark"): `QuestToasts.tsx` (mounted in `main.tsx` beside MomentumToasts, bottom RIGHT so the two never overlap)
+  check mark"): `QuestToasts.tsx` (mounted in `main.tsx` beside MomentumToasts; top centre since 2026-12-23, so the two never overlap)
   shows "Check 2 of 3 earned / Printing · Workbook · Python / Python from zero - 14 of 20 solved, next check at 20".
   `lib/questWatch.ts` reads `/api/quests` once at start, and again 700 ms after each `pulse()` (several pulses read
   once); the pure `checksEarned(before, after)` in `lib/quests.ts` (tests/test_quests_ui.py) names every objective whose
@@ -1349,6 +1356,9 @@ tests/test_quests.py            every objective exists in its mode (and language
   (`App.switchLanguage` waits for the session reload, so the mode mounts in the new language) and the button says so.
 - Names are content and cached (`functools.cache`); `_workbook_pages` reads `workbook.pages()`, never the payload
   (which runs every reference program: 17 s). The first `log()` pays the Brain Drills import (~3 s), then ~0 s.
+- **Easiest first** (2026-12-23, the user on the bug bounty quest): a chapter opens with Workbook and Brain Drills, the
+  other quizzes follow, and the Web Lab comes last; it, HTML and CSS stay out of the opening chapter
+  (`test_the_bug_bounty_quest_starts_easy_and_keeps_the_web_lab_for_last`).
 - **Adding a quest**: a new `quest_<id>.py` with `QUEST = Quest(...)` and `ORDER`; run `pytest tests/test_quests.py`.
 
 ## Break it (find the input that breaks a promise)
@@ -1417,7 +1427,7 @@ tests/test_weblab_ui.py   lib/weblab.ts in node
   `_fake_fetch`: it never opens a socket; it knows `bramble.local` and a fake metadata tree at 169.254.169.254, blocks
   only localhost names, and answers 502 for every other host), `jwt-none` (`/account/api` token, `/api/me` accepts
   `alg: none`), `reset-host` (`/forgot` builds the link from Host / X-Forwarded-Host and "the victim clicks" a link to a
-  foreign host; the flag only for username admin). New SKILLS headings: auth, logic, server. The quest's fourth chapter
+  foreign host; the flag only for username admin). New SKILLS headings: auth, logic, server. The quest's last chapter
   "Going pro" routes them with the Concepts heading **Security** (`concepts/bank_bugbounty.py`: bb-rules,
   bb-reports, bb-method, bb-linux; orders 1100-1130; "Security" added to `GROUPS` and to `GROUP_ORDER` in
   `web/src/lib/concepts.ts`).
