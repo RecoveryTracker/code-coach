@@ -1,0 +1,104 @@
+/* Your game (YourGame.tsx). Palette variables only; the editor and the frame are Canvas's (canvas.css). */
+
+.yg-page { box-sizing: border-box; width: 100%; max-width: 1320px; margin: 0 auto; padding: 16px 20px 48px; }
+.yg-soft { color: var(--text-muted); }
+.yg-bad { color: var(--danger); }
+
+.yg-pick-head h2 { margin: 0 0 4px; }
+.yg-pick-head p { margin: 0 0 16px; max-width: 72ch; line-height: 1.5; color: var(--text-muted); }
+.yg-pick-head .ws-btn { margin-bottom: 16px; }
+.yg-starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.yg-starters h3 { margin: 10px 0 2px; font-size: 20px; }
+.yg-starters p { margin: 0 0 6px; line-height: 1.5; }
+.yg-demo { display: block; width: 100%; aspect-ratio: 3 / 2; border: 1px solid var(--border); border-radius: 8px; background: #0b0e14; }
+.yg-demo:focus { outline: 2px solid var(--accent); }
+
+.yg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.yg-head p { margin: 2px 0 0; color: var(--text-muted); }
+.yg-name {
+  width: 100%;
+  margin-left: -7px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+}
+.yg-name:hover { border-color: var(--border); }
+.yg-name:focus { border-color: var(--accent); outline: none; }
+.yg-stage { color: var(--accent); }
+.yg-head-buttons { display: flex; gap: 8px; flex: none; }
+
+.yg-hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 12px; margin: 14px 0 0; }
+.yg-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease-out, border-color 0.15s;
+}
+.yg-card:hover { transform: translateY(-3px); }
+.yg-card.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.yg-card-title { font-weight: 700; }
+.yg-dots { color: var(--accent); letter-spacing: 2px; }
+.yg-card-goal, .yg-card .yg-soft { grid-column: 1 / -1; line-height: 1.45; }
+.yg-hand-side { display: flex; flex-direction: column; gap: 8px; }
+.yg-hand > p { grid-column: 1 / 4; margin: 0; }
+
+.yg-turn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
+.yg-turn p { margin: 0; flex: 1 1 300px; }
+.yg-turn input {
+  flex: 0 1 320px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.yg-said { margin: 10px 0 0; font-weight: 600; }
+.yg-said.good { color: var(--success); }
+.yg-said.bad { color: var(--danger); }
+
+.yg-way { margin: 12px 0 0; }
+.yg-way p { margin: 0 0 8px; }
+.yg-way > div { margin-bottom: 10px; }
+.yg-way pre {
+  margin: 4px 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  font: 14px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+.yg-way pre.old { background: none; padding: 0 10px; color: var(--text-muted); }
+
+.yg-page .canvas-split { margin-top: 14px; }
+.yg-more { margin-top: 20px; }
+.yg-more summary { cursor: pointer; font-weight: 600; }
+.yg-more ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.yg-more li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.yg-names { margin-top: 14px; }
+
+@media (max-width: 900px) {
+  .yg-hand { grid-template-columns: minmax(0, 1fr); }
+  .yg-hand > p { grid-column: auto; }
+  .yg-hand-side { flex-direction: row; }
+  .yg-head { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yg-card { transition: none; }
+  .yg-card:hover { transform: none; }
+}

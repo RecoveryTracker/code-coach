@@ -127,6 +127,8 @@ from code_coach.api.schemas import (
     BugHuntLineRequest,
     BugHuntStepResponse,
     BreakItRequest,
+    FillGapRequest,
+    YourGameRequest,
     BugHuntTryRequest,
     BugHuntTryResponse,
     CaseAnswerRequest,
@@ -972,7 +974,15 @@ def workbook(language: str | None = None) -> dict:
         # What they wrote, per exercise. Their own work is worth keeping and
         # is the one thing here they cannot get back any other way.
         "answers": progress.workbook_answers_for(language),
+        # Bash exercises are about files, so the screen shows the ones every script starts with.
+        "files": _practice_files() if language == "bash" else [],
     }
+
+
+def _practice_files() -> list[dict]:
+    from code_coach.bashbox import files
+
+    return [{"path": path, "text": text} for path, text in files().items()]
 
 
 @app.post("/api/workbook/check", response_model=WorkbookCheckResponse)
@@ -984,8 +994,7 @@ def workbook_check(body: WorkbookCheckRequest) -> WorkbookCheckResponse:
     asked is whether the program does what the sentence said.
     """
     from code_coach.workbook import exercise as find_exercise
-    from code_coach.workbook import has_workbook, matches, page as find_page
-    from code_coach.workbook import undefined_print
+    from code_coach.workbook import has_workbook, judge, page as find_page
 
     language = _viewing_language(body.language)
     if not has_workbook(language):
@@ -1013,22 +1022,8 @@ def workbook_check(body: WorkbookCheckRequest) -> WorkbookCheckResponse:
             detail=f"{body.page_id} has no {language} answer",
         )
 
-    stdout, stderr, exit_code = run_code(body.code, language=language)
-    expect = found.expect
-    passed = exit_code == 0 and matches(stdout, expect)
-    # The right output can hide a line that never ran: console.log(big)
-    # inside an if that is false prints nothing, which is correct, and
-    # would crash the moment the if were true.
-    problem = ""
-    missing = undefined_print(body.code, language) if passed else ""
-    if missing:
-        passed = False
-        problem = (
-            f"The output is right, but {missing} is not defined anywhere, so "
-            f"that line would crash the moment it ran - it only passed because "
-            f"it did not run this time. To print the word {missing}, put it in "
-            f'quotes: "{missing}".'
-        )
+    verdict = judge(body.code, language, found.expect)
+    passed = verdict["passed"]
 
     progress = _store.load()
     # Where you were is worth keeping whether or not the answer was right —
@@ -1053,15 +1048,7 @@ def workbook_check(body: WorkbookCheckRequest) -> WorkbookCheckResponse:
     holding = find_page(body.page_id)
     on_page = [e.id for e in holding.exercises] if holding else []
     return WorkbookCheckResponse(
-        passed=passed,
-        stdout=stdout,
-        stderr=stderr,
-        expect=expect,
-        exit_code=exit_code,
-        # An empty run with a bad exit code is a program that never got as far
-        # as printing — a compile error, usually. Worth saying separately.
-        failed_to_run=exit_code != 0,
-        problem=problem,
+        **verdict,
         done_on_page=sum(1 for e in on_page if e in done),
         page_total=len(on_page),
     )
@@ -2445,6 +2432,40 @@ def quest_history() -> dict:
     return {**quests.history(progress), "language": progress.language}
 
 
+# ── Your game (code_coach/yourgame) ──────────────────────────
+
+
+@app.get("/api/yourgame")
+def yourgame_state() -> dict:
+    """Your game, its hand of cards, the starters, and the harness the preview loads."""
+    from code_coach.canvas import harness_source
+    from code_coach.yourgame import store
+
+    return {**store.overview(), "harness": harness_source()}
+
+
+@app.post("/api/yourgame/{action}")
+def yourgame_do(action: str, body: YourGameRequest) -> dict:
+    from code_coach.yourgame import store
+
+    actions = {
+        "pick": lambda: store.pick(body.starter, body.title),
+        "save": lambda: store.save(body.starter, body.code),
+        "name": lambda: store.rename(body.title),
+        "deal": store.deal,
+        "ask": lambda: store.ask(body.mod),
+        "check": lambda: store.finish(body.starter, body.mod, body.code),
+        "idea": lambda: store.own_idea(body.starter, body.title, body.code),
+        "restore": lambda: store.restore(body.version),
+    }
+    if action not in actions:
+        raise HTTPException(status_code=404, detail="Not something Your game does")
+    try:
+        return actions[action]()
+    except store.Refused as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
 # ── Break it (code_coach/breakit) ────────────────────────────
 
 
@@ -2492,6 +2513,37 @@ def breakit_show(body: BreakItRequest) -> dict:
     from code_coach.breakit import store
 
     return store.reveal(_breakit_or_404(body.id))
+
+
+# ── Fill the gap (code_coach/fillgap) ────────────────────────
+
+
+@app.get("/api/fillgap")
+def fillgap_overview(language: str | None = None) -> dict:
+    """The pages there are in the app's language, and the steps passed on each."""
+    from code_coach.fillgap import store
+
+    return store.overview(_viewing_language(language))
+
+
+@app.post("/api/fillgap/{action}")
+def fillgap_action(action: str, body: FillGapRequest) -> dict:
+    """`round`: a program with gaps. `piece`: a hint for one gap, or the piece itself. `check`: run what was typed."""
+    from code_coach.fillgap import store
+
+    if action not in ("round", "piece", "check"):
+        raise HTTPException(status_code=404, detail="No such action")
+    try:
+        r = store.find(_viewing_language(body.language), body.page, body.step, body.turn)
+        if action == "round":
+            return r.payload()
+        if action == "piece":
+            return r.piece(body.gap, body.typed, body.show)
+        return r.check(body.typed, body.helped)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from None
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
 
 
 # ── Web Lab (code_coach/weblab) ──────────────────────────────

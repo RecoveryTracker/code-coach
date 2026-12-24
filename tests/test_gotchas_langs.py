@@ -42,7 +42,7 @@ ONE_STEP_LIMIT = LIMIT + 4.0
 LEGACY = {"python", "javascript", "c"}
 ALL_IDS = list(langs.ORDER)
 EXPECTED_ORDER = ["python", "javascript", "typescript", "react", "c", "cpp", "java", "csharp", "go", "rust", "dart",
-                  "kotlin", "swift", "ruby", "php", "lua", "zig", "odin", "lisp", "sql"]
+                  "kotlin", "swift", "ruby", "php", "lua", "zig", "odin", "lisp", "sql", "bash"]
 
 
 def deck_ids(lang_id: str) -> str:
@@ -137,7 +137,7 @@ def test_the_banned_patterns_catch_what_they_are_for(lang_id):
         "kotlin": "hashMapOf(1 to 2)", "swift": 'let d = ["a": 1]', "ruby": "puts rand(5)",
         "php": "echo rand(1, 5);", "lua": "for k, v in pairs(t) do end",
         "zig": "std.time.timestamp()", "odin": 'import "core:time"', "lisp": "(random 5)",
-        "sql": "SELECT random();", "react": "const x = Math.random();",
+        "sql": "SELECT random();", "bash": "echo $RANDOM", "react": "const x = Math.random();",
     }
     assert langs.get(lang_id).problems(probes[lang_id]), f"{lang_id}: its own banned example slipped through"
     assert langs.get(lang_id).problems("") == []
@@ -383,6 +383,8 @@ def test_every_card_prints_the_same_thing_every_run_and_is_quick(lang_id):
 RUN_CASES = {
     "lua": {"ok": "print(6 * 7)", "bad": "print(", "loop": "while true do end", "env": "print(os.getenv('GOTCHA_SECRET'))",
             "stdin": "print(io.read())", "expect": "42"},
+    "bash": {"ok": "echo $(( 6 * 7 ))", "bad": "echo $((", "loop": "while :; do :; done",
+             "env": 'echo "${GOTCHA_SECRET:-nil}"', "stdin": "read -r x || echo nil", "expect": "42"},
     "go": {"ok": 'package main\nimport "fmt"\nfunc main() { fmt.Println(6 * 7) }',
            "bad": 'package main\nfunc main() { x := }', "loop": "package main\nfunc main() { for {} }",
            "env": 'package main\nimport ("fmt"; "os")\nfunc main() { fmt.Println(os.Getenv("GOTCHA_SECRET") == "") }',
@@ -428,7 +430,7 @@ def test_the_runner_runs_a_program_and_reports_its_output(lang_id):
     assert runner.error_name(lang_id, got) == ""
 
 
-@pytest.mark.parametrize("lang_id", [i for i in CASE_IDS if i != "lua"], ids=deck_ids)
+@pytest.mark.parametrize("lang_id", [i for i in CASE_IDS if i not in ("lua", "bash")], ids=deck_ids)
 def test_a_program_that_does_not_build_is_a_compile_error_with_a_tidy_first_line(lang_id):
     case = _case(lang_id)
     got = runner.run_program(lang_id, case["bad"])

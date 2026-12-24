@@ -26,6 +26,7 @@ import {
   saveWorkbookDraft,
 } from "../api";
 import { takeAim } from "../lastKeys";
+import { PracticeFolder } from "./PracticeFolder";
 import { backspaceIndent } from "../lib/workbookIndent";
 import { award } from "../lib/momentum";
 import { checksAt, thresholds, toGoLine } from "../lib/quests";
@@ -773,6 +774,7 @@ export default function Workbook({ language }: Props) {
             </h3>
             <p className="lessons-blurb">{page.teaches}</p>
             <p className="wb-example">{page.example}</p>
+            <PracticeFolder files={data.files ?? []} />
           </header>
           )}
 

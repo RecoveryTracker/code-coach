@@ -570,7 +570,12 @@
   max-width: 62rem;
 }
 
+.wb-wanted code {
+  white-space: pre-wrap; /* the spaces can be the answer */
+}
+
 .wb-example {
+  white-space: pre-wrap;
   margin: 10px 0 0;
   padding: 10px 12px;
   border-left: 2px solid var(--c-border-2b3a4d);
@@ -579,6 +584,29 @@
   font-size: 13px;
   line-height: 1.6;
   color: var(--c-text-b6c2cf);
+}
+
+.wb-folder {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  background: var(--c-bg-panel-141a21);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--c-text-b6c2cf);
+}
+
+.wb-folder summary {
+  cursor: pointer;
+}
+
+.wb-folder p {
+  margin: 6px 0;
+}
+
+.wb-file pre {
+  margin: 4px 0 8px 14px;
+  max-height: 220px;
+  overflow: auto;
 }
 
 /* One dot per exercise, so how far through you are is a glance rather than a

@@ -66,6 +66,7 @@ from code_coach.typing.texts import (
     VERSES,
     Passage,
 )
+from code_coach.typing.bash_lines import BASH_BLOCKS, BASH_LINES
 from code_coach.typing.snippets import (
     DART_CODE,
     FRACTALS,
@@ -471,6 +472,13 @@ THEMES: tuple[Theme, ...] = (
         + snippets3.BY_LANGUAGE["kotlin"],
     ),
     Theme(
+        "bashcode", "Bash Code",
+        "Quotes, brackets and pipes: the lines you type at a terminal every day.",
+        passages=BASH_LINES,
+        blocks=BASH_BLOCKS,
+        language="bash",
+    ),
+    Theme(
         "rubycode", "Ruby Code",
         "Blocks, symbols, and question marks on the end.",
         passages=snippets2.BY_LANGUAGE["ruby"]
@@ -824,7 +832,7 @@ BESIDE_LORE: dict[str, tuple[str, ...]] = {
     "javascript": ("jscode", "jsalgo", "jsgame", "jsgamelore", "jsplanets", "jslifting", "jsnode", "jsmusic", "jscooking", "tscode", "tsalgo"),
     "dart": ("dartcode", "dartalgo", "dartclass"),
     "sql": ("sqlcode", "sqlquery", "postgresqlcode"),
-    "clang": ("ccode", "calgo", "cppcode"),
+    "clang": ("ccode", "calgo", "cppcode", "bashcode"),  # the shell grew up with C
     "rust": ("rustcode", "rustalgo"),
     "go": ("gocode",),
     "java": ("javacode",),

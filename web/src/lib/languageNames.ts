@@ -18,6 +18,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   sql: "SQL",
   postgresql: "PostgreSQL",
   go: "Go",
+  bash: "Bash",
 };
 
 /** Short tags for tight spaces such as a list heading: "Py", "TS". */

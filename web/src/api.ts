@@ -1,4 +1,6 @@
 import type { BreakOverview, BreakRound, BreakTry } from "./lib/breakit";
+import type { GapCheck, GapOverview, GapRound } from "./lib/fillgap";
+import type { GameVerdict, YourGameState } from "./lib/yourgame";
 import type { WebLabChallenge, WebLabFlagResult, WebLabOverview } from "./lib/weblab";
 import type { BrainItem, BrainSummary } from "./components/BrainDrills";
 import type { SlideDeck, SlideList } from "./lib/slides";
@@ -589,6 +591,29 @@ export function fetchCases(): Promise<CaseList> {
   return request("/api/cases");
 }
 
+/* ── Your game ─────────────────────────────────────────── */
+
+export function fetchYourGame(): Promise<YourGameState & { harness: string }> {
+  return request("/api/yourgame");
+}
+
+function yourGame<T>(action: string, body: object = {}, more: RequestInit = {}): Promise<T> {
+  return request(`/api/yourgame/${action}`, { method: "POST", body: JSON.stringify(body), ...more });
+}
+
+export const pickYourGame = (starter: string) => yourGame<YourGameState>("pick", { starter });
+export const renameYourGame = (title: string) => yourGame<YourGameState>("name", { title });
+export const dealYourGame = () => yourGame<YourGameState>("deal");
+export const askYourGame = (mod: string) => yourGame<YourGameState>("ask", { mod });
+export const restoreYourGame = (version: number) => yourGame<YourGameState>("restore", { version });
+/** `keepalive`, so the last save still goes out when the page is closing. */
+export const saveYourGame = (starter: string, code: string) =>
+  yourGame<{ ok: boolean }>("save", { starter, code }, { keepalive: code.length < 30000 });
+export const checkYourGame = (starter: string, mod: string, code: string) =>
+  yourGame<GameVerdict>("check", { starter, mod, code });
+export const keepYourIdea = (starter: string, title: string, code: string) =>
+  yourGame<GameVerdict>("idea", { starter, title, code });
+
 /* ── Break it ──────────────────────────────────────────── */
 
 export function fetchBreakIt(language: string): Promise<BreakOverview> {
@@ -990,4 +1015,26 @@ export function deleteGotchaUser(language: GotchaLang, id: string): Promise<{ de
   return request(`/api/gotchas/user/${encodeURIComponent(id)}?language=${encodeURIComponent(language)}`, {
     method: "DELETE",
   });
+}
+
+/** Which Fill the gap program: a page, a step from 0, and how many times another program was asked for. */
+type GapWhere = { language: string; page: string; step: number; turn: number };
+
+export function fetchFillGap(language: string): Promise<GapOverview> {
+  return request(`/api/fillgap?language=${encodeURIComponent(language)}`);
+}
+
+export function fetchGapRound(where: GapWhere): Promise<GapRound> {
+  return request("/api/fillgap/round", { method: "POST", body: JSON.stringify(where) });
+}
+
+/** A hint for one gap, or the missing piece itself. */
+export function gapPiece(
+  body: GapWhere & { typed: string[]; gap: number; show: boolean },
+): Promise<{ right: boolean; text: string; hint: string }> {
+  return request("/api/fillgap/piece", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function checkGaps(body: GapWhere & { typed: string[]; helped: boolean }): Promise<GapCheck> {
+  return request("/api/fillgap/check", { method: "POST", body: JSON.stringify(body) });
 }

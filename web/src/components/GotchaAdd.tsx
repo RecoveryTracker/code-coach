@@ -28,6 +28,7 @@ const PLACEHOLDER: Record<string, string> = {
   rust: 'fn main() {\n    println!("{}", 7 / 2);\n}',
   ruby: "puts [1, 2, 3].sum * 2",
   lua: "print(7 // 2)",
+  bash: "a=5\na+=1\necho \"$a\"",
   sql: "CREATE TABLE t (v INTEGER);\nINSERT INTO t VALUES (1), (NULL);\nSELECT COUNT(*), COUNT(v) FROM t;",
 };
 

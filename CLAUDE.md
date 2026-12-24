@@ -889,7 +889,7 @@ not oracle-checked.
 `WebExplainRows.tsx`, shared with Read it). Not a quiz, so its rows may say what the code does (`@media`, custom
 properties, `repeat(auto-fit, minmax())`); the test holds every drill's tags and declarations to a written meaning.
 
-## Gotchas (the "<Language> Quiz" feed: 19 languages)
+## Gotchas (the "<Language> Quiz" feed: 21 languages)
 
 Built 2026-10-19 for Python, JavaScript and C; opened to every language the app can run on 2026-10-20 (mode id
 `gotchas`, tab "Gotchas" after Session/Brain Drills in `ModeBar.tsx`, branch in `App.tsx`). An endless feed of trap
@@ -1386,6 +1386,52 @@ tests/test_breakit.py             every round searched exhaustively over a small
   `ALPHABET` entry if it takes text. Momentum `breakit` (12 XP) pays per crack, first time only, never for a shown one.
 - Not in Quests yet.
 
+## Fill the gap (the step between Magnets and the Workbook's empty box)
+
+Built 2026-12-24; the user picked it from a list of drills. Mode id `fillgap`, tab before Workbook. A Workbook program with
+pieces missing: "One gap", "A few gaps", "Mostly gaps" (each another exercise of the page), then the Workbook's empty box
+on the same page. Three steps passed = the page's three check marks.
+
+```text
+code_coach/fillgap/__init__.py    which pieces go: tokens, scoring, rounds(language), pool, gaps, fill
+code_coach/fillgap/store.py       fillgap.json beside the progress file; a Round's payload, hints and check
+web/src/components/FillGap.tsx, web/src/lib/fillgap.ts (pure, tests/test_fillgap_ui.py), web/src/styles/fillgap.css
+tests/test_fillgap.py             every round of every language; played for real in the interpreted ones
+```
+
+- **There is no content.** Everything is computed from the Workbook's reference answers, so a new Workbook page or language
+  is here at once. What a page teaches goes first: pieces its exercises share and other pages rarely use. Brackets and
+  commas, imports and a language's fixed lines (Zig's setup, Java's class) are never taken out.
+- **A gap has to be workable-out**: a name used twice keeps its first mention; a number or text goes only when the
+  sentence says it or every exercise has it.
+- **Any piece that works is right**: the check runs the program (`workbook.judge`, shared with the Workbook's check).
+  Showing a piece means that round passes nothing. `IDLE` lists pieces that make no difference to the output;
+  `test_the_one_gap_always_matters` types nonsense into every page's first gap and names any page to add there.
+- Momentum `fillgap` (12 XP) per step, first time only. Not in Quests yet.
+
+## Your game (pick a starter, then mod it)
+
+Built 2026-12-23, the second game-like mode the user picked ("you start with your starter game"). Mode id `yourgame`, tab
+before Canvas. You pick one of three small JavaScript games and keep it: each card is a change to write yourself,
+anywhere in the code, and a check plays the game to see if it is true yet. Original games and names only.
+
+```text
+code_coach/yourgame/__init__.py    Starter / Mod / Edit (after, before, instead of one whole line), STAGES, checks
+code_coach/yourgame/content_*.py   one Starter each, FOUND BY FILE NAME: dodge, drift, leap (10 mods each)
+code_coach/yourgame/store.py       yourgame.json beside the progress file: code, a hand of 3 cards, up to 40 versions
+web/src/components/YourGame.tsx, web/src/lib/yourgame.ts (pure, tests/test_yourgame_ui.py), web/src/styles/yourgame.css
+web/src/lib/gamePage.ts            the live preview's page, shared with CanvasMode.tsx
+tests/test_yourgame.py             cards added in many orders, other ways, mistakes, the store, the routes
+```
+
+- **Cards come in any order**, so a check may rely only on what its card says and on the starter's own `names` (and on
+  `needs`). The tests add each card's `edits` in many orders: the check must fail before and pass after.
+- **Checks play, they do not read code.** A new mod needs its `edits` (one way, shown on request), another way that passes
+  and a mistake that fails with useful words.
+- Routes: `GET /api/yourgame`, `POST /api/yourgame/{action}`. Momentum `yourgame_mod` (30 XP) for a finished card, not
+  for one whose answer was shown. Every finished card keeps a version, so a broken game can go back.
+- Not in Quests yet.
+
 ## Web Lab (bug bounty warm-up)
 
 Built 2026-12-06 after the user's plan to train for Hacker101 / HackerOne (web: HTTP, reading JavaScript, SQL basics,
@@ -1469,6 +1515,27 @@ come from `web/node_modules`, and every React program runs in headless Chrome (`
 - **Facts the oracle taught**: useReducer dispatching the same state still calls the component again (useState with
   the same value bails out early); StrictMode doubles effects only at the root; a prompt with `${` trips the JS brain
   shape rule.
+
+## Bash (2026-12-24: scripts that run walled off)
+
+The user agreed Bash was the one language missing. It is the language whose beginner mistakes delete files, so unlike
+every other language it never runs with the server's own privileges.
+
+- **The wall** (`code_coach/bashbox/__init__.py`): `engine._interpreter_for(".sh")` returns a bubblewrap command (`bwrap
+  --unshare-all`, `/usr` read-only, a home in memory, no `/etc`, no network, output capped at 200 KB, 128 processes) or
+  nothing. Where bwrap is missing or not allowed, Bash is NOT run: exit 127 and `missing()` says why. **Never add a
+  fallback that runs bash directly**, and never `--bind` anything (`NoBoxTests`, `WallTests` in `tests/test_bash.py`; probe
+  the wall with reads and `touch`, never with a destructive command). A run takes about 10 ms.
+- **The practice folder** (`code_coach/bashbox/practice/`, 13 small files) is copied in fresh for every run, like SQL's
+  sample tables. The Workbook shows it ("Your practice folder", from `files` in `/api/workbook`). Changing a file changes
+  the expected answers, which are worked out from it.
+- **The Workbook book**: 25 pages of 20 numbered 1-25 on their own (8 beginner, 9 intermediate, 8 advanced):
+  `content_bash.py` (1-13), `content_bash2.py` (14-25), `emit_bash.py` (one shape per page). A row is (prompt, script,
+  expected), and expected is Python over the practice files. Bash shares no page with the other languages, so like SQL it
+  is not in `emit.LANGUAGES`. A check accepts exit status 1 with the right output (a last `[[ ]] &&` that was false).
+- **Gotchas**: `content_bash.py`, 50 `sh-` cards; **Typing**: theme `bashcode` (`typing/bash_lines.py`); **Quest**: `bash`,
+  which takes in the whole book. Not built: Brain Drills, Explain my code, Predict, Magnets, Slides, a glossary.
+- `.wb-example` and `.wb-wanted code` are `pre-wrap`: spaces can be the answer.
 
 ## Ideas not built yet
 

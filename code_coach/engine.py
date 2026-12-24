@@ -241,6 +241,12 @@ def _interpreter_for(path: Path) -> list[str] | None:
     if suffix == ".php":
         php = _tool("php", "php/php.exe", "php/php")
         return [php, str(path)] if php else None
+    if suffix == ".sh":
+        # Never bash itself: only bash inside the box (code_coach/bashbox), or nothing.
+        from code_coach import bashbox
+
+        bwrap = bashbox.find()
+        return bashbox.argv(path, bwrap) if bwrap else None
     if suffix == ".lua":
         lua = _tool("lua", "lua/bin/lua.exe", "lua/bin/lua")
         return [lua, str(path)] if lua else None
@@ -1019,6 +1025,10 @@ def run_file(
         popen_kwargs["start_new_session"] = True
 
     argv = _interpreter_for(path)
+    if argv is None and path.suffix.lower() == ".sh":
+        from code_coach import bashbox
+
+        return "", bashbox.missing(), 127
     if argv is None:
         tool = {"": "the runtime", ".dart": "Dart", ".js": "Node", ".mjs": "Node"}.get(
             path.suffix.lower(), "the runtime"
@@ -1062,6 +1072,7 @@ _SUFFIXES = {
     "go": ".go",
     "php": ".php",
     "lua": ".lua",
+    "bash": ".sh",
     "zig": ".zig",
     "swift": ".swift",
     "kotlin": ".kt",

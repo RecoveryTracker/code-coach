@@ -44,6 +44,10 @@ XP: dict[str, int] = {
     "weblab": 40,
     # Break it: one crack found (key = `<round>:<crack>`; the screen sends it the first time only).
     "breakit": 12,
+    # Fill the gap: one step of a page (key = `<language>:<page>:<step>`), never one a piece was shown for.
+    "fillgap": 12,
+    # Your game: a mod that went in (key = `<starter>:<mod>`, or `<starter>:own:<title>`).
+    "yourgame_mod": 30,
     "ticket": 40,
     "magnets": 15,
     "puzzle": 20,

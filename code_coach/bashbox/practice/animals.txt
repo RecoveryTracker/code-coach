@@ -1,0 +1,10 @@
+cat
+dog
+owl
+cat
+fox
+bee
+dog
+cat
+hen
+owl

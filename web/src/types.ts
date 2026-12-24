@@ -606,6 +606,8 @@ export type WorkbookData = {
   at: string;
   /** Your own accepted code, by exercise id. */
   answers: Record<string, string>;
+  /** Bash only: the files every script starts with. */
+  files?: { path: string; text: string }[];
 };
 
 export type WorkbookCheck = {

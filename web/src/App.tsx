@@ -43,6 +43,9 @@ import Magnets from "./components/Magnets";
 import BugHunt from "./components/BugHunt";
 import CaseFiles from "./components/CaseFiles";
 import BreakIt from "./components/BreakIt";
+import FillGap from "./components/FillGap";
+import { aimQuest } from "./lastKeys";
+import YourGame from "./components/YourGame";
 import WebLab from "./components/WebLab";
 import BrainDrills from "./components/BrainDrills";
 import Gotchas from "./components/Gotchas";
@@ -268,6 +271,7 @@ export default function App() {
   const regexOpen = mode === "regex";
   const casesOpen = mode === "cases";
   const breakitOpen = mode === "breakit";
+  const yourgameOpen = mode === "yourgame";
   const weblabOpen = mode === "weblab";
   const flutterOpen = mode === "flutter";
   const reactOpen = mode === "react";
@@ -1442,6 +1446,31 @@ export default function App() {
       <div className="typing-shell">
         {modeBar}
         <CaseFiles />
+      </div>
+    );
+  }
+
+  if (yourgameOpen) {
+    return (
+      <div className="typing-shell">
+        {modeBar}
+        <YourGame />
+      </div>
+    );
+  }
+
+  if (mode === "fillgap") {
+    return (
+      <div className="typing-shell">
+        {modeBar}
+        {/* The last step of a page is the Workbook's empty box, so it opens on that page. */}
+        <FillGap
+          language={viewingLanguage}
+          onWorkbook={(pageId) => {
+            const next = aimQuest("workbook", pageId);
+            if (next) go(next);
+          }}
+        />
       </div>
     );
   }

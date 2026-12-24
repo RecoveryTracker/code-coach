@@ -1,0 +1,12 @@
+09:01 GET /home 200 12
+09:02 GET /about 200 8
+09:04 POST /login 401 30
+09:05 POST /login 401 28
+09:07 POST /login 200 35
+09:10 GET /home 200 11
+09:12 GET /secret 403 5
+09:15 GET /missing 404 4
+09:20 GET /home 200 14
+09:21 POST /order 500 90
+09:25 GET /missing 404 3
+09:30 GET /about 200 9

@@ -47,6 +47,7 @@ from code_coach.workbook.content_algo import ALGO_PAGES
 from code_coach.workbook.content_algo2 import ALGO_PAGES_2
 from code_coach.workbook.content_algo3 import ALGO_PAGES_3
 from code_coach.workbook.content_algo4 import ALGO_PAGES_4
+from code_coach.workbook.content_bash2 import BASH_PAGES
 from code_coach.workbook.content_pg import PG_PAGES
 from code_coach.workbook.content_sql import SQL_PAGES
 from code_coach.workbook.content_nodes import NODE_PAGES
@@ -740,6 +741,7 @@ _BASE_PAGES = (
     + PYWEB_PAGES
     + PYDATA_PAGES
     + PYML_PAGES
+    + BASH_PAGES
 )
 
 # Review pages are built from the pages above rather than written out, so

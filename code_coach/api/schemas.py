@@ -1126,10 +1126,35 @@ class CaseAnswerRequest(BaseModel):
     answer: str = ""
 
 
+class YourGameRequest(BaseModel):
+    """Every /api/yourgame call; each reads only what it needs."""
+
+    starter: str = ""
+    mod: str = ""
+    code: str = ""
+    title: str = ""
+    version: int = 0
+
+
 class BreakItRequest(BaseModel):
     id: str = ""
     #: The arguments as typed (only /api/breakit/try reads it).
     input: str = ""
+
+
+class FillGapRequest(BaseModel):
+    """Which round it is (a page, a step from 0, and how many times another program was asked for), and what was typed."""
+
+    language: str | None = None
+    page: str = ""
+    step: int = 0
+    turn: int = 0
+    typed: list[str] = []
+    #: `piece` only: which gap, and whether to show the piece rather than hint at it.
+    gap: int = 0
+    show: bool = False
+    #: `check` only: a piece was shown, so passing does not count.
+    helped: bool = False
 
 
 class WebLabHintRequest(BaseModel):

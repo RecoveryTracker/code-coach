@@ -333,6 +333,13 @@ def plan(language: str, folder: Path, code: str, *, hashseed: int = 0) -> Plan:
         return _odin_plan(folder, src)
     if language == "sql":
         return _sql_plan(folder, src)
+    if language == "bash":
+        from code_coach import bashbox
+
+        why = bashbox.missing()
+        if why:
+            raise RunnerUnavailable(why)
+        return Plan(_interpreter(src), _bare())  # the box sets the script's own environment
     if language in ("ruby", "php", "lua"):
         return Plan(_interpreter(src), _tool_env(folder))
     if language == "dart":

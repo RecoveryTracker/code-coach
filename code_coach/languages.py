@@ -195,6 +195,18 @@ LANGUAGES: tuple[Language, ...] = (
         ready=("workbook", "typing", "runner"),
     ),
     Language(
+        id="bash",
+        name="Bash",
+        monaco="shell",
+        extension="sh",
+        available=True,
+        note=(
+            "Workbook, typing and Gotchas. Every script runs walled off from your own files, in a practice folder "
+            "that starts fresh each time, so nothing you type here can touch anything of yours. Linux only."
+        ),
+        ready=("workbook", "typing", "runner"),
+    ),
+    Language(
         id="ruby",
         name="Ruby",
         monaco="ruby",

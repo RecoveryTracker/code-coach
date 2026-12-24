@@ -35,6 +35,11 @@ export const MODES = [
     title: "Keyboard practice — key sections, symbols, speed and vocabulary",
   },
   {
+    id: "fillgap",
+    label: "Fill the gap",
+    title: "A working program with pieces missing - one at first, then most of it",
+  },
+  {
     id: "workbook",
     label: "Workbook",
     title: "Pages of small exercises you solve by typing",
@@ -106,6 +111,11 @@ export const MODES = [
     id: "regex",
     label: "Regex",
     title: "Write a pattern that finds these strings and leaves those alone",
+  },
+  {
+    id: "yourgame",
+    label: "Your game",
+    title: "Pick a starter game and make it yours, one mod at a time",
   },
   {
     id: "canvas",

@@ -593,6 +593,26 @@ LANGS: tuple[Lang, ...] = (
               "NULL as NULL. Always ORDER BY when a SELECT returns several rows; SQLite's typing (affinity, "
               "'1' = 1, integer division, NULL logic) is the trap material, not the order of unordered rows.",
             ),
+    Lang(
+        id="bash", name="Bash", prefix="sh", ext="sh",
+        syntax=Syntax(
+            keywords=_words("if then elif else fi for while until do done case esac in function select time local "
+                            "return exit break continue declare export readonly unset shift set trap source"),
+            consts=_words("true false"), line_comments=("#",), block_comments=(), quotes="\"'`"),
+        banned=(
+            (r"\$\{?(RANDOM|SRANDOM)\b|\bshuf\b|/dev/u?random|\bsort\s+-R", "uses randomness"),
+            (r"\bdate\b|\$\{?(SECONDS|EPOCH\w*)\b|\bsleep\b|\buptime\b", "reads the clock"),
+            (r"\$\$|\$\{?(BASHPID|PPID|UID|EUID|HOSTNAME|BASH_VERSION|OSTYPE)\b|\$!|\bmktemp\b|\bps\b",
+             "prints something that differs by run or machine"),
+            (r"\bls\s+-\w*l|\bstat\b|\bdu\b|\bdf\b", "prints dates, owners or disk sizes"),
+            (r"[^&>]&\s*$", "runs something in the background, so the order can change"),
+        ),
+        notes="Runs under bash 5 inside a bubblewrap box (code_coach/bashbox) with GNU tools, no network and LC_ALL="
+              "C.UTF-8, in a fresh copy of the practice folder: make the files a card needs, and do not rely on those. "
+              "The script must exit 0 and print nothing on stderr. An associative array has no order: sort its keys.",
+        missing="Bash needs bubblewrap (the bwrap command) to keep scripts away from your files, and it is not "
+                "available here",
+    ),
 )
 
 BY_ID: dict[str, Lang] = {lang.id: lang for lang in LANGS}

@@ -601,8 +601,11 @@ def solution(language: str, shape: str, args: dict) -> str | None:
         emit_pyweb,
         emit_pydata,
         emit_pyml,
+        emit_bash,
     )
 
+    if emit_bash.handles(shape):
+        return emit_bash.solution(language, shape, args)
     if emit_pg.handles(shape):
         return emit_pg.solution(language, shape, args)
     if emit_dart2.handles(shape):
@@ -788,12 +791,13 @@ def supports(language: str) -> bool:
     one — a second literal would have been a second thing to remember,
     and there will be a third dialect one day.
     """
-    from code_coach.workbook import emit_newlang, emit_pg, emit_sql
+    from code_coach.workbook import emit_bash, emit_newlang, emit_pg, emit_sql
 
     return (
         language in _EMITTERS
         or language in emit_sql.LANGUAGES
         or language in emit_pg.LANGUAGES
+        or language in emit_bash.LANGUAGES
         or language in emit_newlang.RUNNABLE
     )
 
@@ -873,6 +877,7 @@ def all_shape_ids() -> tuple[str, ...]:
         emit_pyweb,
         emit_pydata,
         emit_pyml,
+        emit_bash,
     )
 
     return (
@@ -950,4 +955,5 @@ def all_shape_ids() -> tuple[str, ...]:
         + emit_pyweb.SHAPE_IDS
         + emit_pydata.SHAPE_IDS
         + emit_pyml.SHAPE_IDS
+        + emit_bash.SHAPE_IDS
     )

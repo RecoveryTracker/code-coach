@@ -50,6 +50,8 @@ _OP_WORDS = {"+": "plus", "-": "minus", "*": "times"}
 
 # ── 208. setTimeout runs later ───────────────────────────────
 
+# A longer timer set before a print and then a shorter one needs room between them: the first console.log can take
+# 10 ms or more on a busy machine, and with 10 ms between the timers a right answer printed in the wrong order.
 _LATERS = (
     (("wake", None), ("toast", 0), ("shower", None)),
     (("one", 0), ("two", None)),
@@ -68,8 +70,8 @@ _LATERS = (
     (("apple", 0), ("pear", 10), ("plum", None), ("fig", None)),
     (("nine", 20), ("eight", None), ("seven", 20)),
     (("load", None), ("show", 0), ("save", None), ("quit", 50)),
-    (("north", 10), ("south", None), ("east", 0), ("west", None)),
-    (("alpha", None), ("beta", 20), ("gamma", None), ("delta", 0)),
+    (("north", 50), ("south", None), ("east", 0), ("west", None)),
+    (("alpha", None), ("beta", 50), ("gamma", None), ("delta", 0)),
     (("in", 0), ("out", None)),
 )
 

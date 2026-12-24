@@ -84,6 +84,7 @@ export const CODE_THEMES: Record<string, string[]> = {
   cpp: ["cppcode"],
   rust: ["rustcode", "rustalgo"],
   ruby: ["rubycode", "railscode"],
+  bash: ["bashcode"],
 };
 
 export const LANGUAGE_NAMES: Record<string, string> = {
@@ -107,6 +108,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   swift: "Swift",
   lisp: "Lisp",
   odin: "Odin",
+  bash: "Bash",
 };
 
 /** The language whose code the drill types. */

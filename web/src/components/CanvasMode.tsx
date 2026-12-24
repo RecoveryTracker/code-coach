@@ -25,6 +25,7 @@ import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { checkCanvas, fetchCanvas, fetchCanvasAnswer, fetchCanvasPage, recordCanvasPass } from "../api";
+import { previewPage } from "../lib/gamePage";
 import { award } from "../lib/momentum";
 import { defineEditorThemes, editorThemeFor, useSkin } from "../skins";
 import type { CanvasCheck, CanvasList, CanvasStep } from "../types";
@@ -81,31 +82,6 @@ function writeStore(key: string, value: string | null): void {
   } catch {
     /* a blocked store only means the draft is not kept */
   }
-}
-
-/**
- * The preview document: the canvas, the harness, then your code in a script
- * of its own. Your code's first line is `start`, so an error the browser
- * reports against the whole document can be given back as your line number.
- */
-function previewPage(harness: string, code: string, world = ""): string {
-  const safe = (s: string) => s.replace(/<\/script/gi, "<\\/script");
-  const before = (start: number) =>
-    "<!doctype html><html><head><meta charset=\"utf-8\"><style>"
-    + "html,body{margin:0;height:100%;background:#0b0e14;overflow:hidden}"
-    + "body{display:flex;align-items:center;justify-content:center}"
-    + "canvas{display:block;max-width:100%;max-height:100%;outline:none}"
-    + "</style></head><body>"
-    + "<canvas width=\"480\" height=\"320\" tabindex=\"0\"></canvas>\n"
-    + `<script>${safe(harness)}</script>\n`
-    + `<script>__cc.boot('play', ${start});`
-    + "document.querySelector('canvas').focus();</script>\n"
-    // A track's game, when you program it rather than write it.
-    + (world ? `<script>${safe(world)}</script>\n` : "")
-    + "<script>\n";
-  // Line numbers do not depend on the number written in, so measure once.
-  const start = before(0).split("\n").length;
-  return before(start) + safe(code) + "\n</script></body></html>";
 }
 
 /** `code` between backticks, as <code>. */

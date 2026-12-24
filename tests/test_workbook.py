@@ -306,6 +306,7 @@ class ReferenceRunTests(unittest.TestCase):
         from code_coach.workbook.emit_pyweb import SHAPE_IDS as PYWEB_SHAPES
         from code_coach.workbook.emit_pydata import SHAPE_IDS as PYDATA_SHAPES
         from code_coach.workbook.emit_pyml import SHAPE_IDS as PYML_SHAPES
+        from code_coach.workbook.emit_bash import SHAPE_IDS as BASH_SHAPES
         from code_coach.workbook.emit_python21 import SHAPE_IDS as PY21
 
         python_only = (
@@ -384,6 +385,7 @@ class ReferenceRunTests(unittest.TestCase):
             | set(PYWEB_SHAPES)
             | set(PYDATA_SHAPES)
             | set(PYML_SHAPES)
+            | set(BASH_SHAPES)
         )
         shapes = {e.shape for _, e in _one_per_shape("dart")}
         self.assertEqual(shapes, set(all_shape_ids()) - python_only)
@@ -944,7 +946,10 @@ class LanguageReachTests(unittest.TestCase):
         is still worth catching is a name that is not a language at all —
         a typo hides a page from everybody and nothing else complains.
         """
-        allowed = set(LANGUAGES) | {"sql"}
+        # Asked of the workbook, as in the test above: Bash's own book runs past page 11 too, as SQL's does.
+        from code_coach.languages import LANGUAGES as EVERY
+
+        allowed = {lang.id for lang in EVERY if has_workbook(lang.id)}
         for p in pages():
             if p.number <= 11:
                 continue

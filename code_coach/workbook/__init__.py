@@ -175,8 +175,11 @@ def expected_output(shape: str, args: dict) -> str:
         emit_pyweb,
         emit_pydata,
         emit_pyml,
+        emit_bash,
     )
 
+    if emit_bash.handles(shape):
+        return emit_bash.expected_output(shape, args, _value)
     if emit_pg.handles(shape):
         return emit_pg.expected_output(shape, args, _value)
     if emit_dart2.handles(shape):
@@ -426,6 +429,41 @@ def undefined_print(code: str, language: str) -> str:
         if mentions == in_prints:
             return name
     return ""
+
+
+def judge(code: str, language: str, expect: str) -> dict:
+    """Run a program and say whether it did what an exercise asked: what the Workbook and Fill the gap both check by."""
+    from code_coach.engine import run_code
+
+    stdout, stderr, exit_code = run_code(code, language=language)
+    # A Bash script exits with its last command's status, and 1 is how `grep` says "no match" and `[[ ]] &&` says
+    # "not this time": an ordinary answer, not a script that broke.
+    ran = exit_code == 0 or (language == "bash" and exit_code == 1)
+    passed = ran and matches(stdout, expect)
+    # The right output can hide a line that never ran: console.log(big)
+    # inside an if that is false prints nothing, which is correct, and
+    # would crash the moment the if were true.
+    problem = ""
+    missing = undefined_print(code, language) if passed else ""
+    if missing:
+        passed = False
+        problem = (
+            f"The output is right, but {missing} is not defined anywhere, so "
+            f"that line would crash the moment it ran - it only passed because "
+            f"it did not run this time. To print the word {missing}, put it in "
+            f'quotes: "{missing}".'
+        )
+    return {
+        "passed": passed,
+        "stdout": stdout,
+        "stderr": stderr,
+        "expect": expect,
+        "exit_code": exit_code,
+        # An empty run with a bad exit code is a program that never got as far
+        # as printing — a compile error, usually. Worth saying separately.
+        "failed_to_run": not ran,
+        "problem": problem,
+    }
 
 
 # ── The pages ────────────────────────────────────────────────
